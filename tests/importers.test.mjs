@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: Apache-2.0
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { citiesRoutes, crossrefRoutes, eurostatRoutes, globalRoutes, ilostatRoutes, ptaxRoutes, twemojiRoutes } from "./support/source-fixtures.mjs";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const mock = pathToFileURL(resolve(root, "tests/support/mock-source-fetch.mjs")).href;
+const distributionFields = ["redistribution", "rightsReview", "packageFiles"];
+const ptaxCurrencies = ["USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "DKK", "NOK", "SEK"];
+const paths = {
+  ptax: "datasets/economics/bcb-ptax",
+  worldBank: "datasets/economics/world-bank-indicators",
+  countries: "datasets/geography/global-countries",
+  cities: "datasets/geography/global-cities",
+  crossref: "datasets/science/crossref-literature",
+  ilostat: "datasets/labor/ilostat-unemployment",
+  eurostat: "datasets/demography/eurostat-nuts3-population",
+};
+let template;
+let temporary;
+
+// Importers write beside their own location, so every run uses a disposable copy of the repository data.
+before(async () => {
+  temporary = await mkdtemp(join(tmpdir(), "panorama-importers-"));
+  template = join(temporary, "template");
+  await mkdir(join(template, "scripts"), { recursive: true });
+  for (const path of ["sources", "validators", "metadata", "datasets", "scripts/update-global-datasets.mjs"]) {
+    if (!existsSync(resolve(root, path))) continue;
+    await cp(resolve(root, path), join(template, path), { recursive: true });
+  }
+});
+after(() => rm(temporary, { recursive: true, force: true }));
+
+async function workspace(run) {
+  const directory = await mkdtemp(join(temporary, "run-"));
+  await cp(template, directory, { recursive: true });
+  const json = async (path) => JSON.parse(await readFile(join(directory, path), "utf8"));
+  const save = (path, value) => writeFile(join(directory, path), `${JSON.stringify(value, null, 2)}\n`);
+  const importFrom = async (script, routes) => {
+    const entries = await Promise.all(routes.map(async ({ match, body, status }, index) => {
+      const file = join(directory, `response-${index}`);
+      await writeFile(file, body);
+      return { match, file, status };
+    }));
+    await writeFile(join(directory, "routes.json"), JSON.stringify(entries));
+    return spawnSync(process.execPath, ["--import", mock, join(directory, script)], {
+      encoding: "utf8", env: { ...process.env, PANORAMA_FETCH_ROUTES: join(directory, "routes.json") },
+    });
+  };
+  const validate = (name) => spawnSync(process.execPath, [join(directory, "validators", name)], { encoding: "utf8" });
+  try { await run({ json, save, importFrom, validate }); }
+  finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+function succeeded(result) {
+  assert.equal(result.status, 0, result.stderr);
+}
+
+const cases = [
+  { name: "PTAX", path: paths.ptax, records: "observations.json", script: "sources/bcb/import-ptax.mjs", validator: "global-datasets.mjs",
+    routes: async (rows) => ptaxRoutes(rows, ptaxCurrencies), change: (rows) => { rows[0].rateBuy -= 0.0001; } },
+  { name: "Crossref", path: paths.crossref, records: "works.json", script: "sources/crossref/import-works.mjs", validator: "science-datasets.mjs",
+    routes: async (rows) => crossrefRoutes(rows), change: (rows) => { rows[0].title += " (corrected)"; } },
+  { name: "ILOSTAT", path: paths.ilostat, records: "observations.json", script: "sources/ilostat/import-unemployment.mjs", validator: "labor-datasets.mjs",
+    routes: async (rows, manifest) => ilostatRoutes(rows, manifest.sourceUpdatedAt), change: (rows) => { rows[0].value += 0.1; } },
+  { name: "Eurostat", path: paths.eurostat, records: "observations.json", script: "sources/eurostat/import-nuts3-population.mjs", validator: "eurostat-regional-population.mjs",
+    routes: async (rows, manifest) => eurostatRoutes(rows, manifest.sourceUpdatedAt), change: (rows) => { rows[0].value += 1; } },
+  { name: "GeoNames cities", path: paths.cities, records: "cities.json", script: "sources/geonames/import-cities.mjs", validator: "global-datasets.mjs",
+    routes: async (rows) => citiesRoutes(rows), change: (rows) => { rows[0].population += 1; } },
+];
+
+// The public repository ships only some importers; the others are tested where they exist.
+const available = (script) => ({ skip: existsSync(resolve(root, script)) ? false : "importer not in this repository" });
+
+for (const { name, path, records, script, validator, routes, change } of cases) {
+  if (!existsSync(resolve(root, script))) continue;
+  test(`${name}: an unchanged source keeps records, version and distribution metadata`, async () => {
+    await workspace(async ({ json, importFrom, validate }) => {
+      const manifest = await json(`${path}/manifest.json`);
+      const rows = await json(`${path}/${records}`);
+      succeeded(await importFrom(script, await routes(rows, manifest)));
+      const updated = await json(`${path}/manifest.json`);
+      assert.deepEqual(await json(`${path}/${records}`), rows);
+      for (const field of ["datasetVersion", "contentSha256", "createdAt", "counts", ...distributionFields]) assert.deepEqual(updated[field], manifest[field], field);
+      // Manifests written before PTAX recorded its query gain that field on their next import.
+      const added = name === "PTAX" && !manifest.queriedCurrencies ? ["queriedCurrencies"] : [];
+      assert.deepEqual(Object.keys(updated).sort(), [...Object.keys(manifest), ...added].sort());
+      assert.notEqual(updated.importedAt, manifest.importedAt);
+      succeeded(validate(validator));
+      succeeded(validate("dataset-redistribution.mjs"));
+    });
+  });
+
+  test(`${name}: changed records bump the dataset version and keep distribution metadata`, async () => {
+    await workspace(async ({ json, importFrom, validate }) => {
+      const manifest = await json(`${path}/manifest.json`);
+      const rows = await json(`${path}/${records}`);
+      change(rows);
+      succeeded(await importFrom(script, await routes(rows, manifest)));
+      const updated = await json(`${path}/manifest.json`);
+      const [major, minor, patch] = manifest.datasetVersion.split(".").map(Number);
+      assert.equal(updated.datasetVersion, `${major}.${minor}.${patch + 1}`);
+      assert.equal(updated.createdAt, manifest.createdAt);
+      for (const field of distributionFields) assert.deepEqual(updated[field], manifest[field], field);
+      succeeded(validate(validator));
+      succeeded(validate("dataset-redistribution.mjs"));
+    });
+  });
+}
+
+test("the complete global update (countries, World Bank, flags) is stable and keeps rights, credits and limitations", available("scripts/update-global-datasets.mjs"), async () => {
+  await workspace(async ({ json, importFrom, validate }) => {
+    const before = { countries: await json(`${paths.countries}/manifest.json`), worldBank: await json(`${paths.worldBank}/manifest.json`) };
+    const countries = await json(`${paths.countries}/countries.json`);
+    const observations = await json(`${paths.worldBank}/observations.json`);
+    succeeded(await importFrom("scripts/update-global-datasets.mjs", globalRoutes(countries, observations)));
+    assert.equal((await json(`${paths.countries}/manifest.json`)).datasetVersion, before.countries.datasetVersion);
+    succeeded(validate("global-datasets.mjs"));
+    const flag = (path) => readFile(resolve(root, paths.countries, path));
+    succeeded(await importFrom("sources/twemoji/import-flags.mjs", await twemojiRoutes(countries, await flag("flags/LICENSE-GRAPHICS"), flag)));
+    assert.deepEqual(await json(`${paths.countries}/countries.json`), countries);
+    assert.deepEqual(await json(`${paths.worldBank}/observations.json`), observations);
+    for (const key of ["countries", "worldBank"]) {
+      const updated = await json(`${paths[key]}/manifest.json`);
+      for (const field of [...distributionFields, "createdAt", "counts", "datasetVersion", "contentSha256"]) assert.deepEqual(updated[field], before[key][field], `${key}.${field}`);
+      assert.deepEqual([...updated.limitations].sort(), [...before[key].limitations].sort());
+      assert.deepEqual(Object.keys(updated).sort(), Object.keys(before[key]).sort());
+    }
+    succeeded(validate("global-datasets.mjs"));
+    succeeded(validate("dataset-redistribution.mjs"));
+  });
+});
+
+test("an import stops, leaving the snapshot intact, when source terms no longer match the reviewed terms", async () => {
+  await workspace(async ({ json, save, importFrom }) => {
+    const manifest = await json(`${paths.ptax}/manifest.json`);
+    manifest.sources[0].license = "Previously reviewed license";
+    await save(`${paths.ptax}/manifest.json`, manifest);
+    const rows = await json(`${paths.ptax}/observations.json`);
+    const result = await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes(rows, ptaxCurrencies));
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /bcb-ptax: source terms differ from the reviewed manifest/);
+    assert.deepEqual(await json(`${paths.ptax}/manifest.json`), manifest);
+  });
+});
+
+// These two build their own snapshot, so refreshing the committed PTAX data does not change what they check.
+const quotesFor = (rows, codes) => codes.map((baseCurrency) => ({ ...rows[0], baseCurrency }));
+
+test("PTAX coverage may grow, but losing a currency stops the import", async () => {
+  await workspace(async ({ json, save, importFrom, validate }) => {
+    const rows = await json(`${paths.ptax}/observations.json`);
+    await save(`${paths.ptax}/observations.json`, quotesFor(rows, ["EUR", "USD"]));
+    succeeded(await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes(quotesFor(rows, ["AUD", "EUR", "USD"]), ptaxCurrencies)));
+    const grown = await json(`${paths.ptax}/manifest.json`);
+    assert.equal(grown.counts.currencies, 3);
+    assert.ok(grown.limitations.some((item) => item.includes("SEK have no observations")));
+    succeeded(validate("global-datasets.mjs"));
+
+    const lost = await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes(quotesFor(rows, ["AUD", "EUR"]), ptaxCurrencies));
+    assert.notEqual(lost.status, 0);
+    assert.match(lost.stderr, /no closing bulletin for USD,/);
+    assert.deepEqual(await json(`${paths.ptax}/manifest.json`), grown);
+  });
+});
+
+test("PTAX validation rejects undeclared gaps, stale gap notes and a wrong period", async () => {
+  await workspace(async ({ json, save, importFrom, validate }) => {
+    const rows = await json(`${paths.ptax}/observations.json`);
+    await save(`${paths.ptax}/observations.json`, quotesFor(rows, ["USD"]));
+    succeeded(await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes(quotesFor(rows, ["CAD", "CHF", "EUR", "GBP", "JPY", "USD"]), ptaxCurrencies)));
+    const original = await json(`${paths.ptax}/manifest.json`);
+    succeeded(validate("global-datasets.mjs"));
+    const rejects = async (change, message) => {
+      const manifest = structuredClone(original);
+      change(manifest);
+      await save(`${paths.ptax}/manifest.json`, manifest);
+      const result = validate("global-datasets.mjs");
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, message);
+    };
+    await rejects((manifest) => { manifest.limitations = ["None"]; }, /must explain/);
+    await rejects((manifest) => { manifest.limitations[1] = manifest.limitations[1].replace("and SEK have", "SEK and USD have"); }, /must explain/);
+    await rejects((manifest) => { delete manifest.sources[0].responses.SEK; }, /source response hashes/);
+    await rejects((manifest) => { manifest.referencePeriod.to = "2099-12-31"; }, /reference period/);
+  });
+});
+
+const publicImporters = cases.filter((item) => item.name !== "Crossref" && existsSync(resolve(root, item.script)));
+
+for (const { name, path, records, script, routes } of publicImporters) {
+  test(`${name}: a failing source leaves the snapshot untouched`, async () => {
+    await workspace(async ({ json, importFrom }) => {
+      const manifest = await json(`${path}/manifest.json`);
+      const rows = await json(`${path}/${records}`);
+      const unavailable = (await routes(rows, manifest)).map((route) => ({ ...route, status: 404 }));
+      const result = await importFrom(script, unavailable);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /HTTP 404/);
+      assert.deepEqual(await json(`${path}/manifest.json`), manifest);
+      assert.deepEqual(await json(`${path}/${records}`), rows);
+    });
+  });
+}
+
+for (const { name, path, records, script, routes } of publicImporters.filter((item) => ["GeoNames cities", "ILOSTAT"].includes(item.name))) {
+  test(`${name}: a truncated response does not replace a larger snapshot`, async () => {
+    await workspace(async ({ json, importFrom }) => {
+      const manifest = await json(`${path}/manifest.json`);
+      const rows = await json(`${path}/${records}`);
+      const result = await importFrom(script, await routes(rows.slice(0, Math.floor(rows.length / 2)), manifest));
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /the snapshot was not changed/);
+      assert.deepEqual(await json(`${path}/manifest.json`), manifest);
+    });
+  });
+}
+
+test("GeoNames cities: coordinates and population out of range are refused before the snapshot changes", async () => {
+  for (const [name, change] of [["latitude 999", (row) => { row.latitude = 999; }], ["longitude -181", (row) => { row.longitude = -181; }],
+    ["negative population", (row) => { row.population = -1; }], ["fractional population", (row) => { row.population = 1.5; }]]) {
+    await workspace(async ({ json, importFrom }) => {
+      const rows = await json(`${paths.cities}/cities.json`);
+      const before = await json(`${paths.cities}/manifest.json`);
+      change(rows[0]);
+      const result = await importFrom("sources/geonames/import-cities.mjs", citiesRoutes(rows));
+      assert.notEqual(result.status, 0, name);
+      assert.match(result.stderr, /out of range/, name);
+      assert.deepEqual(await json(`${paths.cities}/manifest.json`), before, name);
+    });
+  }
+});
+
+test("GeoNames cities: the validator rejects a snapshot with an impossible coordinate", async () => {
+  await workspace(async ({ json, save, validate }) => {
+    const rows = await json(`${paths.cities}/cities.json`);
+    succeeded(validate("global-datasets.mjs"));
+    rows[0].latitude = 999;
+    // Keep the content hash consistent, so that only the coordinate rule can reject it.
+    const manifest = await json(`${paths.cities}/manifest.json`);
+    manifest.contentSha256 = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+    await save(`${paths.cities}/cities.json`, rows);
+    await save(`${paths.cities}/manifest.json`, manifest);
+    const result = validate("global-datasets.mjs");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /invalid city record/);
+  });
+});
+
+test("PTAX: a closing bulletin that buys above its sell rate is refused and the snapshot is kept", async () => {
+  await workspace(async ({ json, importFrom }) => {
+    const rows = await json(`${paths.ptax}/observations.json`);
+    const before = await json(`${paths.ptax}/manifest.json`);
+    rows[0].rateBuy = rows[0].rateSell * 2;
+    const result = await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes(rows, ptaxCurrencies));
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /buy above sell/);
+    assert.deepEqual(await json(`${paths.ptax}/manifest.json`), before);
+  });
+});

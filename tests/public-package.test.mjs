@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: Apache-2.0
+import assert from "node:assert/strict";
+import { access, readFile, readdir, mkdtemp, rm } from "node:fs/promises";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import test from "node:test";
+import { runPublicCli } from "../scripts/panorama-public-cli.mjs";
+import * as panorama from "@getpanorama/data";
+import * as all from "@getpanorama/data/all";
+import * as global from "@getpanorama/data/global";
+import * as ptax from "@getpanorama/data/economics/ptax";
+import * as cities from "@getpanorama/data/global/cities";
+import * as europe from "@getpanorama/data/europe";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const output = resolve(root, "dist-public");
+
+test("package public subpaths load local data and expose expected queries", () => {
+  assert.deepEqual(Object.keys(panorama).sort(), ["getDataset", "getSchemaCatalog", "listDatasets"]);
+  assert.equal(all.getCountry("BR")?.codes.iso3, "BRA");
+  assert.ok(global.searchCountries("brasil").some((country) => country.codes.iso2 === "BR"));
+  assert.ok(cities.getCitiesByCountry("BR").length > 0);
+  assert.ok(ptax.getCurrencyQuotes("USD").length > 0);
+  assert.ok(europe.getEuropeanRegionalPopulation("DE").length > 0);
+});
+
+test("public catalog contains only included datasets with conditional rights and evidence", () => {
+  const datasets = panorama.listDatasets();
+  const ids = datasets.map((dataset) => dataset.id).sort();
+  assert.deepEqual(ids, ["bcb-ptax", "eurostat-nuts3-population", "global-cities", "global-countries"]);
+  assert.ok(datasets.every((dataset) => dataset.rightsReview.status === "conditional" && dataset.rightsReview.evidence.length > 0));
+  assert.ok(datasets.every((dataset) => dataset.schema.path.startsWith("schemas/") && dataset.primaryKey.length > 0 && dataset.fields.length > 0));
+});
+
+test("public build has no IBGE or World Bank snapshots, and every export target exists", async () => {
+  const manifests = [];
+  async function walk(directory) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) await walk(path);
+      else if (entry.name === "manifest.json") manifests.push(JSON.parse(await readFile(path, "utf8")));
+    }
+  }
+  await walk(join(output, "datasets"));
+  assert.equal(manifests.some((manifest) => ["br-administrative-divisions", "world-bank-indicators"].includes(manifest.id)), false);
+  const packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  for (const [subpath, entry] of Object.entries(packageJson.exports)) {
+    assert.ok(entry.types, `${subpath}: missing TypeScript declaration target`);
+    await access(resolve(root, entry.types));
+    if (entry.import) await import(resolve(root, entry.import));
+    assert.equal(entry.require, undefined, `${subpath}: package intentionally has no CommonJS export`);
+  }
+  for (const entry of Object.values(packageJson.exports)) {
+    for (const target of Object.values(entry)) await access(resolve(root, target));
+  }
+  assert.throws(() => import.meta.resolve("@getpanorama/data/br"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+  assert.throws(() => import.meta.resolve("@getpanorama/data/analytics"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
+});
+
+test("public CSV files ship with a licence notice for every one of their sources", async () => {
+  const notice = await readFile(resolve(output, "downloads/LICENCAS.md"), "utf8");
+  for (const file of (await readdir(resolve(output, "downloads"))).filter((name) => name.endsWith(".csv"))) assert.ok(notice.includes(`## ${file}`), file);
+  for (const dataset of panorama.listDatasets()) {
+    if (!dataset.downloads.length) continue;
+    for (const source of dataset.sources) assert.ok(notice.includes(source.licenseUrl), `${dataset.id}: ${source.name}`);
+  }
+  assert.match(notice, /Open Database License \(ODbL\) 1\.0/);
+});
+
+test("CommonJS require is intentionally unsupported and ESM import paths resolve", () => {
+  const result = spawnSync(process.execPath, ["-e", "require('@getpanorama/data')"], { cwd: root, encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/);
+});
+
+test("public CLI lists the included catalog and exports real snapshot data", async () => {
+  let listing = "";
+  let exportedText = "";
+  let provenanceText = "";
+  const stdout = { write: (chunk) => { if (!listing.length) listing += chunk; else exportedText += chunk; } };
+  const stderr = { write: (chunk) => { provenanceText += chunk; } };
+  const api = await import("../dist-public/src/public.js");
+  const dataApi = await import("../dist-public/src/all.js");
+  const loadDataset = async (id) => ({
+    records: ({ "bcb-ptax": dataApi.currencyQuotes })[id],
+    manifest: ({ "bcb-ptax": dataApi.currencyQuotesManifest })[id],
+  });
+  assert.equal(await runPublicCli({ args: ["datasets", "--json"], api, stdout, stderr, cwd: root }), 0);
+  const listed = JSON.parse(listing);
+  assert.equal(listed.length, 4);
+  assert.equal(await runPublicCli({ args: ["export", "bcb-ptax", "--format", "json"], api, loadDataset, stdout, stderr, cwd: root }), 0);
+  const exported = JSON.parse(exportedText);
+  assert.ok(exported.some((row) => row.baseCurrency === "USD"));
+  const stdoutProvenance = JSON.parse(provenanceText);
+  assert.equal(stdoutProvenance.type, "panorama-export-provenance");
+  assert.equal(stdoutProvenance.dataset.id, "bcb-ptax");
+  assert.equal(stdoutProvenance.snapshotManifest.contentSha256, api.getDataset("bcb-ptax").contentSha256);
+});
+
+test("CLI file exports are accompanied by a self-contained provenance sidecar", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "panorama-cli-export-"));
+  try {
+    const api = await import("../dist-public/src/public.js");
+    const dataApi = await import("../dist-public/src/economics/ptax.js");
+    let output = "";
+    let errors = "";
+    const code = await runPublicCli({
+      args: ["export", "bcb-ptax", "--format", "csv", "--output", "quotes.csv"],
+      api,
+      loadDataset: async () => ({ records: dataApi.currencyQuotes, manifest: dataApi.currencyQuotesManifest }),
+      cwd: directory,
+      stdout: { write: (chunk) => { output += chunk; } },
+      stderr: { write: (chunk) => { errors += chunk; } },
+    });
+    assert.equal(code, 0, errors);
+    const data = await readFile(join(directory, "quotes.csv"), "utf8");
+    const metadata = JSON.parse(await readFile(join(directory, "quotes.csv.meta.json"), "utf8"));
+    assert.match(output, /Provenance saved/);
+    assert.equal(metadata.dataset.sources[0].attribution, dataApi.currencyQuotesManifest.sources[0].attribution);
+    assert.equal(metadata.dataset.contentSha256, dataApi.currencyQuotesManifest.contentSha256);
+    assert.equal(metadata.export.exportSha256, createHash("sha256").update(data, "utf8").digest("hex"));
+    assert.deepEqual(metadata.export.columns, ["baseCurrency", "quoteCurrency", "referenceDate", "rateBuy", "rateSell", "observationAt", "bulletinType"]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+function observedDataImports(specifier) {
+  const loader = resolve(root, "tests/support/observe-public-data-loader.mjs");
+  const directory = mkdtempSync(join(tmpdir(), "panorama-import-check-"));
+  const log = join(directory, "imports.txt");
+  try {
+    const result = spawnSync(process.execPath, ["--no-warnings", "--experimental-loader", loader,
+      "--input-type=module", "-e", `await import(${JSON.stringify(specifier)})`], {
+      cwd: root, encoding: "utf8", env: { ...process.env, PANORAMA_IMPORT_LOG: log },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test("root import loads no record snapshots; domain imports load only their own records", () => {
+  assert.deepEqual(observedDataImports("@getpanorama/data"), []);
+  const countries = observedDataImports("@getpanorama/data/global/countries");
+  assert.equal(countries.length, 1);
+  assert.match(countries[0], /global-countries\/countries\.json$/);
+  const domainRecords = {
+    "@getpanorama/data/global/cities": ["geography/global-cities/cities.json", "geography/global-countries/countries.json"],
+    "@getpanorama/data/economics/ptax": ["economics/bcb-ptax/observations.json"],
+    "@getpanorama/data/europe": ["demography/eurostat-nuts3-population/observations.json", "geography/global-countries/countries.json"],
+    "@getpanorama/data/catalog": [],
+  };
+  for (const [specifier, expected] of Object.entries(domainRecords)) {
+    const loaded = observedDataImports(specifier).map((path) => path.split("/datasets/")[1]).sort();
+    assert.deepEqual(loaded, [...expected].sort(), `${specifier} loaded unexpected snapshot records`);
+  }
+  const allRecords = observedDataImports("@getpanorama/data/all").map((path) => path.split("/datasets/")[1]).sort();
+  assert.deepEqual(allRecords, [
+    "demography/eurostat-nuts3-population/observations.json",
+    "economics/bcb-ptax/observations.json",
+    "geography/global-cities/cities.json",
+    "geography/global-countries/countries.json",
+  ]);
+});
+
+test("installed CLI discovers without data and exports only the requested snapshot", async () => {
+  const loader = resolve(root, "tests/support/observe-public-data-loader.mjs");
+  const directory = mkdtempSync(join(tmpdir(), "panorama-cli-import-check-"));
+  const log = join(directory, "imports.txt");
+  const cli = resolve(output, "panorama.mjs");
+  const invoke = (args) => spawnSync(process.execPath, ["--no-warnings", "--experimental-loader", loader, cli, ...args], {
+    cwd: root, encoding: "utf8", env: { ...process.env, PANORAMA_IMPORT_LOG: log },
+  });
+  try {
+    const discovery = invoke(["datasets", "--json"]);
+    assert.equal(discovery.status, 0, discovery.stderr);
+    assert.equal(existsSync(log), false, "catalog discovery must not load dataset rows");
+    const target = join(directory, "ptax.json");
+    const exported = invoke(["export", "bcb-ptax", "--output", target]);
+    assert.equal(exported.status, 0, exported.stderr);
+    const loaded = readFileSync(log, "utf8").trim().split("\n");
+    assert.equal(loaded.length, 1);
+    assert.match(loaded[0], /bcb-ptax\/observations\.json$/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("the ILOSTAT dataset is withheld from the public package until its terms are confirmed", () => {
+  assert.equal(all.getDataset("ilostat-unemployment"), undefined);
+  assert.ok(!all.listDatasets().some((dataset) => dataset.id === "ilostat-unemployment"));
+  assert.ok(!Object.keys(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).exports).some((key) => key.startsWith("./labor")));
+});
+
+test("/all retains the complete pre-1.0 root export names", () => {
+  const expected = [
+    "countries", "countriesManifest", "cities", "citiesManifest", "currencyQuotes", "currencyQuotesManifest",
+    "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "getCountry", "searchCountries",
+    "getCitiesByCountry", "getCurrencyQuotes",
+    "getEuropeanRegionalPopulation", "getDataset", "getSchemaCatalog", "listDatasets",
+  ];
+  assert.deepEqual(Object.keys(all).sort(), expected.sort());
+  assert.equal(all.getCountry("BR")?.codes.iso3, "BRA");
+  assert.ok(all.getCitiesByCountry("BR").length > 0);
+});
+
+test("snapshot APIs expose deeply immutable records and query arrays", () => {
+  const country = all.getCountry("BR");
+  const city = all.getCitiesByCountry("BR")[0];
+  const quote = all.getCurrencyQuotes("USD")[0];
+  const region = all.getEuropeanRegionalPopulation("DE")[0];
+  assert.ok(country && city && quote && region);
+  for (const value of [all.countries, all.cities, all.currencyQuotes, all.europeanRegionalPopulation]) {
+    assert.ok(Object.isFrozen(value));
+    assert.ok(Object.isFrozen(value[0]));
+  }
+  for (const value of [all.countriesManifest, all.citiesManifest, all.currencyQuotesManifest, all.europeanRegionalPopulationManifest]) {
+    assert.ok(Object.isFrozen(value));
+  }
+  assert.ok(Object.isFrozen(country.names));
+  assert.ok(Object.isFrozen(all.searchCountries("Brasil")));
+  assert.ok(Object.isFrozen(all.getCitiesByCountry("BR")));
+  assert.ok(Object.isFrozen(all.getCurrencyQuotes("USD")));
+  assert.ok(Object.isFrozen(all.getEuropeanRegionalPopulation("DE")));
+  assert.ok(Object.isFrozen(all.searchCountries("")));
+  assert.ok(Object.isFrozen(all.getEuropeanRegionalPopulation("not-a-country-or-region")));
+  assert.throws(() => { country.names.geoNames = "changed"; }, TypeError);
+  assert.throws(() => { city.name = "changed"; }, TypeError);
+  assert.throws(() => { quote.rateBuy = 0; }, TypeError);
+  assert.throws(() => { region.value = 0; }, TypeError);
+  assert.equal(all.getCountry("BR")?.names.geoNames, country.names.geoNames);
+  const editableCountry = structuredClone(country);
+  editableCountry.names.geoNames = "Local application label";
+  assert.equal(all.getCountry("BR")?.names.geoNames, country.names.geoNames);
+  assert.equal(all.getCitiesByCountry("BR")[0], city);
+  const cityRowsFirstCall = all.getCitiesByCountry("BR");
+  const cityRowsSecondCall = all.getCitiesByCountry("BR");
+  assert.notEqual(cityRowsFirstCall, cityRowsSecondCall);
+  assert.equal(cityRowsFirstCall[0], cityRowsSecondCall[0]);
+  assert.ok(Object.isFrozen(cityRowsFirstCall) && Object.isFrozen(cityRowsSecondCall));
+  assert.equal(all.getCurrencyQuotes("USD")[0], quote);
+  assert.equal(all.getEuropeanRegionalPopulation("DE")[0], region);
+});
+
+function assertMatchesSchema(value, schema, path) {
+  const allowedTypes = Array.isArray(schema.type) ? schema.type : [schema.type];
+  const valueType = value === null ? "null" : Array.isArray(value) ? "array" : typeof value === "number" && Number.isInteger(value) ? "integer" : typeof value;
+  assert.ok(allowedTypes.includes(valueType) || (valueType === "integer" && allowedTypes.includes("number")), `${path}: got ${valueType}; expected ${allowedTypes}`);
+  if (value === null) return;
+  if (Array.isArray(value)) {
+    if (schema.items) value.forEach((item, index) => assertMatchesSchema(item, schema.items, `${path}[${index}]`));
+  }
+  if (typeof value === "object" && !Array.isArray(value)) {
+    for (const key of schema.required ?? []) assert.ok(Object.hasOwn(value, key), `${path}: missing ${key}`);
+    for (const [key, child] of Object.entries(value)) {
+      if (schema.properties?.[key]) assertMatchesSchema(child, schema.properties[key], `${path}.${key}`);
+      else assert.notEqual(schema.additionalProperties, false, `${path}: unexpected field ${key}`);
+    }
+  }
+}
+
+test("schema catalog and JSON Schemas describe every packaged record and declared join", async () => {
+  const catalog = panorama.getSchemaCatalog();
+  assert.equal(catalog.resources.length, 4);
+  const countryRecords = JSON.parse(await readFile(resolve(output, "datasets/geography/global-countries/countries.json"), "utf8"));
+  const countryIds = new Set(countryRecords.map((row) => row.id));
+  for (const resource of catalog.resources) {
+    const schema = JSON.parse(await readFile(resolve(output, "schemas", resource.schema), "utf8"));
+    const records = JSON.parse(await readFile(resolve(output, "schemas", resource.path), "utf8"));
+    assertMatchesSchema(records, schema, resource.name);
+    assert.ok(resource.primaryKey.every((field) => resource.fields.some((entry) => entry.name === field)));
+    for (const foreignKey of resource.foreignKeys) {
+      assert.ok(foreignKey.fields.every((field) => resource.fields.some((entry) => entry.name === field)));
+      if (foreignKey.reference.resource === "global-countries") {
+        for (const row of records) assert.ok(countryIds.has(row[foreignKey.fields[0]]), `${resource.name}: unresolved countryId ${row[foreignKey.fields[0]]}`);
+      }
+    }
+  }
+});
+
+test("the bin entry uses the form npm keeps as is, and its target is an executable script with a shebang", async () => {
+  const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  // A "./" prefix makes `npm publish` warn that the script name "was invalid and removed".
+  assert.deepEqual(manifest.bin, { panorama: "dist-public/panorama.mjs" });
+  assert.ok((await readFile(join(output, "panorama.mjs"), "utf8")).startsWith("#!/usr/bin/env node\n"));
+});

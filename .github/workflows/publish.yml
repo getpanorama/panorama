@@ -1,0 +1,111 @@
+# Publishes the package to npm. It never runs by itself: only a maintainer starts it, by hand, from a release tag, and the
+# `npm-publish` environment must approve it (configure required reviewers there). Publishing uses npm trusted publishing
+# (OIDC) with provenance, so no npm token is stored anywhere. Configure the trusted publisher for this repository and
+# workflow on npmjs.com before the first run.
+#
+# Two jobs, so that the one holding the publishing identity runs no code of the project or of its dependencies: `build` has
+# a read-only token and produces the tarball; `publish` only compares its integrity and hands that file to npm.
+#
+# npm records provenance only for a public repository.
+#
+# The integrity to expect comes from the release record (`release-record.mjs public`). The workflow rebuilds the tarball
+# and refuses to publish anything else.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version, without the leading v. The workflow must run from the tag v<version>.
+        required: true
+        type: string
+      expected_integrity:
+        description: sha512 integrity of the tarball, from the release record.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  EXPECTED_INTEGRITY: ${{ inputs.expected_integrity }}
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Run from the release tag
+        run: |
+          if [ "$GITHUB_REF" != "refs/tags/v$VERSION" ]; then echo "Run this workflow from the tag v$VERSION, not from $GITHUB_REF." >&2; exit 1; fi
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The tagged commit belongs to main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.x
+      - name: Install locked dependencies
+        run: npm ci
+      - name: The version matches the tag and the changelog
+        run: |
+          test "$(node -p "require('./package.json').version")" = "$VERSION"
+          grep -qxF "## $VERSION" CHANGELOG.md
+      - name: Tests and package content
+        run: |
+          npm test
+          node scripts/check-public-package-content.mjs
+          node scripts/check-package-datasets.mjs dist-public
+      - name: Pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/getpanorama-data-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.x
+          registry-url: https://registry.npmjs.org
+      - name: The tarball is the one the release record describes
+        run: |
+          actual="sha512-$(openssl dgst -sha512 -binary "$RUNNER_TEMP/package/getpanorama-data-$VERSION.tgz" | base64 -w0)"
+          echo "expected $EXPECTED_INTEGRITY"
+          echo "actual   $actual"
+          test "$actual" = "$EXPECTED_INTEGRITY"
+      - name: Publish the tarball that was checked, with provenance
+        run: npm publish "$RUNNER_TEMP/package/getpanorama-data-$VERSION.tgz" --ignore-scripts --provenance --access public
+      - name: The registry holds what was expected
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            registry="$(npm view "@getpanorama/data@$VERSION" dist.integrity 2>/dev/null || true)"
+            if [ -n "$registry" ]; then break; fi
+            sleep 20
+          done
+          echo "registry $registry"
+          test "$registry" = "$EXPECTED_INTEGRITY"

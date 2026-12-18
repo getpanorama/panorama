@@ -1,0 +1,67 @@
+{
+  "sources": [
+    {
+      "id": "natural-earth",
+      "name": "Natural Earth",
+      "scope": "global",
+      "status": "integrated",
+      "license": "Public domain",
+      "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "datasets": [
+        "global-countries"
+      ],
+      "notes": "Admin-0 geometries use documented cartographic conventions for disputed boundaries."
+    },
+    {
+      "id": "geonames",
+      "name": "GeoNames",
+      "scope": "global",
+      "status": "integrated",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://www.geonames.org/export/",
+      "datasets": [
+        "global-countries",
+        "global-cities"
+      ],
+      "notes": "The countryInfo resource and cities15000 extract are attributed separately in their manifests. The city extract is limited to populated places above 15,000 population or capitals."
+    },
+    {
+      "id": "twemoji",
+      "name": "Twemoji",
+      "scope": "global",
+      "status": "integrated-flag-images",
+      "license": "CC BY 4.0 for graphics",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "datasets": [
+        "global-countries"
+      ],
+      "notes": "Flag SVG illustrations are pinned to Twemoji v17.0.3; two codes in the current country/area list do not have a matching image. The Unicode emoji field remains available separately."
+    },
+    {
+      "id": "eurostat",
+      "name": "Eurostat",
+      "scope": "europe",
+      "status": "integrated-nuts3-population",
+      "license": "Commercial and non-commercial reuse permitted with source acknowledgement, subject to individual dataset notices and third-party exceptions; this dataset identifies Eurostat as its source",
+      "licenseUrl": "https://ec.europa.eu/eurostat/help/copyright-notice",
+      "url": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en",
+      "documentationUrl": "https://ec.europa.eu/eurostat/en/web/user-guides/data-browser/api-data-access/api-introduction",
+      "datasets": [
+        "eurostat-nuts3-population"
+      ],
+      "notes": "Snapshot of available NUTS3 total population on 1 January 2025 (1,338 observations across 36 reporting countries). Preserve source flags; no trend, boundary crosswalk, or geometry is included. API refreshes the latest dataset and does not expose historical database versions."
+    },
+    {
+      "id": "bcb",
+      "name": "Banco Central do Brasil",
+      "scope": "brazil",
+      "status": "integrated-ptax-snapshot",
+      "license": "PTAX catalog dataset lists Open Database License (ODbL)",
+      "url": "https://dadosabertos.bcb.gov.br/",
+      "datasets": [
+        "bcb-ptax"
+      ],
+      "notes": "PTAX closing-rate snapshot; check dataset-specific ODbL terms and manifest attribution."
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: Apache-2.0
+import { createHash } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import { extname, resolve } from "node:path";
+
+export const publicCliUsage = `Panorama — snapshots locais com fonte e proveniência
+
+Uso:
+  panorama datasets [--json]
+  panorama datasets <id> [--json]
+  panorama export <id> [--format json|csv] [--output arquivo]
+  panorama --version
+  panorama --help
+
+As consultas usam somente os datasets incluídos neste pacote. Veja o catálogo para direitos e limitações.`;
+
+const isObject = (value) => typeof value === "object" && value !== null;
+
+/** Array columns holding objects are JSON in every row, so a consumer can parse the whole column the same way. */
+function csvLayout(rows) {
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+  const jsonArrayColumns = columns.filter((column) => rows.some((row) => Array.isArray(row[column]) && row[column].some(isObject)));
+  return { columns, jsonArrayColumns };
+}
+
+function csvFor(rows, { columns, jsonArrayColumns }) {
+  const quote = (text) => `"${text.replaceAll('"', '""')}"`;
+  const cell = (value, column) => {
+    if (value === null || value === undefined) return "";
+    if (Array.isArray(value) && !jsonArrayColumns.includes(column)) return quote(value.join("|"));
+    return quote(isObject(value) ? JSON.stringify(value) : String(value));
+  };
+  return `${columns.map(quote).join(",")}\r\n${rows.map((row) => columns.map((column) => cell(row[column], column)).join(",")).join("\r\n")}\r\n`;
+}
+
+class UsageError extends Error {}
+
+/** Reject anything not declared, so a typo never silently changes the output. */
+function parseArguments(args, { flags = [], options = [], maxPositionals }) {
+  const values = {};
+  const positionals = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (!argument.startsWith("-")) {
+      positionals.push(argument);
+      continue;
+    }
+    if (!flags.includes(argument) && !options.includes(argument)) throw new UsageError(`Unknown option: ${argument}`);
+    if (Object.hasOwn(values, argument)) throw new UsageError(`Option given more than once: ${argument}`);
+    if (flags.includes(argument)) {
+      values[argument] = true;
+      continue;
+    }
+    const value = args[index + 1];
+    if (!value || value.startsWith("-")) {
+      throw new UsageError(`Missing value for ${argument}.${value ? ` Use ./${value} for a file whose name starts with "-".` : ""}`);
+    }
+    values[argument] = value;
+    index += 1;
+  }
+  if (positionals.length > maxPositionals) throw new UsageError(`Unexpected argument: ${positionals[maxPositionals]}`);
+  return { values, positionals };
+}
+
+function recordCount({ counts }) {
+  const count = counts.observations ?? counts.countriesOrAreas ?? counts.places ?? counts.records;
+  if (!Number.isInteger(count)) throw new Error("Dataset manifest has no recognized record count.");
+  return count;
+}
+
+/** Exit codes: 0 success, 1 read/write or integrity failure, 2 invalid usage. */
+export async function runPublicCli(context) {
+  const stderr = context.stderr ?? process.stderr;
+  try {
+    return await run({ cwd: process.cwd(), stdout: process.stdout, ...context, stderr });
+  } catch (error) {
+    stderr.write(`${error instanceof UsageError ? `${error.message}\nRun "panorama --help" for usage.` : `Error: ${error.message}`}\n`);
+    return error instanceof UsageError ? 2 : 1;
+  }
+}
+
+async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
+  if (!args.length || args.includes("--help") || args.includes("-h")) {
+    stdout.write(`${publicCliUsage}\n`);
+    return 0;
+  }
+  if (args[0] === "--version") {
+    parseArguments(args, { flags: ["--version"], maxPositionals: 0 });
+    if (!version) throw new Error("Package version is unavailable.");
+    stdout.write(`${version}\n`);
+    return 0;
+  }
+  if (args[0] === "datasets") {
+    const { values, positionals: [id] } = parseArguments(args.slice(1), { flags: ["--json"], maxPositionals: 1 });
+    const result = id === undefined ? api.listDatasets() : api.getDataset(id);
+    if (!result) throw new UsageError(`Dataset not found in this package: ${id}`);
+    if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${row.rightsReview.status}`).join("\n")}\n`);
+    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${result.rightsReview.status} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n`);
+    return 0;
+  }
+  if (args[0] === "export") {
+    const { values: options, positionals: [requestedId] } = parseArguments(args.slice(1), { options: ["--format", "--output"], maxPositionals: 1 });
+    if (requestedId === undefined) throw new UsageError("Missing dataset ID for export.");
+    const dataset = api.getDataset(requestedId);
+    if (!dataset) throw new UsageError(`Dataset not found in this package: ${requestedId}`);
+    const { id } = dataset;
+    const format = options["--format"] ?? "json";
+    if (format !== "json" && format !== "csv") throw new UsageError(`Unsupported format: ${format}. Choose json or csv.`);
+    const output = options["--output"];
+    if (typeof loadDataset !== "function") throw new Error("Dataset loader is unavailable in this CLI context.");
+    const loaded = await loadDataset(id);
+    if (!loaded || !Array.isArray(loaded.records) || loaded.manifest?.id !== id
+      || loaded.manifest.contentSha256 !== dataset.contentSha256) {
+      throw new Error(`Dataset data and catalog metadata do not match: ${id}`);
+    }
+    const values = loaded.records;
+    const layout = format === "csv" ? csvLayout(values) : undefined;
+    const content = format === "json" ? `${JSON.stringify(values, null, 2)}\n` : csvFor(values, layout);
+    const exportSha256 = createHash("sha256").update(content, "utf8").digest("hex");
+    const provenance = {
+      formatVersion: "1.1.0",
+      dataset,
+      snapshotManifest: loaded.manifest,
+      export: {
+        format,
+        fileName: output ?? null,
+        recordCount: values.length,
+        exportSha256,
+        ...(format === "csv" ? {
+          encoding: "utf-8",
+          delimiter: ",",
+          lineEnding: "CRLF",
+          header: true,
+          columns: layout.columns,
+          jsonArrayColumns: layout.jsonArrayColumns,
+          nullRepresentation: "empty cell",
+          missingFieldRepresentation: "empty cell",
+          arrayRepresentation: "pipe-separated values; JSON array in columns listed in jsonArrayColumns",
+          objectRepresentation: "JSON string in one cell",
+        } : { encoding: "utf-8", jsonShape: "array of records" }),
+      },
+    };
+    if (output !== undefined) {
+      const path = resolve(cwd, output);
+      const metadataPath = `${path}.meta.json`;
+      const extension = extname(path).toLowerCase();
+      if ((extension === ".csv" || extension === ".json") && extension !== `.${format}`) {
+        stderr.write(`Warning: writing ${format.toUpperCase()} to a ${extension} file. Use --format ${extension.slice(1)} to match the extension.\n`);
+      }
+      try { await writeFile(path, content, "utf8"); }
+      catch (error) { throw new Error(`Could not write export: ${error.message}`, { cause: error }); }
+      try { await writeFile(metadataPath, `${JSON.stringify(provenance, null, 2)}\n`, "utf8"); }
+      catch (error) { throw new Error(`Export saved to ${path}, but its provenance could not be written: ${error.message}`, { cause: error }); }
+      stdout.write(`Export saved: ${path}\nProvenance saved: ${metadataPath}\n`);
+    } else {
+      stdout.write(content);
+      stderr.write(`${JSON.stringify({ type: "panorama-export-provenance", ...provenance })}\n`);
+    }
+    return 0;
+  }
+  throw new UsageError(`Unknown ${args[0].startsWith("-") ? "option" : "command"}: ${args[0]}`);
+}

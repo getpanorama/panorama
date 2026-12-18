@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eurostat regional population on 1 January: NUTS level 3",
+  "description": "Record array schema inferred from the eurostat-nuts3-population snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "countryCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "countryId": {
+        "type": [
+          "string"
+        ]
+      },
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "nutsCountryCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "nutsLevel": {
+        "type": [
+          "integer"
+        ]
+      },
+      "observationStatus": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "referencePeriod": {
+        "type": [
+          "string"
+        ]
+      },
+      "regionCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "regionId": {
+        "type": [
+          "string"
+        ]
+      },
+      "regionName": {
+        "type": [
+          "string"
+        ]
+      },
+      "unit": {
+        "type": [
+          "string"
+        ]
+      },
+      "value": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "required": [
+      "countryCode",
+      "countryId",
+      "id",
+      "nutsCountryCode",
+      "nutsLevel",
+      "observationStatus",
+      "referencePeriod",
+      "regionCode",
+      "regionId",
+      "regionName",
+      "unit",
+      "value"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Banco Central do Brasil PTAX: latest available daily closing rates",
+  "description": "Record array schema inferred from the bcb-ptax snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "baseCurrency": {
+        "type": [
+          "string"
+        ]
+      },
+      "bulletinType": {
+        "type": [
+          "string"
+        ]
+      },
+      "observationAt": {
+        "type": [
+          "string"
+        ]
+      },
+      "quoteCurrency": {
+        "type": [
+          "string"
+        ]
+      },
+      "rateBuy": {
+        "type": [
+          "number"
+        ]
+      },
+      "rateSell": {
+        "type": [
+          "number"
+        ]
+      },
+      "referenceDate": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "baseCurrency",
+      "bulletinType",
+      "observationAt",
+      "quoteCurrency",
+      "rateBuy",
+      "rateSell",
+      "referenceDate"
+    ],
+    "additionalProperties": false
+  }
+}

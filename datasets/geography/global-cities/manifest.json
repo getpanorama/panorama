@@ -1,0 +1,63 @@
+{
+  "id": "global-cities",
+  "name": "GeoNames populated places: cities15000 extract",
+  "datasetVersion": "0.1.0",
+  "createdAt": "2026-12-11T03:23:44.141Z",
+  "importedAt": "2026-12-11T03:40:38.475Z",
+  "sourceUpdatedAt": "Fri, 11 Dec 2026 02:47:34 GMT",
+  "referencePeriod": null,
+  "sources": [
+    {
+      "name": "GeoNames",
+      "url": "https://www.geonames.org/",
+      "datasetUrl": "https://download.geonames.org/export/dump/cities15000.zip",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "termsUrl": "https://www.geonames.org/export/",
+      "attribution": "GeoNames geographical database, https://www.geonames.org/",
+      "sourceArchiveSha256": "fea1f632a5e1ed396be293c35cbd3a775181ccc766210b396b0f95f324033ab1",
+      "lastModified": "Fri, 11 Dec 2026 02:47:34 GMT",
+      "etag": "\"336ffa-66252b6dacc25\""
+    }
+  ],
+  "transformations": [
+    "Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs."
+  ],
+  "limitations": [
+    "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
+    "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
+    "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy."
+  ],
+  "counts": {
+    "places": 34274,
+    "countries": 244
+  },
+  "contentSha256": "55f301e5f2dd7c05010da72cc4c1a0ed5784d531468ce1afe6a0fb4b85d47fc1",
+  "redistribution": {
+    "status": "confirmed-with-conditions",
+    "localUse": "allowed",
+    "sourceAccess": "public-no-auth",
+    "redistributeOriginal": "allowed-with-conditions",
+    "redistributeAdapted": "allowed-with-conditions",
+    "commercialUse": "allowed-with-conditions",
+    "attribution": "required",
+    "shareAlike": "not-required",
+    "fieldRestrictions": [],
+    "termsUrl": "https://www.geonames.org/export/",
+    "assessmentNote": "O recorte cities15000 é distribuído por GeoNames sob CC BY 4.0. Preservar atribuição, link à fonte e avisos; população pode estar incompleta."
+  },
+  "rightsReview": {
+    "status": "conditional",
+    "evidence": [
+      "https://www.geonames.org/export/",
+      "https://creativecommons.org/licenses/by/4.0/"
+    ],
+    "note": "GeoNames cities15000 extract is declared CC BY 4.0. Preserve attribution, source link and modification notice; underlying source coverage and record accuracy are not guaranteed.",
+    "reviewedAt": "2026-12-12",
+    "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+    "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+  },
+  "packageFiles": [
+    "cities.json"
+  ]
+}

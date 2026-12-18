@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": ".",
+    "outDir": "dist-public",
+    "strict": true,
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/public.ts",
+    "src/all.ts",
+    "src/public-catalog.ts",
+    "schemas/catalog.json",
+    "src/global/countries.ts",
+    "src/global/country-data.ts",
+    "src/global/cities.ts",
+    "src/global/types.ts",
+    "src/economics/ptax.ts",
+    "src/europe/index.ts",
+    "src/europe/data.ts",
+    "src/shared/immutable.ts",
+    "src/shared/input.ts",
+    "datasets/geography/global-countries/countries.json",
+    "datasets/geography/global-countries/manifest.json",
+    "datasets/geography/global-cities/cities.json",
+    "datasets/geography/global-cities/manifest.json",
+    "datasets/economics/bcb-ptax/observations.json",
+    "datasets/economics/bcb-ptax/manifest.json",
+    "datasets/demography/eurostat-nuts3-population/observations.json",
+    "datasets/demography/eurostat-nuts3-population/manifest.json"
+  ]
+}

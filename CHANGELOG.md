@@ -1,0 +1,37 @@
+# Changelog
+
+## 0.3.0
+
+Primeira versão publicada a partir do repositório aberto `getpanorama/panorama`.
+
+### Mudança incompatível
+
+- O conjunto `ilostat-unemployment` e o subcaminho `@getpanorama/data/labor` (`getUnemploymentObservations`) foram retirados até que os termos de redistribuição sejam confirmados na fonte oficial. Quem depende deles pode continuar na 0.2.1.
+
+### Licenças e atribuição
+
+- A licença dos dados fica separada da licença do código (Apache-2.0). O pacote inclui `LICENSES/ODbL-1.0.txt`, e o aviso de share-alike do PTAX aparece no README, no `NOTICE`, em `DATA-LICENSES.md` e nos CSVs.
+- `DATA-LICENSES.md` e `NOTICE` registram a restrição de uso comercial do Eurostat (somente UE, EFTA e candidatos), conferida pelo validador, e o crédito dos autores do Twemoji.
+- Todo arquivo de código tem o cabeçalho `SPDX-License-Identifier: Apache-2.0`.
+
+### Projeto aberto
+
+- Novos `GOVERNANCE.md` e `docs/ARCHITECTURE.md`, modelos de issue e de Pull Request, e `SECURITY.md` ampliado.
+- Contribuições por Pull Request com DCO. O CI confere testes, DCO, vazamentos e segredos, conteúdo do pacote, manifesto de exportação e dependências. Mudanças nas próprias verificações pedem a aprovação de outro mantenedor.
+- Publicação no npm com proveniência, pelo workflow `publish.yml`.
+
+## 0.2.1
+
+- Nova descrição do pacote no npm, em inglês e português.
+- README reescrito: texto mais direto e sem o aviso de pacote ainda não publicado.
+
+## 0.2.0
+
+Primeira versão pública do Panorama Free.
+
+- Cinco conjuntos: países e territórios, lugares povoados, cotações PTAX, desemprego (ILOSTAT) e população regional europeia (Eurostat).
+- API em TypeScript por domínio, com catálogo leve na entrada raiz e agregado em `/all`.
+- CLI `panorama` para listar e exportar em JSON ou CSV, com sidecar de proveniência.
+- CSVs prontos para planilha, JSON Schemas e manifestos com fonte, licença, período e hash.
+- Código sob Apache-2.0; dados sob os termos de cada fonte.
+- O campo `bin` usa `dist-public/panorama.mjs`, a forma que o npm mantém na publicação, e a conferência do pacote passou a exigi-la e a checar o shebang.

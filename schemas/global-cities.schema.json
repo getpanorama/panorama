@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GeoNames populated places: cities15000 extract",
+  "description": "Record array schema inferred from the global-cities snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "administrativeCodes": {
+        "type": [
+          "object"
+        ],
+        "properties": {
+          "level1": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level2": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "level1",
+          "level2"
+        ],
+        "additionalProperties": false
+      },
+      "asciiName": {
+        "type": [
+          "string"
+        ]
+      },
+      "countryCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "countryId": {
+        "type": [
+          "string"
+        ]
+      },
+      "featureCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "latitude": {
+        "type": [
+          "number"
+        ]
+      },
+      "longitude": {
+        "type": [
+          "number"
+        ]
+      },
+      "name": {
+        "type": [
+          "string"
+        ]
+      },
+      "population": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "sourceId": {
+        "type": [
+          "string"
+        ]
+      },
+      "sourceModifiedAt": {
+        "type": [
+          "string"
+        ]
+      },
+      "timezone": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "administrativeCodes",
+      "asciiName",
+      "countryCode",
+      "countryId",
+      "featureCode",
+      "id",
+      "latitude",
+      "longitude",
+      "name",
+      "population",
+      "sourceId",
+      "sourceModifiedAt",
+      "timezone"
+    ],
+    "additionalProperties": false
+  }
+}

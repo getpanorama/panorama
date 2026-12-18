@@ -1,0 +1,14 @@
+# Code owners are requested for review automatically; the "main-review" ruleset requires their approval.
+# The team below must exist in the organization before the ruleset is enabled (see GOVERNANCE.md).
+*                         @getpanorama/maintainers
+/datasets/                @getpanorama/maintainers
+/sources/                 @getpanorama/maintainers
+/scripts/                 @getpanorama/maintainers
+/validators/              @getpanorama/maintainers
+/.github/                 @getpanorama/maintainers
+/LICENSE                  @getpanorama/maintainers
+/LICENSES/                @getpanorama/maintainers
+/NOTICE                   @getpanorama/maintainers
+/DATA-LICENSES.md         @getpanorama/maintainers
+/SECURITY.md              @getpanorama/maintainers
+/GOVERNANCE.md            @getpanorama/maintainers

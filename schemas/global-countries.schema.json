@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Countries and areas: geographic reference",
+  "description": "Record array schema inferred from the global-countries snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "areaKm2": {
+        "type": [
+          "number"
+        ]
+      },
+      "boundary": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "convention": {
+            "type": [
+              "string"
+            ]
+          },
+          "geometry": {
+            "type": [
+              "object"
+            ],
+            "properties": {
+              "coordinates": {
+                "type": [
+                  "array"
+                ],
+                "items": {
+                  "type": [
+                    "array"
+                  ],
+                  "items": {
+                    "type": [
+                      "array"
+                    ],
+                    "items": {
+                      "type": [
+                        "array",
+                        "number"
+                      ],
+                      "items": {
+                        "type": [
+                          "number"
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "type": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "required": [
+              "coordinates",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "naturalEarthName": {
+            "type": [
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "array"
+            ],
+            "items": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "sovereignEntity": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "convention",
+          "geometry",
+          "naturalEarthName",
+          "notes",
+          "sovereignEntity"
+        ],
+        "additionalProperties": false
+      },
+      "capital": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "codes": {
+        "type": [
+          "object"
+        ],
+        "properties": {
+          "iso2": {
+            "type": [
+              "string"
+            ]
+          },
+          "iso3": {
+            "type": [
+              "string"
+            ]
+          },
+          "isoNumeric": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "iso2",
+          "iso3",
+          "isoNumeric"
+        ],
+        "additionalProperties": false
+      },
+      "continent": {
+        "type": [
+          "string"
+        ]
+      },
+      "currencies": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "object"
+          ],
+          "properties": {
+            "code": {
+              "type": [
+                "string"
+              ]
+            },
+            "name": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "flagEmoji": {
+        "type": [
+          "string"
+        ]
+      },
+      "flagImage": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "geoNamesId": {
+        "type": [
+          "string"
+        ]
+      },
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "languages": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "name": {
+        "type": [
+          "string"
+        ]
+      },
+      "names": {
+        "type": [
+          "object"
+        ],
+        "properties": {
+          "geoNames": {
+            "type": [
+              "string"
+            ]
+          },
+          "naturalEarthEnglish": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "naturalEarthPortuguese": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "geoNames",
+          "naturalEarthEnglish",
+          "naturalEarthPortuguese"
+        ],
+        "additionalProperties": false
+      },
+      "neighbourCodes": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "neighbourIds": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string"
+          ]
+        }
+      }
+    },
+    "required": [
+      "areaKm2",
+      "boundary",
+      "capital",
+      "codes",
+      "continent",
+      "currencies",
+      "flagEmoji",
+      "flagImage",
+      "geoNamesId",
+      "id",
+      "languages",
+      "name",
+      "names",
+      "neighbourCodes",
+      "neighbourIds"
+    ],
+    "additionalProperties": false
+  }
+}

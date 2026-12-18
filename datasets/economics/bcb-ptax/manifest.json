@@ -1,0 +1,96 @@
+{
+  "id": "bcb-ptax",
+  "name": "Banco Central do Brasil PTAX: latest available daily closing rates",
+  "datasetVersion": "0.1.0",
+  "createdAt": "2026-12-11T03:23:30.642Z",
+  "importedAt": "2026-12-11T03:23:30.642Z",
+  "sourceUpdatedAt": null,
+  "referencePeriod": {
+    "from": "2026-12-10",
+    "to": "2026-12-10"
+  },
+  "sources": [
+    {
+      "name": "Banco Central do Brasil, PTAX",
+      "url": "https://dadosabertos.bcb.gov.br/pt_BR/dataset/taxas-de-cambio-todos-os-boletins-diarios",
+      "datasetUrl": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo",
+      "license": "Open Database License (ODbL)",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "Banco Central do Brasil — PTAX",
+      "responses": {
+        "USD": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27USD%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "600c76b70604de10f35f55c9c11b9d4938f5a2d150098dde95d2cbf737e0bef9"
+        },
+        "EUR": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27EUR%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "7efa4832f9189440d499a58edd743ca2c4c5c304601e91459041f703f537bd25"
+        },
+        "GBP": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27GBP%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "d780ee2661440c460ce93943967eeb530556218626711861f926d59b25d02569"
+        },
+        "JPY": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27JPY%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "c13e754baae1239d36499bc50477e670879033d6a18226f5483e971b115ba398"
+        },
+        "ARS": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27ARS%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "53402fe71b53fd1b5691f76af799b05d21de81adb4a47d02f9b67b344ab5c5f7"
+        },
+        "CAD": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CAD%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "3efbb6130cde73716bab99ac79140a49fdcbee1c7e32355cc7a69584e3ceef36"
+        },
+        "CHF": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CHF%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "f255e5af79c7e6327582f2034529b50ef6dad972dc8196eff3df13ecb28a5612"
+        },
+        "CNY": {
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CNY%27&%40dataInicial=%2710-27-2026%27&%40dataFinalCotacao=%2712-11-2026%27&%24top=1000&%24format=json",
+          "sha256": "53402fe71b53fd1b5691f76af799b05d21de81adb4a47d02f9b67b344ab5c5f7"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "For each configured foreign currency, selected the latest PTAX bulletin of type Fechamento in the 45-day retrieval window; retained buy and sell rates separately."
+  ],
+  "limitations": [
+    "Reference rates are not a retail exchange offer and do not guarantee a transaction price.",
+    "Eight currencies were queried, but only six have a closing bulletin in the retrieval window: CAD, CHF, EUR, GBP, JPY and USD. ARS and CNY have no observations in this snapshot. Dates may differ by currency and non-business days have no bulletin.",
+    "The snapshot is a point-in-time latest-rate view; consult the source for the full historical series."
+  ],
+  "counts": {
+    "currencies": 6,
+    "observations": 6
+  },
+  "contentSha256": "50a8a868439d0647adfbf33026128de0e52de5dec8bd14d8de3934fd3cc84099",
+  "redistribution": {
+    "status": "confirmed-with-conditions",
+    "localUse": "allowed",
+    "sourceAccess": "public-no-auth",
+    "redistributeOriginal": "allowed-with-conditions",
+    "redistributeAdapted": "allowed-with-conditions",
+    "commercialUse": "allowed-with-conditions",
+    "attribution": "required",
+    "shareAlike": "required",
+    "fieldRestrictions": [],
+    "termsUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "assessmentNote": "A ficha PTAX lista ODbL. Redistribuição e uso comercial de base adaptada exigem atribuição, aviso de licença e cumprimento do share-alike."
+  },
+  "rightsReview": {
+    "status": "conditional",
+    "evidence": [
+      "https://dadosabertos.bcb.gov.br/pt_BR/dataset/taxas-de-cambio-todos-os-boletins-diarios",
+      "https://opendatacommons.org/licenses/odbl/1-0/"
+    ],
+    "note": "Dataset-specific review based on the PTAX catalog declaring ODbL. Attribution and applicable ODbL share-alike obligations must accompany redistribution.",
+    "reviewedAt": "2026-12-12",
+    "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+    "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+  },
+  "packageFiles": [
+    "observations.json"
+  ]
+}

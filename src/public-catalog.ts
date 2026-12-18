@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: Apache-2.0
+import countriesManifestJson from "../datasets/geography/global-countries/manifest.json" with { type: "json" };
+import citiesManifestJson from "../datasets/geography/global-cities/manifest.json" with { type: "json" };
+import quotesManifestJson from "../datasets/economics/bcb-ptax/manifest.json" with { type: "json" };
+import eurostatManifestJson from "../datasets/demography/eurostat-nuts3-population/manifest.json" with { type: "json" };
+import { requireText } from "./shared/input.js";
+import schemaCatalogJson from "../schemas/catalog.json" with { type: "json" };
+
+type Manifest = {
+  id: string; name: string; datasetVersion: string; importedAt: string; contentSha256: string;
+  referencePeriod?: { from: string; to: string } | null; counts: Record<string, number | Record<string, number>>;
+  source?: Record<string, unknown>; sources?: Array<Record<string, unknown>>; limitations?: string[];
+  rightsReview: { status: "conditional"; reviewedAt: string; evidence: string[]; note: string };
+};
+export interface PublicDataset {
+  id: string; name: string; version: string; importedAt: string; contentSha256: string;
+  referencePeriod: { from: string; to: string } | null; counts: Manifest["counts"];
+  packageSubpath: string; downloads: string[]; rightsReview: Manifest["rightsReview"];
+  sources: Array<{ name: string; url?: string; license?: string; licenseUrl?: string; attribution?: string }>;
+  limitations: string[];
+  schema: { format: "JSON Schema 2020-12"; path: string; catalogPath: "schemas/catalog.json"; version: string };
+  primaryKey: string[];
+  fields: PublicSchemaField[];
+  foreignKeys: PublicForeignKey[];
+  relationships: Array<{ field: string; cardinality: string; targetResource: string; targetField: string }>;
+}
+export interface PublicSchemaField {
+  name: string; type: string; nullable: boolean; required: boolean;
+  unit?: string; temporalRole?: string; references?: { resource: string; field: string };
+}
+export interface PublicForeignKey {
+  fields: string[]; reference: { resource: string; fields: string[] };
+}
+export interface PublicSchemaResource {
+  name: string; schema: string; primaryKey: string[]; fields: PublicSchemaField[]; foreignKeys: PublicForeignKey[];
+  relationships: PublicDataset["relationships"];
+}
+export interface PublicSchemaCatalog { name: string; schemaVersion: string; description: string; resources: PublicSchemaResource[] }
+const schemaCatalog = schemaCatalogJson as PublicSchemaCatalog;
+const schemasByDataset = new Map(schemaCatalog.resources.map((resource) => [resource.name, resource]));
+const rows: Array<[Manifest, string, string[]]> = [
+  [countriesManifestJson as Manifest, "@getpanorama/data/global", ["downloads/paises-e-territorios.csv"]],
+  [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["downloads/lugares-povoados-do-mundo.csv"]],
+  [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["downloads/cotacoes-ptax-banco-central.csv"]],
+  [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["downloads/populacao-regional-europeia.csv"]],
+];
+function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): PublicDataset {
+  const descriptor = schemasByDataset.get(manifest.id);
+  if (!descriptor) throw new Error(`Missing formal schema for public dataset ${manifest.id}.`);
+  const sources = manifest.sources ?? (manifest.source ? [manifest.source] : []);
+  return {
+    id: manifest.id, name: manifest.name, version: manifest.datasetVersion, importedAt: manifest.importedAt,
+    contentSha256: manifest.contentSha256, referencePeriod: manifest.referencePeriod ?? null,
+    counts: structuredClone(manifest.counts), packageSubpath, downloads: [...downloads],
+    rightsReview: { ...manifest.rightsReview, evidence: [...manifest.rightsReview.evidence] },
+    sources: sources.map((source) => ({
+      name: String(source.name ?? source.institution ?? "Source not identified"),
+      ...(source.url ? { url: String(source.url) } : {}),
+      ...(source.license ? { license: String(source.license) } : {}),
+      ...(source.licenseUrl ?? source.termsUrl ? { licenseUrl: String(source.licenseUrl ?? source.termsUrl) } : {}),
+      ...(source.attribution ? { attribution: String(source.attribution) } : {}),
+    })),
+    limitations: [...(manifest.limitations ?? [])],
+    schema: {
+      format: "JSON Schema 2020-12", path: `schemas/${descriptor.schema}`,
+      catalogPath: "schemas/catalog.json", version: schemaCatalog.schemaVersion,
+    },
+    primaryKey: [...descriptor.primaryKey],
+    fields: structuredClone(descriptor.fields),
+    foreignKeys: structuredClone(descriptor.foreignKeys),
+    relationships: structuredClone(descriptor.relationships),
+  };
+}
+const catalog = rows.map(toEntry);
+/** Lists datasets included in the public distribution candidate. */
+export function listDatasets(): PublicDataset[] { return structuredClone(catalog); }
+export function getDataset(id: string): PublicDataset | undefined {
+  const datasetId = requireText(id, "id");
+  const row = catalog.find((entry) => entry.id === datasetId);
+  return row ? structuredClone(row) : undefined;
+}
+/** Returns the language-neutral dataset schema catalog without loading record snapshots. */
+export function getSchemaCatalog(): PublicSchemaCatalog { return structuredClone(schemaCatalog); }

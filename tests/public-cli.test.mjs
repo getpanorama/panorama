@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: Apache-2.0
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const cli = resolve(root, "dist-public/panorama.mjs");
+const invoke = (args, cwd = root) => spawnSync(process.execPath, ["--no-warnings", cli, ...args], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+
+async function inTemporaryDirectory(run) {
+  const directory = await mkdtemp(join(tmpdir(), "panorama-public-cli-"));
+  try { await run(directory); }
+  finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+function parseCsv(text) {
+  const rows = [[]];
+  for (const [, quoted, plain, separator] of text.matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n)/g)) {
+    rows.at(-1).push(quoted === undefined ? plain : quoted.replaceAll('""', '"'));
+    if (separator === "\r\n") rows.push([]);
+  }
+  rows.pop();
+  const [header, ...records] = rows;
+  return records.map((cells) => Object.fromEntries(header.map((column, index) => [column, cells[index]])));
+}
+
+test("--version prints only the package version", async () => {
+  const { version } = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
+  const result = invoke(["--version"]);
+  assert.deepEqual([result.status, result.stdout, result.stderr], [0, `${version}\n`, ""]);
+});
+
+test("invalid usage exits 2, explains the problem on stderr and writes nothing", async () => {
+  await inTemporaryDirectory(async (directory) => {
+    const cases = [
+      [["export", "bcb-ptax", "--fromat", "csv"], /Unknown option: --fromat/],
+      [["export", "bcb-ptax", "--format=csv"], /Unknown option: --format=csv/],
+      [["export", "bcb-ptax", "--json"], /Unknown option: --json/],
+      [["export", "bcb-ptax", "--output", "--format", "csv"], /Missing value for --output/],
+      [["export", "bcb-ptax", "--output"], /Missing value for --output/],
+      [["export", "bcb-ptax", "--output", ""], /Missing value for --output/],
+      [["export", "bcb-ptax", "--format"], /Missing value for --format/],
+      [["export", "bcb-ptax", "--format", "xml"], /Unsupported format: xml/],
+      [["export", "bcb-ptax", "--format", "csv", "--format", "json"], /more than once: --format/],
+      [["export", "bcb-ptax", "global-cities"], /Unexpected argument: global-cities/],
+      [["export"], /Missing dataset ID/],
+      [["export", "--format", "csv"], /Missing dataset ID/],
+      [["export", "missing"], /Dataset not found in this package: missing/],
+      [["datasets", "missing"], /Dataset not found in this package: missing/],
+      [["datasets", "--bogus"], /Unknown option: --bogus/],
+      [["datasets", "bcb-ptax", "global-cities"], /Unexpected argument: global-cities/],
+      [["unknown"], /Unknown command: unknown/],
+      [["--bogus"], /Unknown option: --bogus/],
+      [["--version", "extra"], /Unexpected argument: extra/],
+    ];
+    for (const [args, message] of cases) {
+      const result = invoke(args, directory);
+      assert.equal(result.status, 2, args.join(" "));
+      assert.equal(result.stdout, "", args.join(" "));
+      assert.match(result.stderr, message);
+    }
+    assert.deepEqual(await readdir(directory), []);
+  });
+});
+
+test("write failures exit 1 with a message instead of a stack trace", async () => {
+  await inTemporaryDirectory(async (directory) => {
+    const result = invoke(["export", "bcb-ptax", "--output", "missing/quotes.json"], directory);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^Error: Could not write export: ENOENT/);
+    assert.doesNotMatch(result.stderr, /\n\s+at /);
+  });
+});
+
+test("a format that contradicts the output extension is written as requested, with a warning", async () => {
+  await inTemporaryDirectory(async (directory) => {
+    const mismatch = invoke(["export", "bcb-ptax", "--output", "quotes.csv"], directory);
+    assert.equal(mismatch.status, 0);
+    assert.match(mismatch.stderr, /Warning: writing JSON to a \.csv file/);
+    assert.ok(Array.isArray(JSON.parse(await readFile(join(directory, "quotes.csv"), "utf8"))));
+    const match = invoke(["export", "bcb-ptax", "--format", "csv", "--output", "quotes.csv"], directory);
+    assert.deepEqual([match.status, match.stderr], [0, ""]);
+  });
+});
+
+test("dataset listings report the actual number of records", () => {
+  const listing = invoke(["datasets"]).stdout;
+  for (const dataset of JSON.parse(invoke(["datasets", "--json"]).stdout)) {
+    const records = JSON.parse(invoke(["export", dataset.id]).stdout).length;
+    assert.ok(listing.split("\n").some((line) => line.startsWith(`${dataset.id} `) && line.includes(`· ${records} ·`)), dataset.id);
+    assert.match(invoke(["datasets", dataset.id]).stdout, new RegExp(`^Records: ${records}$`, "m"));
+  }
+});
+
+test("CSV exports preserve every nested value of every dataset", () => {
+  for (const { id } of JSON.parse(invoke(["datasets", "--json"]).stdout)) {
+    const records = JSON.parse(invoke(["export", id]).stdout);
+    const result = invoke(["export", id, "--format", "csv"]);
+    const { jsonArrayColumns } = JSON.parse(result.stderr).export;
+    assert.ok(!result.stdout.includes("[object Object]"), id);
+    const rows = parseCsv(result.stdout);
+    assert.equal(rows.length, records.length, id);
+    // Cities hold no nested arrays of objects; comparing a sample keeps the test fast.
+    records.slice(0, 2000).forEach((record, index) => {
+      for (const [column, value] of Object.entries(record)) {
+        const cell = rows[index][column];
+        if (value === null) assert.equal(cell, "");
+        else if (jsonArrayColumns.includes(column) || (typeof value === "object" && !Array.isArray(value))) assert.deepEqual(JSON.parse(cell), value);
+        else assert.equal(cell, Array.isArray(value) ? value.join("|") : String(value), `${id}.${column}`);
+      }
+    });
+    if (id === "global-countries") assert.deepEqual(jsonArrayColumns, ["currencies"]);
+  }
+});
+
+test("closing the output pipe early is not a failure", async () => {
+  const child = spawn(process.execPath, ["--no-warnings", cli, "export", "global-countries"], { stdio: ["ignore", "pipe", "pipe"] });
+  let stderr = "";
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  child.stdout.once("data", () => child.stdout.destroy());
+  const [code] = await once(child, "close");
+  assert.equal(code, 0, stderr);
+  assert.doesNotMatch(stderr, /EPIPE/);
+});

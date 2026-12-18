@@ -1,0 +1,538 @@
+{
+  "name": "@getpanorama/data",
+  "schemaVersion": "1.0.0",
+  "description": "Machine-readable schemas and provenance for the four datasets in the public package.",
+  "resources": [
+    {
+      "name": "global-countries",
+      "title": "Countries and areas: geographic reference",
+      "path": "../datasets/geography/global-countries/countries.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "global-countries.schema.json",
+      "primaryKey": [
+        "id"
+      ],
+      "fields": [
+        {
+          "name": "areaKm2",
+          "type": "number",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "boundary",
+          "type": "object",
+          "nullable": true,
+          "required": true
+        },
+        {
+          "name": "capital",
+          "type": "string",
+          "nullable": true,
+          "required": true
+        },
+        {
+          "name": "codes",
+          "type": "object",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "continent",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "currencies",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "flagEmoji",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "flagImage",
+          "type": "string",
+          "nullable": true,
+          "required": true
+        },
+        {
+          "name": "geoNamesId",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "languages",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "names",
+          "type": "object",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "neighbourCodes",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "neighbourIds",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [],
+      "relationships": [
+        {
+          "field": "neighbourIds",
+          "cardinality": "many-to-many",
+          "targetResource": "global-countries",
+          "targetField": "id"
+        }
+      ],
+      "referencePeriod": null,
+      "datasetVersion": "0.2.2",
+      "importedAt": "2026-12-11T14:38:55.291Z",
+      "contentSha256": "56e04b74566cd3cdb7aeb7ba77fa8683c0d95d12ee650b9fde2ab0eba0eb2b4a",
+      "sources": [
+        {
+          "name": "Natural Earth",
+          "url": "https://www.naturalearthdata.com/",
+          "license": "Public domain",
+          "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+          "attribution": "Made with Natural Earth (recommended attribution)."
+        },
+        {
+          "name": "GeoNames",
+          "url": "https://www.geonames.org/",
+          "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "termsUrl": "https://www.geonames.org/export/",
+          "attribution": "GeoNames geographical database, https://www.geonames.org/"
+        },
+        {
+          "name": "Twemoji flag graphics",
+          "url": "https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg",
+          "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0."
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "evidence": [
+          "https://www.naturalearthdata.com/about/terms-of-use/",
+          "https://www.geonames.org/export/",
+          "https://github.com/jdecked/twemoji/blob/main/LICENSE-GRAPHICS"
+        ],
+        "note": "Composite dataset combines Natural Earth public-domain data, GeoNames CC BY 4.0 data and Twemoji flag artwork CC BY 4.0. Attribution and third-party notices must remain in the artifact.",
+        "reviewedAt": "2026-12-12",
+        "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+        "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+      },
+      "limitations": [
+        "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
+        "Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.",
+        "A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.",
+        "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag."
+      ]
+    },
+    {
+      "name": "global-cities",
+      "title": "GeoNames populated places: cities15000 extract",
+      "path": "../datasets/geography/global-cities/cities.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "global-cities.schema.json",
+      "primaryKey": [
+        "id"
+      ],
+      "fields": [
+        {
+          "name": "administrativeCodes",
+          "type": "object",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "asciiName",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryId",
+          "type": "string",
+          "nullable": false,
+          "required": true,
+          "references": {
+            "resource": "global-countries",
+            "field": "id"
+          }
+        },
+        {
+          "name": "featureCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "latitude",
+          "type": "number",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "longitude",
+          "type": "number",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "population",
+          "type": "integer",
+          "nullable": true,
+          "required": true
+        },
+        {
+          "name": "sourceId",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "sourceModifiedAt",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "timezone",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "fields": [
+            "countryId"
+          ],
+          "reference": {
+            "resource": "global-countries",
+            "fields": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "relationships": [],
+      "referencePeriod": null,
+      "datasetVersion": "0.1.0",
+      "importedAt": "2026-12-11T03:40:38.475Z",
+      "contentSha256": "55f301e5f2dd7c05010da72cc4c1a0ed5784d531468ce1afe6a0fb4b85d47fc1",
+      "sources": [
+        {
+          "name": "GeoNames",
+          "url": "https://www.geonames.org/",
+          "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "termsUrl": "https://www.geonames.org/export/",
+          "attribution": "GeoNames geographical database, https://www.geonames.org/"
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "evidence": [
+          "https://www.geonames.org/export/",
+          "https://creativecommons.org/licenses/by/4.0/"
+        ],
+        "note": "GeoNames cities15000 extract is declared CC BY 4.0. Preserve attribution, source link and modification notice; underlying source coverage and record accuracy are not guaranteed.",
+        "reviewedAt": "2026-12-12",
+        "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+        "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+      },
+      "limitations": [
+        "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
+        "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
+        "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy."
+      ]
+    },
+    {
+      "name": "bcb-ptax",
+      "title": "Banco Central do Brasil PTAX: latest available daily closing rates",
+      "path": "../datasets/economics/bcb-ptax/observations.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "bcb-ptax.schema.json",
+      "primaryKey": [
+        "baseCurrency",
+        "quoteCurrency",
+        "referenceDate"
+      ],
+      "fields": [
+        {
+          "name": "baseCurrency",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "bulletinType",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "observationAt",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "quoteCurrency",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "rateBuy",
+          "type": "number",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "rateSell",
+          "type": "number",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "referenceDate",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [],
+      "relationships": [],
+      "referencePeriod": {
+        "from": "2026-12-10",
+        "to": "2026-12-10"
+      },
+      "datasetVersion": "0.1.0",
+      "importedAt": "2026-12-11T03:23:30.642Z",
+      "contentSha256": "50a8a868439d0647adfbf33026128de0e52de5dec8bd14d8de3934fd3cc84099",
+      "sources": [
+        {
+          "name": "Banco Central do Brasil, PTAX",
+          "url": "https://dadosabertos.bcb.gov.br/pt_BR/dataset/taxas-de-cambio-todos-os-boletins-diarios",
+          "license": "Open Database License (ODbL)",
+          "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+          "attribution": "Banco Central do Brasil — PTAX"
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "evidence": [
+          "https://dadosabertos.bcb.gov.br/pt_BR/dataset/taxas-de-cambio-todos-os-boletins-diarios",
+          "https://opendatacommons.org/licenses/odbl/1-0/"
+        ],
+        "note": "Dataset-specific review based on the PTAX catalog declaring ODbL. Attribution and applicable ODbL share-alike obligations must accompany redistribution.",
+        "reviewedAt": "2026-12-12",
+        "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+        "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+      },
+      "limitations": [
+        "Reference rates are not a retail exchange offer and do not guarantee a transaction price.",
+        "Eight currencies were queried, but only six have a closing bulletin in the retrieval window: CAD, CHF, EUR, GBP, JPY and USD. ARS and CNY have no observations in this snapshot. Dates may differ by currency and non-business days have no bulletin.",
+        "The snapshot is a point-in-time latest-rate view; consult the source for the full historical series."
+      ]
+    },
+    {
+      "name": "eurostat-nuts3-population",
+      "title": "Eurostat regional population on 1 January: NUTS level 3",
+      "path": "../datasets/demography/eurostat-nuts3-population/observations.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "eurostat-nuts3-population.schema.json",
+      "primaryKey": [
+        "id"
+      ],
+      "fields": [
+        {
+          "name": "countryCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryId",
+          "type": "string",
+          "nullable": false,
+          "required": true,
+          "references": {
+            "resource": "global-countries",
+            "field": "id"
+          }
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "nutsCountryCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "nutsLevel",
+          "type": "integer",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "observationStatus",
+          "type": "string",
+          "nullable": true,
+          "required": true
+        },
+        {
+          "name": "referencePeriod",
+          "type": "string",
+          "nullable": false,
+          "required": true,
+          "temporalRole": "reference-period"
+        },
+        {
+          "name": "regionCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "regionId",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "regionName",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "integer",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "fields": [
+            "countryId"
+          ],
+          "reference": {
+            "resource": "global-countries",
+            "fields": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "relationships": [],
+      "referencePeriod": {
+        "from": "2025",
+        "to": "2025"
+      },
+      "datasetVersion": "0.1.0",
+      "importedAt": "2026-12-12T03:29:05.307Z",
+      "contentSha256": "f4dc6605c59cee2c5d9104636d5ea2695371e54c2093902c8e6b2ef2389f2536",
+      "sources": [
+        {
+          "name": "Eurostat",
+          "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_r_pjanaggr3?lang=en&freq=A&unit=NR&sex=T&age=TOTAL&time=2025",
+          "license": "Commercial and non-commercial reuse permitted with source acknowledgement, subject to individual dataset notices and third-party exceptions; dataset source is identified as Eurostat",
+          "licenseUrl": "https://ec.europa.eu/eurostat/help/copyright-notice",
+          "attribution": "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12; changes and snapshot date stated."
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "evidence": [
+          "https://ec.europa.eu/eurostat/help/copyright-notice",
+          "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en"
+        ],
+        "note": "Dataset-specific review: Eurostat statistical data may be commercially reused with attribution, subject to identified third-party sources and any dataset-specific notice. This snapshot is scoped to demo_r_pjanaggr3 and the included 2025 NUTS3 records.",
+        "reviewedAt": "2026-12-12",
+        "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+        "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+      },
+      "limitations": [
+        "Only NUTS-level-3 regions with a non-missing 2025 total-population observation are included; this is not a global or complete European locality registry.",
+        "The period is the population stock on 1 January 2025. It is not a census-only series, a projection, or a population estimate for every region with the same collection method; inspect source flags and metadata.",
+        "Observation status is preserved verbatim (for example, provisional or estimated codes); the snapshot does not interpret or harmonize those flags.",
+        "The source can revise observations and does not expose historical database versions through this API. Panorama preserves each committed snapshot separately.",
+        "NUTS region names, codes and boundaries can change; this dataset does not include geometry or a historical code crosswalk, and similarly named regions must not be assumed identical.",
+        "Population counts across years are not included here; this one-period snapshot cannot support a trend or growth calculation."
+      ]
+    }
+  ]
+}

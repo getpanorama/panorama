@@ -1,0 +1,119 @@
+{
+  "name": "@getpanorama/data",
+  "version": "0.3.0",
+  "private": false,
+  "description": "Offline, versioned snapshots of public data with source and licence: countries, cities, exchange rates, regional population. · Snapshots offline de dados públicos, com fonte e licença.",
+  "keywords": [
+    "open-data",
+    "dados-abertos",
+    "datasets",
+    "offline",
+    "provenance",
+    "countries",
+    "geonames",
+    "ptax",
+    "eurostat",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/getpanorama/panorama#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/getpanorama/panorama.git"
+  },
+  "bugs": {
+    "url": "https://github.com/getpanorama/panorama/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist-public",
+    "README.md",
+    "DATA-LICENSES.md",
+    "COMECE-AQUI.md",
+    "docs/data-schema.md",
+    "docs/cli.md",
+    "docs/public-api.md",
+    "docs/VERSIONING.md",
+    "docs/exemplos/python/README.md",
+    "docs/exemplos/python/consultar_paises.py",
+    "docs/exemplos/typescript/consultar.ts",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+    "LICENSES/ODbL-1.0.txt",
+    "GOVERNANCE.md",
+    "NOTICE",
+    "docs/data-sources.md",
+    "docs/agents.md",
+    "docs/ARCHITECTURE.md"
+  ],
+  "main": "./dist-public/src/public.js",
+  "types": "./dist-public/src/public.d.ts",
+  "bin": {
+    "panorama": "dist-public/panorama.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist-public/src/public.d.ts",
+      "import": "./dist-public/src/public.js"
+    },
+    "./all": {
+      "types": "./dist-public/src/all.d.ts",
+      "import": "./dist-public/src/all.js"
+    },
+    "./global": {
+      "types": "./dist-public/src/global/countries.d.ts",
+      "import": "./dist-public/src/global/countries.js"
+    },
+    "./global/countries": {
+      "types": "./dist-public/src/global/countries.d.ts",
+      "import": "./dist-public/src/global/countries.js"
+    },
+    "./global/cities": {
+      "types": "./dist-public/src/global/cities.d.ts",
+      "import": "./dist-public/src/global/cities.js"
+    },
+    "./global/data": {
+      "types": "./dist-public/src/global/country-data.d.ts",
+      "import": "./dist-public/src/global/country-data.js"
+    },
+    "./economics/ptax": {
+      "types": "./dist-public/src/economics/ptax.d.ts",
+      "import": "./dist-public/src/economics/ptax.js"
+    },
+    "./catalog": {
+      "types": "./dist-public/src/public-catalog.d.ts",
+      "import": "./dist-public/src/public-catalog.js"
+    },
+    "./europe": {
+      "types": "./dist-public/src/europe/index.d.ts",
+      "import": "./dist-public/src/europe/index.js"
+    }
+  },
+  "scripts": {
+    "build": "npm run build:public",
+    "build:public": "node scripts/build-public-package.mjs",
+    "schemas:build": "node scripts/build-public-schemas.mjs",
+    "schemas:check": "node scripts/check-public-schemas.mjs",
+    "examples:verify": "npm run build:public && node scripts/test-public-examples.mjs",
+    "prepack": "npm run build:public && npm run data:validate && node scripts/check-public-package-content.mjs && node scripts/check-package-datasets.mjs dist-public && node scripts/check-release-metadata.mjs",
+    "data:update:cities": "node sources/geonames/import-cities.mjs",
+    "data:update:flags": "node sources/twemoji/import-flags.mjs",
+    "data:update:ptax": "node sources/bcb/import-ptax.mjs",
+    "data:update:europe": "node sources/eurostat/import-nuts3-population.mjs",
+    "test": "npm run build && node --test",
+    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/dataset-redistribution.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3"
+  },
+  "author": "Thiago Soares"
+}

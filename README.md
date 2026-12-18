@@ -1,0 +1,75 @@
+# Panorama
+
+Dados públicos prontos para usar, direto do seu projeto.
+
+O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) em arquivos consistentes, versionados e tipados. Cada conjunto traz fonte, licença, período, hash e limitações. Tudo roda offline: sem servidor, sem chave de API e sem chamada de rede.
+
+*In short: offline, versioned snapshots of public data, each with its source and licence, for apps, research and AI agents.*
+
+É uma biblioteca TypeScript, uma linha de comando e arquivos abertos (JSON, CSV e JSON Schema). Não é um serviço hospedado nem um dashboard.
+
+## Instalação
+
+```sh
+npm install @getpanorama/data
+```
+
+Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências.
+
+## Primeiro uso
+
+```ts
+import { getCountry } from "@getpanorama/data/global/countries";
+import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
+import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
+
+const brazil = getCountry("BR", { locale: "pt-BR" });
+const [usd] = getCurrencyQuotes("USD");
+const germany = getEuropeanRegionalPopulation("DE");
+
+console.log(brazil?.name, usd?.rateSell, germany.length);
+```
+
+Sem escrever código, pelo terminal:
+
+```sh
+npx @getpanorama/data datasets
+npx @getpanorama/data export global-countries --format csv --output paises.csv
+```
+
+## Conjuntos incluídos
+
+| ID | Conteúdo | Fonte | Import |
+|---|---|---|---|
+| `global-countries` | 252 países e territórios | Natural Earth, GeoNames, Twemoji | `@getpanorama/data/global/countries` |
+| `global-cities` | 34.274 lugares povoados | GeoNames `cities15000` | `@getpanorama/data/global/cities` |
+| `bcb-ptax` | cotações de fechamento de 6 moedas (um dia) | Banco Central do Brasil | `@getpanorama/data/economics/ptax` |
+| `eurostat-nuts3-population` | 1.338 regiões NUTS3, 2025 | Eurostat | `@getpanorama/data/europe` |
+
+São fotografias de uma data, não dados em tempo real. A função getDataset(id) informa quando cada conjunto foi importado e quais são seus limites.
+
+A entrada principal, @getpanorama/data, só traz o catálogo (listDatasets, getDataset e getSchemaCatalog) e não carrega registros. O subcaminho /all reúne todos os domínios.
+
+## Como o pacote responde
+
+- Valor desconhecido (um país ou uma moeda que não existe) devolve undefined ou uma lista vazia.
+- Argumento ausente ou de tipo errado lança TypeError. Ano não inteiro ou intervalo invertido lança RangeError.
+- Filtro opcional undefined significa "sem filtro". Se você passa country?.id, confira antes que o país existe, senão a consulta devolve tudo.
+- Os registros são imutáveis. Para editar, trabalhe numa cópia feita com structuredClone.
+
+## Licenças
+
+O **código** é Apache-2.0 ([LICENSE](LICENSE)). Os **dados** não: cada fonte mantém os próprios termos e atribuição, detalhados em [DATA-LICENSES.md](DATA-LICENSES.md).
+
+| Parte | Licença |
+|---|---|
+| Código do Panorama | Apache-2.0 |
+| `global-countries` e `global-cities` | Natural Earth (domínio público), GeoNames e Twemoji (CC BY 4.0) |
+| `bcb-ptax` (Banco Central do Brasil) | **ODbL 1.0, com share-alike**: os arquivos do PTAX e o CSV derivado, se redistribuídos, permanecem sob ODbL. O texto está em [LICENSES/ODbL-1.0.txt](LICENSES/ODbL-1.0.txt). Não se aplica ao código. |
+| `eurostat-nuts3-population` | Política de reutilização do Eurostat, com atribuição e indicação de adaptação |
+
+Leia [DATA-LICENSES.md](DATA-LICENSES.md) antes de redistribuir qualquer dado.
+
+## Documentação
+
+[Comece aqui](COMECE-AQUI.md) · [API](docs/public-api.md) · [CLI](docs/cli.md) · [Schemas](docs/data-schema.md) · [Fontes e proveniência](docs/data-sources.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Agentes de IA](docs/agents.md) · [Versões](docs/VERSIONING.md) · [Mudanças](CHANGELOG.md) · [Contribuir](CONTRIBUTING.md) · [Governança](GOVERNANCE.md) · [Segurança](SECURITY.md)

@@ -1,0 +1,49 @@
+# A pull request that changes how pull requests are verified, licensed or shipped needs an independent approval.
+#
+# This is a separate workflow because GitHub runs `pull_request` workflows as the PULL REQUEST defines them: a pull request
+# could delete or fake this job in ci.yml. `pull_request_target` runs the definition of the default branch instead.
+#
+# That event is dangerous only when it runs code from the pull request. This job must never do that: it checks out the
+# default branch, fetches the pull request as Git objects to list changed file names, and has a read-only token and no secret.
+#
+# An approval does not start this workflow again: after approving, use "Re-run jobs" on it.
+name: Protected paths
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: protected-paths-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  protected-paths:
+    name: protected-paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out the default branch, never the pull request
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - name: Files that change how pull requests are verified need an independent review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          gh api "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews" --paginate --slurp > "$RUNNER_TEMP/reviews.json"
+          node scripts/check-protected-paths.mjs --base "$PR_BASE" --head "$PR_HEAD" --author "$PR_AUTHOR" \
+            --association "$PR_ASSOCIATION" --reviews "$RUNNER_TEMP/reviews.json"

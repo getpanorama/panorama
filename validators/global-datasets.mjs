@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: Apache-2.0
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { missingCurrencies, missingCurrencyNote, queriedCurrencies } from "../sources/bcb/ptax-coverage.mjs";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const geography = "datasets/geography/global-countries";
+const economics = "datasets/economics/world-bank-indicators";
+const countries = JSON.parse(await readFile(resolve(root, geography, "countries.json"), "utf8"));
+const countryManifest = JSON.parse(await readFile(resolve(root, geography, "manifest.json"), "utf8"));
+// The World Bank snapshot is not distributed; validate it only where it exists (the manifest decides).
+const hasIndicators = existsSync(resolve(root, economics, "manifest.json"));
+const observations = hasIndicators ? JSON.parse(await readFile(resolve(root, economics, "observations.json"), "utf8")) : [];
+const indicatorManifest = hasIndicators ? JSON.parse(await readFile(resolve(root, economics, "manifest.json"), "utf8")) : null;
+const cities = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/cities.json"), "utf8"));
+const citiesManifest = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/manifest.json"), "utf8"));
+const quotes = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/observations.json"), "utf8"));
+const quotesManifest = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/manifest.json"), "utf8"));
+const fail = (message) => { throw new Error(`Global dataset validation failed: ${message}`); };
+
+if (!Array.isArray(countries) || countries.length < 200) fail("expected a substantial GeoNames country/area dataset");
+if (hasIndicators && (!Array.isArray(observations) || observations.length === 0)) fail("World Bank observations are empty");
+if (countryManifest.counts.countriesOrAreas !== countries.length) fail("country count does not match manifest");
+if (countryManifest.counts.withBoundary !== countries.filter((country) => country.boundary !== null).length) {
+  fail("boundary count does not match manifest");
+}
+if (hasIndicators && indicatorManifest.counts.observations !== observations.length) fail("observation count does not match manifest");
+if (countryManifest.contentSha256 !== createHash("sha256").update(JSON.stringify(countries)).digest("hex")) {
+  fail("country content hash does not match manifest");
+}
+if (hasIndicators && indicatorManifest.contentSha256 !== createHash("sha256").update(JSON.stringify(observations)).digest("hex")) {
+  fail("indicator content hash does not match manifest");
+}
+for (const [label, data, manifest] of [["cities", cities, citiesManifest], ["PTAX quotes", quotes, quotesManifest]]) {
+  if (!Array.isArray(data) || data.length === 0) fail(`${label} are empty`);
+  if (manifest.contentSha256 !== createHash("sha256").update(JSON.stringify(data)).digest("hex")) fail(`${label} content hash does not match manifest`);
+}
+if (citiesManifest.counts.places !== cities.length || citiesManifest.counts.countries !== new Set(cities.map((city) => city.countryCode)).size) fail("city counts do not match manifest");
+if (quotesManifest.counts.observations !== quotes.length || quotesManifest.counts.currencies !== quotes.length) fail("PTAX counts do not match manifest");
+const ids = new Set();
+const iso2Codes = new Set();
+const iso3Codes = new Set();
+const flagSource = countryManifest.sources?.find((source) => source.name === "Twemoji flag graphics");
+const flagHashesInCountryOrder = {};
+for (const country of countries) {
+  if (!country.id || !country.name || !/^[A-Z]{2}$/.test(country.codes?.iso2 ?? "") || !/^[A-Z]{3}$/.test(country.codes?.iso3 ?? "")) {
+    fail(`invalid country identity: ${JSON.stringify(country)}`);
+  }
+  if (ids.has(country.id)) fail(`duplicate Panorama country ID ${country.id}`);
+  if (iso2Codes.has(country.codes.iso2)) fail(`duplicate ISO-2 code ${country.codes.iso2}`);
+  if (iso3Codes.has(country.codes.iso3)) fail(`duplicate ISO-3 code ${country.codes.iso3}`);
+  if (country.boundary && !["Polygon", "MultiPolygon"].includes(country.boundary.geometry?.type)) {
+    fail(`invalid geometry for ${country.codes.iso3}`);
+  }
+  if (!Array.isArray(country.neighbourCodes) || !Array.isArray(country.neighbourIds)) {
+    fail(`invalid neighbour collections for ${country.codes.iso3}`);
+  }
+  if (country.flagEmoji !== null && typeof country.flagEmoji !== "string") fail(`invalid flag emoji for ${country.codes.iso2}`);
+  if (country.flagImage !== null && country.flagImage !== undefined) {
+    if (!/^flags\/[a-z]{2}\.svg$/.test(country.flagImage)) fail(`invalid flag image path for ${country.codes.iso2}`);
+    const image = await readFile(resolve(root, geography, country.flagImage));
+    const hash = createHash("sha256").update(image).digest("hex");
+    if (flagSource?.assetSha256?.[country.codes.iso2] !== hash) fail(`flag image hash does not match manifest for ${country.codes.iso2}`);
+    flagHashesInCountryOrder[country.codes.iso2] = hash;
+  }
+  ids.add(country.id);
+  iso2Codes.add(country.codes.iso2);
+  iso3Codes.add(country.codes.iso3);
+}
+if (Object.keys(flagHashesInCountryOrder).length) {
+  if (!flagSource || countryManifest.counts.flagImages !== Object.keys(flagHashesInCountryOrder).length) fail("flag image count does not match manifest");
+  if (countryManifest.flagImageAssetsSha256 !== createHash("sha256").update(JSON.stringify(flagHashesInCountryOrder)).digest("hex")) fail("flag image collection hash does not match manifest");
+  const versionHash = createHash("sha256").update(JSON.stringify({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 })).digest("hex");
+  if (countryManifest.versionHash !== versionHash) fail("dataset version hash omits the flag image collection");
+}
+
+const cityIds = new Set();
+for (const city of cities) {
+  if (!city.id || !city.sourceId || !ids.has(city.countryId) || !(Math.abs(city.latitude) <= 90) || !(Math.abs(city.longitude) <= 180)
+    || (city.population !== null && !(Number.isInteger(city.population) && city.population > 0))) fail(`invalid city record ${JSON.stringify(city)}`);
+  if (city.population !== null && (!Number.isInteger(city.population) || city.population < 0)) fail(`invalid city population for ${city.id}`);
+  if (cityIds.has(city.id)) fail(`duplicate city ID ${city.id}`);
+  cityIds.add(city.id);
+}
+const quoteCurrencies = new Set();
+for (const quote of quotes) {
+  if (!/^[A-Z]{3}$/.test(quote.baseCurrency) || quote.quoteCurrency !== "BRL" || !/^\d{4}-\d{2}-\d{2}$/.test(quote.referenceDate)) fail(`invalid PTAX identity/date ${JSON.stringify(quote)}`);
+  if (!(quote.rateBuy > 0) || !(quote.rateSell > 0) || quote.rateBuy > quote.rateSell) fail(`invalid PTAX rates for ${quote.baseCurrency}`);
+  if (quoteCurrencies.has(quote.baseCurrency)) fail(`duplicate PTAX currency ${quote.baseCurrency}`);
+  quoteCurrencies.add(quote.baseCurrency);
+}
+const queried = queriedCurrencies(quotesManifest);
+const requestedQuoteCurrencies = Object.keys(quotesManifest.sources?.[0]?.responses ?? {}).sort();
+if (requestedQuoteCurrencies.join(",") !== [...queried].sort().join(",")) fail("PTAX source response hashes must account for every configured currency");
+const unrequested = [...quoteCurrencies].filter((currency) => !queried.includes(currency));
+if (unrequested.length) fail(`PTAX quotes for currencies that were not requested: ${unrequested.join(",")}`);
+const gapNotes = quotesManifest.limitations.filter((item) => /no observations/.test(item));
+const expectedGapNote = missingCurrencyNote(quotes, queried);
+if (expectedGapNote ? !gapNotes.length || gapNotes.some((item) => !item.includes(`. ${expectedGapNote}`)) : gapNotes.length) {
+  fail(`PTAX manifest must explain exactly the currencies queried without a closing bulletin: ${missingCurrencies(quotes, queried).join(",") || "none"}`);
+}
+const quoteDates = quotes.map((quote) => quote.referenceDate).sort();
+if (quotesManifest.referencePeriod?.from !== quoteDates[0] || quotesManifest.referencePeriod?.to !== quoteDates.at(-1)) fail("PTAX reference period does not match its quotes");
+
+const countryIdByIso2 = new Map(countries.map((country) => [country.codes.iso2, country.id]));
+for (const country of countries) {
+  const expectedNeighbourIds = country.neighbourCodes.map((code) => countryIdByIso2.get(code)).filter(Boolean);
+  if (JSON.stringify(country.neighbourIds) !== JSON.stringify(expectedNeighbourIds)) {
+    fail(`neighbour IDs do not match neighbour codes for ${country.codes.iso3}`);
+  }
+}
+
+const indicatorCodes = new Set((indicatorManifest?.indicators ?? []).map((indicator) => indicator.code));
+const countryById = new Map(countries.map((country) => [country.id, country]));
+for (const observation of observations) {
+  if (!ids.has(observation.countryId)) fail(`orphan observation for ${observation.countryId}`);
+  const country = countryById.get(observation.countryId);
+  if (country.codes.iso3 !== observation.countryCode) fail(`country code does not match ${observation.countryId}`);
+  if (!indicatorCodes.has(observation.indicatorCode)) fail(`unknown indicator ${observation.indicatorCode}`);
+  if (!/^20(?:2[0-5])$/.test(observation.referencePeriod)) fail(`unexpected period ${observation.referencePeriod}`);
+  if (!Number.isFinite(observation.value)) fail(`non-finite indicator value for ${observation.countryCode}`);
+}
+
+console.log(`Global data valid: ${countries.length} countries/areas, ${cities.length} GeoNames places, ${quotes.length} BCB PTAX quotes, ${countryManifest.counts.withBoundary} boundaries, ${hasIndicators ? `${observations.length} indicator observations` : "no World Bank snapshot"}.`);

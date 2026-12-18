@@ -1,0 +1,84 @@
+{
+  "id": "eurostat-nuts3-population",
+  "name": "Eurostat regional population on 1 January: NUTS level 3",
+  "datasetVersion": "0.1.0",
+  "createdAt": "2026-12-12T03:16:08.167Z",
+  "importedAt": "2026-12-12T03:29:05.307Z",
+  "sourceUpdatedAt": "2026-12-10T23:00:00+0100",
+  "referencePeriod": {
+    "from": "2025",
+    "to": "2025"
+  },
+  "source": {
+    "name": "Eurostat",
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_r_pjanaggr3?lang=en&freq=A&unit=NR&sex=T&age=TOTAL&time=2025",
+    "datasetUrl": "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en",
+    "documentationUrl": "https://ec.europa.eu/eurostat/en/web/user-guides/data-browser/api-data-access/api-introduction",
+    "license": "Commercial and non-commercial reuse permitted with source acknowledgement, subject to individual dataset notices and third-party exceptions; dataset source is identified as Eurostat",
+    "licenseStatus": "confirmed-with-conditions",
+    "licenseUrl": "https://ec.europa.eu/eurostat/help/copyright-notice",
+    "attribution": "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12; changes and snapshot date stated.",
+    "nonEndorsement": "Panorama is not endorsed by or affiliated with the European Commission or Eurostat.",
+    "modificationNotice": "Adapted by Panorama: filtered to reference year 2025, NUTS level 3, total sex, total age class and number of people; missing values were omitted and observation statuses retained.",
+    "disclaimer": "This adapted snapshot is the responsibility of Panorama; Eurostat assumes no responsibility for this adaptation.",
+    "responseSha256": "56d1046d22eeade170d671c8ebccf156ec4d1c6a396c4845ef854976d50566a8",
+    "updatedAt": "2026-12-10T23:00:00+0100"
+  },
+  "indicator": {
+    "code": "demo_r_pjanaggr3",
+    "name": "Population on 1 January by broad age group, sex and NUTS 3 region",
+    "selectedSex": "T (total)",
+    "selectedAge": "TOTAL",
+    "selectedUnit": "NR (number of people)",
+    "frequency": "annual; this snapshot selects 2025 only"
+  },
+  "transformations": [
+    "Requested Eurostat statistics API JSON-stat 2.0 for annual frequency, total sex, total age class, number of people, and reference year 2025.",
+    "Selected NUTS-level-3 region codes only; retained the Eurostat code, label and observation status without aggregating or imputing values.",
+    "Linked each region to a Panorama country ID by the NUTS country prefix; applied the explicit Eurostat Greece code EL -> ISO alpha-2 GR crosswalk.",
+    "Sorted by NUTS code and hashed the canonical normalized records. The source response hash is recorded separately."
+  ],
+  "limitations": [
+    "Only NUTS-level-3 regions with a non-missing 2025 total-population observation are included; this is not a global or complete European locality registry.",
+    "The period is the population stock on 1 January 2025. It is not a census-only series, a projection, or a population estimate for every region with the same collection method; inspect source flags and metadata.",
+    "Observation status is preserved verbatim (for example, provisional or estimated codes); the snapshot does not interpret or harmonize those flags.",
+    "The source can revise observations and does not expose historical database versions through this API. Panorama preserves each committed snapshot separately.",
+    "NUTS region names, codes and boundaries can change; this dataset does not include geometry or a historical code crosswalk, and similarly named regions must not be assumed identical.",
+    "Population counts across years are not included here; this one-period snapshot cannot support a trend or growth calculation."
+  ],
+  "counts": {
+    "observations": 1338,
+    "regions": 1338,
+    "countries": 36
+  },
+  "contentSha256": "f4dc6605c59cee2c5d9104636d5ea2695371e54c2093902c8e6b2ef2389f2536",
+  "redistribution": {
+    "status": "confirmed-with-conditions",
+    "localUse": "allowed",
+    "sourceAccess": "public-no-auth",
+    "redistributeOriginal": "allowed-with-conditions",
+    "redistributeAdapted": "allowed-with-conditions",
+    "commercialUse": "allowed-with-conditions",
+    "attribution": "required",
+    "shareAlike": "not-required",
+    "fieldRestrictions": [
+      "Exceções de terceiros e a restrição comercial para países fora de UE/EFTA/candidatos devem ser reavaliadas se a cobertura mudar; o snapshot atual cobre 36 países desses grupos."
+    ],
+    "termsUrl": "https://ec.europa.eu/eurostat/help/copyright-notice",
+    "assessmentNote": "Para a tabela e o recorte atual, reutilização comercial é permitida com atribuição, declaração das alterações e aviso de não responsabilidade. A avaliação não se estende a outras tabelas."
+  },
+  "rightsReview": {
+    "status": "conditional",
+    "evidence": [
+      "https://ec.europa.eu/eurostat/help/copyright-notice",
+      "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en"
+    ],
+    "note": "Dataset-specific review: Eurostat statistical data may be commercially reused with attribution, subject to identified third-party sources and any dataset-specific notice. This snapshot is scoped to demo_r_pjanaggr3 and the included 2025 NUTS3 records.",
+    "reviewedAt": "2026-12-12",
+    "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+    "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
+  },
+  "packageFiles": [
+    "observations.json"
+  ]
+}

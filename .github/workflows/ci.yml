@@ -1,0 +1,200 @@
+name: CI
+
+# Every job name below, and the one in protected-paths.yml, is a required status check in .github/rulesets/main-integrity.json. Renaming a job
+# means updating that file. Actions are pinned to commit SHAs; keep the version in the comment.
+#
+# The verification scripts (leak scan, DCO, SPDX, export manifest) run from a copy of the BASE commit (TRUSTED_SHA), not
+# from the pull request, so replacing one of them does not change how that pull request is judged. GitHub does run THIS FILE
+# as the pull request defines it, so a change here is caught by protected-paths.yml, which always runs from the default branch.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["export-*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22.12.0, 22.x, 24.x]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Clean build
+        run: |
+          rm -rf dist dist-public
+          npm run build
+      - name: Test suite
+        run: npm test
+      - name: Validate snapshots, hashes, and provenance
+        run: npm run data:validate
+      - name: Check reproducible public schemas
+        run: node scripts/check-public-schemas.mjs
+      - name: Verify isolated consumer, exports, types, and CLI
+        run: node scripts/verify-public-consumer.mjs
+      - name: Check patch whitespace
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git diff --check "$base...$GITHUB_SHA"
+          elif git rev-parse -q --verify "$GITHUB_SHA^" >/dev/null; then
+            git diff --check "$GITHUB_SHA^" "$GITHUB_SHA"
+          else
+            # First commit of a repository: compare with the empty tree.
+            git diff --check "$(git hash-object -t tree /dev/null)" "$GITHUB_SHA"
+          fi
+
+  dco:
+    name: dco
+    # Pull requests opened by the dependency bot are exempt, by the account that opened them (a commit's author is free text).
+    # On main the check only looks for a sign-off, and it informs without blocking: a squash commit may carry another address.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]' || github.event_name == 'push' && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: ${{ github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verification scripts from the base commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted"
+          git archive "$TRUSTED_SHA" scripts | tar -x -C "$RUNNER_TEMP/trusted"
+        env:
+          TRUSTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Every commit is signed off (Developer Certificate of Origin)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            node "$RUNNER_TEMP/trusted/scripts/check-dco.mjs" "$PR_BASE" "$PR_HEAD"
+          elif git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            node "$RUNNER_TEMP/trusted/scripts/check-dco.mjs" "$PUSH_BEFORE" "$GITHUB_SHA" --any-signoff
+          else
+            echo "No previous commit to compare with (first push): nothing to check."
+          fi
+
+  leak-scan:
+    name: leak-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verification scripts from the base commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted"
+          git archive "$TRUSTED_SHA" scripts | tar -x -C "$RUNNER_TEMP/trusted"
+        env:
+          TRUSTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Forbidden and withheld paths
+        run: node "$RUNNER_TEMP/trusted/scripts/leak-scan.mjs" --mode paths --root "$GITHUB_WORKSPACE"
+      - name: SPDX identifiers on every code file
+        run: node "$RUNNER_TEMP/trusted/scripts/check-spdx.mjs" "$GITHUB_WORKSPACE"
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verification scripts from the base commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted"
+          git archive "$TRUSTED_SHA" scripts | tar -x -C "$RUNNER_TEMP/trusted"
+        env:
+          TRUSTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Credentials and private or personal references
+        run: node "$RUNNER_TEMP/trusted/scripts/leak-scan.mjs" --mode secrets --root "$GITHUB_WORKSPACE"
+
+  package-content:
+    name: package-content
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Public package contents, allowlist and dataset rights gate
+        run: |
+          node scripts/check-public-package-content.mjs
+          node scripts/check-package-datasets.mjs dist-public
+
+  export-integrity:
+    name: export-integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verification scripts from the base commit
+        run: |
+          mkdir -p "$RUNNER_TEMP/trusted"
+          git archive "$TRUSTED_SHA" scripts | tar -x -C "$RUNNER_TEMP/trusted"
+        env:
+          TRUSTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Export manifest matches the files (only when the change touches it, or on an export tag)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          # A tag is a complete check. A pull request or a push to main is compared with where it started: an ordinary
+          # merged pull request differs from the last export on purpose and must not turn main red.
+          if [ "$REF_TYPE" = tag ]; then base=""; elif [ "$EVENT_NAME" = pull_request ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+          node "$RUNNER_TEMP/trusted/scripts/verify-export-manifest.mjs" --root "$GITHUB_WORKSPACE" ${base:+--base "$base"}
+
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          allow-licenses: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC

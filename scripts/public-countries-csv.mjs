@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: Apache-2.0
+// The public countries spreadsheet. It takes only the geography snapshot, so no other dataset can reach it.
+const continentNames = { AF: "África", AN: "Antártida", AS: "Ásia", EU: "Europa", NA: "América do Norte", OC: "Oceania", SA: "América do Sul" };
+const columns = ["id", "nome", "codigo_iso2", "codigo_iso3", "bandeira_emoji", "caminho_imagem_bandeira", "capital", "continente", "area_km2", "idiomas", "codigos_de_idioma", "moedas"];
+
+function quote(value) {
+  if (value === null || value === undefined) return "";
+  const text = Array.isArray(value) ? value.join("|") : typeof value === "object" ? JSON.stringify(value) : String(value);
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+export function publicCountriesCsv(countries) {
+  const rows = countries.map((country) => [
+    country.id, country.name, country.codes.iso2, country.codes.iso3, country.flagEmoji, country.flagImage,
+    country.capital, continentNames[country.continent] ?? country.continent, country.areaKm2,
+    country.languages, country.languages, country.currencies.map((currency) => currency.name ? `${currency.name} (${currency.code})` : currency.code),
+  ]);
+  return `\ufeff${[columns.map(quote).join(";"), ...rows.map((row) => row.map(quote).join(";"))].join("\r\n")}\r\n`;
+}

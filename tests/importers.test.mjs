@@ -64,7 +64,7 @@ function succeeded(result) {
 }
 
 const cases = [
-  { name: "PTAX", path: paths.ptax, records: "observations.json", script: "sources/bcb/import-ptax.mjs", validator: "global-datasets.mjs",
+  { name: "PTAX", path: paths.ptax, records: "history.json", script: "sources/bcb/import-ptax.mjs", validator: "global-datasets.mjs",
     routes: async (rows) => ptaxRoutes(rows, ptaxCurrencies), change: (rows) => { rows[0].rateBuy -= 0.0001; } },
   { name: "Crossref", path: paths.crossref, records: "works.json", script: "sources/crossref/import-works.mjs", validator: "science-datasets.mjs",
     routes: async (rows) => crossrefRoutes(rows), change: (rows) => { rows[0].title += " (corrected)"; } },
@@ -171,6 +171,22 @@ test("PTAX coverage may grow, but losing a currency stops the import", async () 
   });
 });
 
+test("PTAX refuses a full page, which may hide cut-off history, and two closings on one day", async () => {
+  await workspace(async ({ json, importFrom }) => {
+    const manifest = await json(`${paths.ptax}/manifest.json`);
+    const history = await json(`${paths.ptax}/history.json`);
+    const full = Array.from({ length: 2000 }, (_, day) => ({ ...history[0], baseCurrency: "USD", referenceDate: `d${day}`, observationAt: `2026-01-01 13:00:${day}` }));
+    const cut = await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes([...history.filter((row) => row.baseCurrency !== "USD"), ...full], ptaxCurrencies));
+    assert.notEqual(cut.status, 0);
+    assert.match(cut.stderr, /fill the page; the history may be cut off/);
+    const usd = history.filter((row) => row.baseCurrency === "USD");
+    const twice = await importFrom("sources/bcb/import-ptax.mjs", ptaxRoutes([...history, { ...usd[0], observationAt: `${usd[0].referenceDate} 14:00:00` }], ptaxCurrencies));
+    assert.notEqual(twice.status, 0);
+    assert.match(twice.stderr, /two closing bulletins on/);
+    assert.deepEqual(await json(`${paths.ptax}/manifest.json`), manifest);
+  });
+});
+
 test("PTAX validation rejects undeclared gaps, stale gap notes and a wrong period", async () => {
   await workspace(async ({ json, save, importFrom, validate }) => {
     const rows = await json(`${paths.ptax}/observations.json`);
@@ -190,6 +206,8 @@ test("PTAX validation rejects undeclared gaps, stale gap notes and a wrong perio
     await rejects((manifest) => { manifest.limitations[1] = manifest.limitations[1].replace("and SEK have", "SEK and USD have"); }, /must explain/);
     await rejects((manifest) => { delete manifest.sources[0].responses.SEK; }, /source response hashes/);
     await rejects((manifest) => { manifest.referencePeriod.to = "2099-12-31"; }, /reference period/);
+    await rejects((manifest) => { manifest.historySha256 = "0".repeat(64); }, /history hash/);
+    await rejects((manifest) => { manifest.versionHash = "0".repeat(64); }, /version hash/);
   });
 });
 

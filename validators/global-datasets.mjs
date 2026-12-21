@@ -18,6 +18,7 @@ const indicatorManifest = hasIndicators ? JSON.parse(await readFile(resolve(root
 const cities = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/cities.json"), "utf8"));
 const citiesManifest = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/manifest.json"), "utf8"));
 const quotes = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/observations.json"), "utf8"));
+const quoteHistory = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/history.json"), "utf8"));
 const quotesManifest = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/manifest.json"), "utf8"));
 const fail = (message) => { throw new Error(`Global dataset validation failed: ${message}`); };
 
@@ -39,7 +40,10 @@ for (const [label, data, manifest] of [["cities", cities, citiesManifest], ["PTA
   if (manifest.contentSha256 !== createHash("sha256").update(JSON.stringify(data)).digest("hex")) fail(`${label} content hash does not match manifest`);
 }
 if (citiesManifest.counts.places !== cities.length || citiesManifest.counts.countries !== new Set(cities.map((city) => city.countryCode)).size) fail("city counts do not match manifest");
-if (quotesManifest.counts.observations !== quotes.length || quotesManifest.counts.currencies !== quotes.length) fail("PTAX counts do not match manifest");
+const sha256 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+if (quotesManifest.historySha256 !== sha256(quoteHistory)) fail("PTAX history hash does not match manifest");
+if (quotesManifest.versionHash !== sha256({ contentSha256: quotesManifest.contentSha256, historySha256: quotesManifest.historySha256 })) fail("PTAX version hash does not cover its quotes and history");
+if (quotesManifest.counts.observations !== quotes.length || quotesManifest.counts.currencies !== quotes.length || quotesManifest.counts.history !== quoteHistory.length) fail("PTAX counts do not match manifest");
 const ids = new Set();
 const iso2Codes = new Set();
 const iso3Codes = new Set();
@@ -102,7 +106,17 @@ const expectedGapNote = missingCurrencyNote(quotes, queried);
 if (expectedGapNote ? !gapNotes.length || gapNotes.some((item) => !item.includes(`. ${expectedGapNote}`)) : gapNotes.length) {
   fail(`PTAX manifest must explain exactly the currencies queried without a closing bulletin: ${missingCurrencies(quotes, queried).join(",") || "none"}`);
 }
-const quoteDates = quotes.map((quote) => quote.referenceDate).sort();
+let previousQuote;
+const latestByCurrency = new Map();
+for (const quote of quoteHistory) {
+  if (!/^[A-Z]{3}$/.test(quote.baseCurrency) || quote.quoteCurrency !== "BRL" || !/^\d{4}-\d{2}-\d{2}$/.test(quote.referenceDate) || quote.bulletinType !== "Fechamento") fail(`invalid PTAX history row ${JSON.stringify(quote)}`);
+  if (!(quote.rateBuy > 0) || !(quote.rateSell > 0) || quote.rateBuy > quote.rateSell) fail(`invalid PTAX history rates for ${quote.baseCurrency} on ${quote.referenceDate}`);
+  if (previousQuote && (previousQuote.baseCurrency.localeCompare(quote.baseCurrency) || previousQuote.referenceDate.localeCompare(quote.referenceDate)) >= 0) fail(`PTAX history is not sorted by currency and date, or repeats a day, at ${quote.baseCurrency} ${quote.referenceDate}`);
+  previousQuote = quote;
+  latestByCurrency.set(quote.baseCurrency, quote);
+}
+if (JSON.stringify([...latestByCurrency.values()]) !== JSON.stringify(quotes)) fail("PTAX latest quotes are not the last closing of each currency in the history");
+const quoteDates = quoteHistory.map((quote) => quote.referenceDate).sort();
 if (quotesManifest.referencePeriod?.from !== quoteDates[0] || quotesManifest.referencePeriod?.to !== quoteDates.at(-1)) fail("PTAX reference period does not match its quotes");
 
 const countryIdByIso2 = new Map(countries.map((country) => [country.codes.iso2, country.id]));

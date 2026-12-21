@@ -304,7 +304,7 @@
     },
     {
       "name": "bcb-ptax",
-      "title": "Banco Central do Brasil PTAX: latest available daily closing rates",
+      "title": "Banco Central do Brasil PTAX: daily closing rates over the last year",
       "path": "../datasets/economics/bcb-ptax/observations.json",
       "format": "json",
       "encoding": "utf-8",
@@ -362,12 +362,12 @@
       "foreignKeys": [],
       "relationships": [],
       "referencePeriod": {
-        "from": "2026-12-10",
-        "to": "2026-12-10"
+        "from": "2025-12-22",
+        "to": "2026-12-21"
       },
-      "datasetVersion": "0.1.0",
-      "importedAt": "2026-12-11T03:23:30.642Z",
-      "contentSha256": "50a8a868439d0647adfbf33026128de0e52de5dec8bd14d8de3934fd3cc84099",
+      "datasetVersion": "0.2.0",
+      "importedAt": "2026-12-21T21:38:06.293Z",
+      "contentSha256": "5af8fa9193b2ed8a53bb04f184a6a32739b5821ad0a69a6a1b1626dca0858fd4",
       "sources": [
         {
           "name": "Banco Central do Brasil, PTAX",
@@ -390,8 +390,8 @@
       },
       "limitations": [
         "Reference rates are not a retail exchange offer and do not guarantee a transaction price.",
-        "Eight currencies were queried, but only six have a closing bulletin in the retrieval window: CAD, CHF, EUR, GBP, JPY and USD. ARS and CNY have no observations in this snapshot. Dates may differ by currency and non-business days have no bulletin.",
-        "The snapshot is a point-in-time latest-rate view; consult the source for the full historical series."
+        "10 currencies were queried; 10 have a closing bulletin in the retrieval window: AUD, CAD, CHF, DKK, EUR, GBP, JPY, NOK, SEK and USD. Dates may differ by currency and non-business days have no bulletin.",
+        "The history covers the 365 days before the import; consult the source for older bulletins."
       ]
     },
     {

@@ -232,7 +232,7 @@ test("/all retains the complete pre-1.0 root export names", () => {
   const expected = [
     "countries", "countriesManifest", "cities", "citiesManifest", "currencyQuotes", "currencyQuotesManifest",
     "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "getCountry", "searchCountries",
-    "getCitiesByCountry", "getCurrencyQuotes",
+    "getCitiesByCountry", "getCurrencyQuotes", "getCurrencyQuoteHistory", "currencyQuoteHistory",
     "getEuropeanRegionalPopulation", "getDataset", "getSchemaCatalog", "listDatasets",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());

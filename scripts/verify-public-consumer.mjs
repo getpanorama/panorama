@@ -95,10 +95,15 @@ try {
     return `import * as exportPath${index} from ${JSON.stringify(specifier)}; void exportPath${index};`;
   }).join("\n");
   await writeFile(join(consumer, "consumer.ts"), `${typecheck}\n${typeImports}\n`);
-  execFileSync(process.execPath, [resolve(root, "node_modules/typescript/bin/tsc"),
-    "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "consumer.ts"], {
-    cwd: consumer, stdio: "inherit",
-  });
+  // The types are emitted by the current compiler but must still work for users on the oldest TypeScript we support.
+  const floor = JSON.parse(await readFile(resolve(root, "node_modules/typescript-5.0/package.json"), "utf8")).version;
+  assert.match(floor, /^5\.0\./, `the oldest supported compiler must stay TypeScript 5.0, not ${floor}`);
+  for (const compiler of ["typescript", "typescript-5.0"]) {
+    execFileSync(process.execPath, [resolve(root, `node_modules/${compiler}/bin/tsc`),
+      "--noEmit", "--strict", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "consumer.ts"], {
+      cwd: consumer, stdio: "inherit",
+    });
+  }
 
   const exportPath = join(consumer, "countries.json");
   const cli = resolve(consumer, "node_modules/.bin/panorama");

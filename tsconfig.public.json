@@ -11,7 +11,8 @@
     "sourceMap": false,
     "resolveJsonModule": true,
     "verbatimModuleSyntax": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["node"]
   },
   "include": [
     "src/public.ts",
@@ -32,6 +33,7 @@
     "datasets/geography/global-cities/cities.json",
     "datasets/geography/global-cities/manifest.json",
     "datasets/economics/bcb-ptax/observations.json",
+    "datasets/economics/bcb-ptax/history.json",
     "datasets/economics/bcb-ptax/manifest.json",
     "datasets/demography/eurostat-nuts3-population/observations.json",
     "datasets/demography/eurostat-nuts3-population/manifest.json"

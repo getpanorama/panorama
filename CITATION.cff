@@ -9,7 +9,7 @@ authors:
 repository-code: "https://github.com/getpanorama/panorama"
 url: "https://www.npmjs.com/package/@getpanorama/data"
 license: Apache-2.0
-version: 0.3.1
+version: 0.4.0
 keywords:
   - open data
   - datasets

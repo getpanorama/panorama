@@ -7,8 +7,9 @@ export { getCountry, searchCountries, countries, countriesManifest } from "./glo
 export type { CountryQueryOptions, PanoramaLocale, CountryOrArea } from "./global/countries.js";
 export { getCitiesByCountry, cities, citiesManifest } from "./global/cities.js";
 export type { GlobalCity } from "./global/types.js";
-export { getCurrencyQuotes, currencyQuotes, currencyQuotesManifest } from "./economics/ptax.js";
+export { getCurrencyQuotes, getCurrencyQuoteHistory, currencyQuotes, currencyQuoteHistory, currencyQuotesManifest } from "./economics/ptax.js";
 export type { CurrencyQuote } from "./global/types.js";
+export type { CurrencyQuoteHistoryOptions } from "./economics/ptax.js";
 export { getEuropeanRegionalPopulation, europeanRegionalPopulation, europeanRegionalPopulationManifest } from "./europe/index.js";
 export type { EuropeanRegionalPopulationManifest, EuropeanRegionalPopulationObservation } from "./europe/index.js";
 export { getDataset, getSchemaCatalog, listDatasets } from "./public-catalog.js";

@@ -10,7 +10,8 @@ Se você já instalou o pacote, as mesmas planilhas estão em `node_modules/@get
 
 - `paises-e-territorios.csv`: códigos, capital, idiomas, moedas, área e bandeiras.
 - `lugares-povoados-do-mundo.csv`: recorte de lugares do GeoNames, não um cadastro de municípios.
-- `cotacoes-ptax-banco-central.csv`: cotações de referência, não preço de varejo.
+- `cotacoes-ptax-banco-central.csv`: a cotação mais recente de cada moeda; referência, não preço de varejo.
+- `cotacoes-ptax-historico.csv`: o fechamento de cada dia útil do último ano, para dez moedas.
 - `populacao-regional-europeia.csv`: população NUTS3 em 2025.
 - `LICENCAS.md`: atribuição e licença de cada arquivo.
 

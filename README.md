@@ -21,20 +21,21 @@ O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) 
 npm install @getpanorama/data
 ```
 
-Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências.
+Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências. Os tipos funcionam a partir do TypeScript 5.0, com `"moduleResolution": "NodeNext"` ou `"Bundler"`.
 
 ## Primeiro uso
 
 ```ts
 import { getCountry } from "@getpanorama/data/global/countries";
-import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
+import { getCurrencyQuotes, getCurrencyQuoteHistory } from "@getpanorama/data/economics/ptax";
 import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
 
 const brazil = getCountry("BR", { locale: "pt-BR" });
-const [usd] = getCurrencyQuotes("USD");
+const [usd] = getCurrencyQuotes("USD"); // o fechamento mais recente
+const usd2026 = getCurrencyQuoteHistory("USD", { from: "2026-01-01" }); // um fechamento por dia útil
 const germany = getEuropeanRegionalPopulation("DE");
 
-console.log(brazil?.name, usd?.rateSell, germany.length);
+console.log(brazil?.name, usd?.rateSell, usd2026.length, germany.length);
 ```
 
 Sem escrever código, pelo terminal:
@@ -50,7 +51,7 @@ npx @getpanorama/data export global-countries --format csv --output paises.csv
 |---|---|---|---|
 | `global-countries` | 252 países e territórios | Natural Earth, GeoNames, Twemoji | `@getpanorama/data/global/countries` |
 | `global-cities` | 34.274 lugares povoados | GeoNames `cities15000` | `@getpanorama/data/global/cities` |
-| `bcb-ptax` | cotações de fechamento de 6 moedas (um dia) | Banco Central do Brasil | `@getpanorama/data/economics/ptax` |
+| `bcb-ptax` | fechamentos diários de 10 moedas no último ano | Banco Central do Brasil | `@getpanorama/data/economics/ptax` |
 | `eurostat-nuts3-population` | 1.338 regiões NUTS3, 2025 | Eurostat | `@getpanorama/data/europe` |
 
 São fotografias de uma data, não dados em tempo real. A função getDataset(id) informa quando cada conjunto foi importado e quais são seus limites.

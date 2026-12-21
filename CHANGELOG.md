@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+Um ano de câmbio: fechamentos diários do PTAX para dez moedas. A API existente não muda.
+
+- **Histórico do PTAX.** `getCurrencyQuoteHistory("USD", { from, to })` devolve os fechamentos diários do último ano, e a planilha `cotacoes-ptax-historico.csv` traz os mesmos dados para quem não programa. `getCurrencyQuotes` continua devolvendo o fechamento mais recente.
+- O PTAX passa a cobrir as dez moedas que o Banco Central publica: entram AUD, DKK, NOK e SEK. Os dados vão de 22/12/2025 a 21/12/2026.
+- O manifesto do PTAX ganha `historySha256` e `versionHash`; `contentSha256` continua cobrindo as cotações mais recentes. A versão do dataset passa a 0.2.0 (mudança aditiva de schema). A licença (ODbL) e as condições de atribuição não mudam.
+- O pacote passa a ser compilado com o TypeScript 7. A troca de compilador não muda o JavaScript gerado; três declarações de tipo mudaram só de grafia, com o mesmo significado.
+- O teste de instalação isolada confere os tipos também com o TypeScript 5.0, a versão mínima suportada, que o README agora informa.
+
 ## 0.3.1
 
 Documentação e manutenção. Nenhuma mudança na API nem nos dados.

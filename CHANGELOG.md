@@ -6,7 +6,19 @@ Primeira versão publicada a partir do repositório aberto `getpanorama/panorama
 
 ### Mudança incompatível
 
-- O conjunto `ilostat-unemployment` e o subcaminho `@getpanorama/data/labor` (`getUnemploymentObservations`) foram retirados até que os termos de redistribuição sejam confirmados na fonte oficial. Quem depende deles pode continuar na 0.2.1.
+- O conjunto `ilostat-unemployment` (desemprego, ILOSTAT) foi retirado até que os termos de redistribuição sejam confirmados na fonte oficial. Quem depende dele pode continuar na 0.2.1. Deixam de existir:
+  - os subcaminhos `@getpanorama/data/labor` e `@getpanorama/data/labor/data`; importá-los falha com `ERR_PACKAGE_PATH_NOT_EXPORTED`;
+  - em `@getpanorama/data/all`, `getUnemploymentObservations`, `unemploymentObservations` e `unemploymentManifest`, e os tipos `LaborDatasetManifest`, `UnemploymentObservation` e `UnemploymentQueryOptions`;
+  - o conjunto no catálogo (`listDatasets`, `getDataset` e `getSchemaCatalog`) e no CLI: `panorama export ilostat-unemployment` termina com erro;
+  - os arquivos `dist-public/datasets/labor/`, `dist-public/downloads/desemprego-por-pais-ano.csv`, `dist-public/schemas/ilostat-unemployment.schema.json` e `docs/labor.md`.
+- Em `paises-e-territorios.csv`, `area_km2` passa a usar vírgula decimal (veja Correções). Quem lê o arquivo por código precisa informar o separador decimal.
+
+### Correções
+
+- `paises-e-territorios.csv` usa vírgula decimal em `area_km2`, como os outros CSVs. Seis territórios saíam com ponto (`6.5`), que uma planilha configurada em português não reconhece como decimal. Quem lê o arquivo por código deve informar o separador decimal (`decimal=","` no pandas).
+- O sidecar de `panorama export --output` grava só o nome do arquivo em `export.fileName`, não o caminho completo do computador de quem exportou.
+- A conferência do pacote recusa um CSV que não corresponde ao snapshot do mesmo conjunto.
+- O exemplo em Python encontra o CSV no pacote instalado sem `--csv`. A documentação da API cita todos os subcaminhos e exports, e os caminhos dos schemas foram corrigidos.
 
 ### Licenças e atribuição
 

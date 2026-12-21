@@ -6,14 +6,15 @@ Os exports são offline e determinísticos para os mesmos arquivos locais.
 
 | Import | Funções/dados | Dataset |
 |---|---|---|
-| `@getpanorama/data` | `listDatasets()`, `getDataset(id)` e tipo `PublicDataset`; não carrega snapshots de registros | catálogo dos quatro conjuntos incluídos |
+| `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` e tipo `PublicDataset`; não carrega snapshots de registros | catálogo dos quatro conjuntos incluídos |
 | `@getpanorama/data/all` | Agrega os exports públicos mantidos antes da raiz leve | todos os domínios públicos |
-| `@getpanorama/data/global` | país por ID Panorama, ISO-2 ou ISO-3; busca por nome | Natural Earth + GeoNames |
-| `@getpanorama/data/global/countries` | mesma API geográfica isolada | Natural Earth + GeoNames |
+| `@getpanorama/data/global/countries` | `getCountry(id, options?)` por ID Panorama, ISO-2 ou ISO-3; `searchCountries(nome, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
+| `@getpanorama/data/global` | os mesmos exports de `global/countries` | Natural Earth + GeoNames |
+| `@getpanorama/data/global/data` | só os dados: `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` | GeoNames `cities15000` |
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `currencyQuotes`, `currencyQuotesManifest` | Banco Central PTAX |
-| `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)` | Eurostat NUTS3 |
-| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)` | metadados só dos quatro conjuntos incluídos |
+| `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
+| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadados só dos quatro conjuntos incluídos |
 
 `@getpanorama/data/global/cities` e `@getpanorama/data/europe` consultam o catálogo de países para resolver `countryId`/códigos. Essas dependências carregam também o snapshot de países; não carregam os registros de PTAX ou de outros domínios. `global/countries` e `economics/ptax` são isolados de outros snapshots de registros.
 
@@ -63,4 +64,4 @@ O clone é uma cópia da aplicação, não uma atualização do snapshot. Para f
 
 Use `listDatasets()` para versão, data de importação, período, hash, fonte, links de licença, atribuição, limitações e revisão de direitos. Os registros carregam códigos de fonte/status onde a fonte os fornece. Atribuição deve permanecer junto ao dado exportado, veja a [política de atribuição e licenças](../DATA-LICENSES.md).
 
-O catálogo também informa campos, tipos observados, nulabilidade, chaves primárias, chaves estrangeiras, regras de relação e o caminho do JSON Schema. `getSchemaCatalog()` retorna o catálogo portátil de schemas; arquivos individuais estão em `schemas/` no pacote.
+O catálogo também informa campos, tipos observados, nulabilidade, chaves primárias, chaves estrangeiras, regras de relação e o caminho do JSON Schema. `getSchemaCatalog()` retorna o catálogo portátil de schemas; arquivos individuais estão em `dist-public/schemas/` no pacote. Os caminhos que o catálogo informa (`schema.path` e `downloads`) são relativos a `dist-public/`.

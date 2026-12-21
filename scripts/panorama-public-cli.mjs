@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { basename, extname, resolve } from "node:path";
 
 export const publicCliUsage = `Panorama — snapshots locais com fonte e proveniência
 
@@ -124,7 +124,8 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
       snapshotManifest: loaded.manifest,
       export: {
         format,
-        fileName: output ?? null,
+        // The name only: the sidecar travels with the file, and a full path would reveal the user's directories.
+        fileName: output === undefined ? null : basename(output),
         recordCount: values.length,
         exportSha256,
         ...(format === "csv" ? {

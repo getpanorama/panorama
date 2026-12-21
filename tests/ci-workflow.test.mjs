@@ -9,7 +9,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/pr
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { assess, protectedChanges } from "../scripts/check-protected-paths.mjs";
+import { assess, parseRoles, protectedChanges } from "../scripts/check-protected-paths.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const environment = {
@@ -276,4 +276,68 @@ test("protected paths: weakening a verification mechanism needs a second reviewe
   assert.equal(asContributor([review("ana"), review("ana", "DISMISSED")]).ok, false);
   assert.equal(asContributor([review("ana"), review("ana", "COMMENTED")]).ok, true, "a later comment keeps the approval");
   assert.match(assess({ files: ["NOTICE"], author: "ana", association: "MEMBER" }).message, /without a second reviewer/);
+});
+
+test("protected paths: a repository role stands in for organization membership that GitHub hides", () => {
+  const files = [".github/workflows/ci.yml"];
+  const roles = parseRoles("ana\tadmin\nmia\tmaintain\nbob\twrite\ncarl\ttriage\neve\tread\n");
+  // A private member opens the pull request: GitHub reports CONTRIBUTOR, the repository role says maintainer.
+  assert.equal(assess({ files, author: "ana", association: "CONTRIBUTOR", roles }).ok, true);
+  assert.equal(assess({ files, author: "mia", association: "CONTRIBUTOR", roles }).ok, true);
+  assert.equal(assess({ files, author: "bob", association: "CONTRIBUTOR", roles }).ok, false, "write access is not a maintainer");
+  assert.equal(assess({ files, author: "eve", association: "CONTRIBUTOR", roles }).ok, false);
+  assert.equal(assess({ files, author: "zed", association: "CONTRIBUTOR", roles }).ok, false, "no role recorded means no role");
+  const approval = (login) => [[{ state: "APPROVED", user: { login }, author_association: "CONTRIBUTOR", commit_id: "head" }]];
+  const byEve = (reviewer) => assess({ files, author: "eve", association: "CONTRIBUTOR", head: "head", reviews: approval(reviewer), roles }).ok;
+  assert.equal(byEve("bob"), true, "a hidden member with write access may approve");
+  assert.equal(byEve("carl"), false, "triage may not approve");
+  assert.equal(byEve("eve"), false, "still no self-approval");
+  // The log is the same whether public membership or a repository role let someone through, and names no role.
+  const byRole = assess({ files, author: "ana", association: "CONTRIBUTOR", roles }).message;
+  assert.equal(byRole, assess({ files, author: "ana", association: "MEMBER" }).message);
+  assert.doesNotMatch(byRole, /\b(admin|maintain|write|triage|member|role)\b/i);
+});
+
+test("protected paths: every doubt about a role counts as no role", () => {
+  const roles = parseRoles([
+    "ana\tadmin", "ana\tread",            // two lines that disagree
+    "bob\tAdmin", "carl\trelease-manager", // unexpected case, custom role
+    "dan\twrite\textra", "eve admin",       // wrong number of fields
+    "-x\tadmin", "a/b\tadmin", "dependabot[bot]\tadmin", "\tadmin", "", // not a login
+    "fay\tmaintain", "fay\tmaintain",       // a repeated, consistent line is fine
+  ].join("\n"));
+  assert.equal(roles.get("ana"), "none");
+  for (const login of ["bob", "carl", "dan", "eve", "-x", "a/b", "dependabot[bot]"]) assert.equal(roles.has(login), false, login);
+  assert.equal(roles.get("fay"), "maintain");
+  const files = ["scripts/leak-scan.mjs"];
+  assert.equal(assess({ files, author: "ana", association: "CONTRIBUTOR", roles }).ok, false);
+  assert.equal(assess({ files, author: "bob", association: "CONTRIBUTOR", roles }).ok, false);
+  // A role never removes what author_association already allows.
+  assert.equal(assess({ files, author: "ana", association: "MEMBER", roles }).ok, true);
+});
+
+test("protected paths: the role lookup asks for no new permission and fails closed", () => {
+  const permissions = guard.slice(guard.indexOf("    permissions:"), guard.indexOf("    steps:"));
+  assert.deepEqual(permissions.trim().split("\n").map((line) => line.trim()), ["permissions:", "contents: read", "pull-requests: read"]);
+  assert.match(guard, /collaborators\/\$login\/permission" --jq \.role_name 2>\/dev\/null\)" \|\| role=""/);
+  assert.match(guard, /case "\$role" in admin\|maintain\|write\|triage\|read\) ;; \*\) role=none ;; esac/);
+  assert.match(guard, /case "\$login" in ""\|-\*\|\*\[!A-Za-z0-9-\]\*\) continue ;; esac/);
+  assert.match(guard, /--roles "\$RUNNER_TEMP\/roles\.tsv"/);
+  assert.doesNotMatch(guard, /cat "\$RUNNER_TEMP\/roles\.tsv"|upload-artifact|echo "\$role"/);
+});
+
+test("protected paths: a roles file that was named but cannot be read stops the check", async () => {
+  const world = await publicLike();
+  const base = world.commit("export");
+  await writeFile(join(world.repository, "NOTICE"), "changed\n");
+  const head = world.commit("touch a protected file");
+  const reviews = join(temporary, `reviews-${++counter}.json`);
+  await writeFile(reviews, "[[]]");
+  const run = (extra) => spawnSync(process.execPath, [join(root, "scripts/check-protected-paths.mjs"), "--base", base, "--head", head, "--author", "ana", "--association", "CONTRIBUTOR", "--reviews", reviews, ...extra], { cwd: world.repository, encoding: "utf8" });
+  assert.notEqual(run(["--roles", join(temporary, "missing.tsv")]).status, 0);
+  const roles = join(temporary, `roles-${counter}.tsv`);
+  await writeFile(roles, "ana\tadmin\n");
+  assert.equal(run(["--roles", roles]).status, 0);
+  await writeFile(roles, "ana\tread\n");
+  assert.equal(run(["--roles", roles]).status, 1);
 });

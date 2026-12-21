@@ -53,7 +53,7 @@ A entrada principal, @getpanorama/data, só traz o catálogo (listDatasets, getD
 ## Como o pacote responde
 
 - Valor desconhecido (um país ou uma moeda que não existe) devolve undefined ou uma lista vazia.
-- Argumento ausente ou de tipo errado lança TypeError. Ano não inteiro ou intervalo invertido lança RangeError.
+- Argumento ausente ou de tipo errado lança TypeError.
 - Filtro opcional undefined significa "sem filtro". Se você passa country?.id, confira antes que o país existe, senão a consulta devolve tudo.
 - Os registros são imutáveis. Para editar, trabalhe numa cópia feita com structuredClone.
 

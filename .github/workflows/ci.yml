@@ -116,10 +116,34 @@ jobs:
           git archive "$TRUSTED_SHA" scripts | tar -x -C "$RUNNER_TEMP/trusted"
         env:
           TRUSTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: What the scans read
+        # The public repository is scanned as it is. A checkout that holds the exporter is the private one, which keeps
+        # internal files on purpose: there the scans read what this commit would export, made by the exporter of the base.
+        run: |
+          if [ -f "$RUNNER_TEMP/trusted/scripts/public-export.mjs" ]; then
+            node --input-type=module -e 'const { env } = process; const m = await import(env.EXPORTER); await m.writeExport(env.GITHUB_WORKSPACE, m.planExport(env.GITHUB_WORKSPACE, "HEAD"), env.EXPORT_ROOT);'
+            echo "SCAN_ROOT=$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+          fi
+        env:
+          EXPORTER: ${{ runner.temp }}/trusted/scripts/public-export.mjs
+          EXPORT_ROOT: ${{ runner.temp }}/export
       - name: Forbidden and withheld paths
-        run: node "$RUNNER_TEMP/trusted/scripts/leak-scan.mjs" --mode paths --root "$GITHUB_WORKSPACE"
+        run: node "$RUNNER_TEMP/trusted/scripts/leak-scan.mjs" --mode paths --root "${SCAN_ROOT:-$GITHUB_WORKSPACE}"
       - name: SPDX identifiers on every code file
-        run: node "$RUNNER_TEMP/trusted/scripts/check-spdx.mjs" "$GITHUB_WORKSPACE"
+        run: node "$RUNNER_TEMP/trusted/scripts/check-spdx.mjs" "${SCAN_ROOT:-$GITHUB_WORKSPACE}"
+      - name: Credential files anywhere in the repository
+        # Not only in the export: a key file is a problem in any checkout, private or public.
+        run: |
+          node --input-type=module -e '
+            const { leakScan } = await import(process.env.LEAK_SCAN);
+            const credentialFile = /(^|\/)\.env($|\.)|\.(pem|key|p12|pfx|keystore)$|(^|\/)(\.aws|\.codex|\.agents|secrets|credentials)\//;
+            const found = (await leakScan(process.env.GITHUB_WORKSPACE, "paths")).filter(({ file }) => credentialFile.test(file));
+            for (const { file } of found) console.error(`  ${file}: credential file`);
+            if (found.length) process.exit(1);
+            console.log("No credential file in the repository.");
+          '
+        env:
+          LEAK_SCAN: ${{ runner.temp }}/trusted/scripts/leak-scan.mjs
 
   secrets:
     name: secrets
@@ -136,8 +160,31 @@ jobs:
           git archive "$TRUSTED_SHA" scripts | tar -x -C "$RUNNER_TEMP/trusted"
         env:
           TRUSTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: What the scans read
+        # The public repository is scanned as it is. A checkout that holds the exporter is the private one, which keeps
+        # internal files on purpose: there the scans read what this commit would export, made by the exporter of the base.
+        run: |
+          if [ -f "$RUNNER_TEMP/trusted/scripts/public-export.mjs" ]; then
+            node --input-type=module -e 'const { env } = process; const m = await import(env.EXPORTER); await m.writeExport(env.GITHUB_WORKSPACE, m.planExport(env.GITHUB_WORKSPACE, "HEAD"), env.EXPORT_ROOT);'
+            echo "SCAN_ROOT=$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+          fi
+        env:
+          EXPORTER: ${{ runner.temp }}/trusted/scripts/public-export.mjs
+          EXPORT_ROOT: ${{ runner.temp }}/export
       - name: Credentials and private or personal references
-        run: node "$RUNNER_TEMP/trusted/scripts/leak-scan.mjs" --mode secrets --root "$GITHUB_WORKSPACE"
+        run: node "$RUNNER_TEMP/trusted/scripts/leak-scan.mjs" --mode secrets --root "${SCAN_ROOT:-$GITHUB_WORKSPACE}"
+      - name: Credentials anywhere in the repository
+        # Tokens and keys are searched in every file, exported or not; only the private references are judged on the export.
+        run: |
+          node --input-type=module -e '
+            const { leakScan } = await import(process.env.LEAK_SCAN);
+            const found = (await leakScan(process.env.GITHUB_WORKSPACE, "secrets")).filter(({ rule }) => /token|key|credential/i.test(rule));
+            for (const { file, rule } of found) console.error(`  ${file}: ${rule}`);
+            if (found.length) process.exit(1);
+            console.log("No credential in the repository.");
+          '
+        env:
+          LEAK_SCAN: ${{ runner.temp }}/trusted/scripts/leak-scan.mjs
 
   package-content:
     name: package-content

@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Se você usar o Panorama em pesquisas, relatórios ou publicações, cite-o assim. If you use Panorama in research, reports or publications, please cite it as below."
+title: "Panorama: offline, versioned snapshots of public data"
+type: software
+authors:
+  - family-names: Soares
+    given-names: Thiago
+    website: "https://github.com/getpanorama"
+repository-code: "https://github.com/getpanorama/panorama"
+url: "https://www.npmjs.com/package/@getpanorama/data"
+license: Apache-2.0
+version: 0.3.0
+keywords:
+  - open data
+  - datasets
+  - offline
+  - npm

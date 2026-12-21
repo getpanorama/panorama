@@ -25,6 +25,7 @@ Primeira versão publicada a partir do repositório aberto `getpanorama/panorama
 - A licença dos dados fica separada da licença do código (Apache-2.0). O pacote inclui `LICENSES/ODbL-1.0.txt`, e o aviso de share-alike do PTAX aparece no README, no `NOTICE`, em `DATA-LICENSES.md` e nos CSVs.
 - `DATA-LICENSES.md` e `NOTICE` registram a restrição de uso comercial do Eurostat (somente UE, EFTA e candidatos), conferida pelo validador, e o crédito dos autores do Twemoji.
 - Todo arquivo de código tem o cabeçalho `SPDX-License-Identifier: Apache-2.0`.
+- O `NOTICE` identifica o autor, traz um crédito sugerido, lembra a obrigação de mantê-lo (seção 4(d) da Apache-2.0) e declara que a licença não cobre o nome Panorama (seção 6). O README ganhou a seção "Créditos e como citar", e o pacote inclui `CITATION.cff`.
 
 ### Projeto aberto
 

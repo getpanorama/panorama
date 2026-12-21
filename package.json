@@ -50,6 +50,7 @@
     "LICENSES/ODbL-1.0.txt",
     "GOVERNANCE.md",
     "NOTICE",
+    "CITATION.cff",
     "docs/data-sources.md",
     "docs/agents.md",
     "docs/ARCHITECTURE.md"
@@ -115,5 +116,8 @@
     "@types/node": "^26.6.12",
     "typescript": "^5.9.3"
   },
-  "author": "Thiago Soares"
+  "author": {
+    "name": "Thiago Soares",
+    "url": "https://github.com/getpanorama"
+  }
 }

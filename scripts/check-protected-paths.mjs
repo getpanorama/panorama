@@ -20,7 +20,7 @@ import { parseArgs } from "node:util";
 export const protectedPaths = [
   /^\.github\//, /^scripts\/(leak-scan|check-dco|check-spdx|verify-export-manifest|check-protected-paths|check-attribution|check-public-package-content|check-package-datasets)\.mjs$/,
   /^tests\/(governance-scripts|public-package|ci-workflow|attribution)\.test\.mjs$/, /^validators\//,
-  /^(LICENSE|NOTICE|DATA-LICENSES\.md|SECURITY\.md|GOVERNANCE\.md|package\.json|package-lock\.json|\.panorama-export\.json)$/, /^LICENSES\//,
+  /^(LICENSE|NOTICE|CITATION\.cff|DATA-LICENSES\.md|SECURITY\.md|GOVERNANCE\.md|package\.json|package-lock\.json|\.panorama-export\.json)$/, /^LICENSES\//,
   /^datasets\/.+\/manifest\.json$/,
 ];
 

@@ -1,6 +1,6 @@
 # Schemas e catálogo de dados
 
-O pacote público inclui `schemas/catalog.json` e um JSON Schema 2020-12 para cada dataset. O catálogo pode ser lido sem importar os registros:
+O pacote público inclui `dist-public/schemas/catalog.json` e um JSON Schema 2020-12 para cada dataset. O catálogo pode ser lido sem importar os registros:
 
 ```ts
 import { getDataset, getSchemaCatalog } from "@getpanorama/data";
@@ -14,7 +14,7 @@ Cada recurso informa seu caminho relativo ao catálogo, formato JSON/UTF-8, sche
 
 Os schemas são produzidos por `npm run schemas:build` a partir dos snapshots existentes. A geração não altera os registros. O script verifica que as chaves primárias declaradas não se repetem; os testes validam os quatro arquivos de registros contra os schemas e verificam as referências de país. Não se infere domínio estatístico, classificação de status ou comparabilidade apenas pelo tipo do campo.
 
-Python, SQL e outros consumidores podem usar os caminhos e a descrição dos campos sem instalar o pacote TypeScript. Por exemplo, abra `schemas/catalog.json`, localize um recurso e leia seu `path`, `schema`, `fields`, `primaryKey` e `foreignKeys`. Os JSON Schemas descrevem a estrutura dos registros; fontes, versões, hashes e limitações permanecem também nos manifests originais em `datasets/`.
+Python, SQL e outros consumidores podem usar os caminhos e a descrição dos campos sem instalar o pacote TypeScript. Por exemplo, abra `dist-public/schemas/catalog.json`, localize um recurso e leia seu `path`, `schema`, `fields`, `primaryKey` e `foreignKeys`. Os JSON Schemas descrevem a estrutura dos registros; fontes, versões, hashes e limitações permanecem também nos manifests originais em `dist-public/datasets/`.
 
 O catálogo usa `schemaVersion` separado de `datasetVersion` e da versão do pacote. Mudanças estruturais futuras devem atualizar o schema e seus testes. A descrição é limitada aos quatro datasets do pacote e não decide permissões de redistribuição.
 

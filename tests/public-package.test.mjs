@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
-import { access, readFile, readdir, mkdtemp, rm } from "node:fs/promises";
+import { access, cp, readFile, readdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -71,6 +71,35 @@ test("public CSV files ship with a licence notice for every one of their sources
   assert.match(notice, /Open Database License \(ODbL\) 1\.0/);
 });
 
+test("the countries spreadsheet uses a decimal comma, and the committed copy is the generated one", async () => {
+  const generated = await readFile(resolve(output, "downloads/paises-e-territorios.csv"), "utf8");
+  const vatican = all.getCountry("VA");
+  assert.equal(vatican.areaKm2, 0.44);
+  const [header, ...rows] = generated.replace(/^\ufeff/, "").trimEnd().split("\r\n").map((line) => line.split(";"));
+  const area = header.indexOf('"area_km2"');
+  assert.equal(rows.find((row) => row[0] === `"${vatican.id}"`)[area], '"0,44"');
+  assert.ok(rows.every((row) => !row[area].includes(".")));
+  // The private checkout keeps another spreadsheet under this name; only an export has the manifest.
+  if (existsSync(resolve(root, ".panorama-export.json"))) assert.equal(await readFile(resolve(root, "downloads/paises-e-territorios.csv"), "utf8"), generated);
+});
+
+test("the package check refuses a spreadsheet that is older than its snapshot", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "panorama-stale-csv-"));
+  const check = () => spawnSync(process.execPath, [resolve(root, "scripts/check-public-package-content.mjs"), directory], { cwd: root, encoding: "utf8" });
+  try {
+    await cp(output, directory, { recursive: true });
+    assert.equal(check().status, 0);
+    const path = join(directory, "datasets/economics/bcb-ptax/manifest.json");
+    const manifest = JSON.parse(await readFile(path, "utf8"));
+    await writeFile(path, JSON.stringify({ ...manifest, importedAt: "2099-01-01T00:00:00.000Z" }));
+    const stale = check();
+    assert.equal(stale.status, 1);
+    assert.match(stale.stderr, /cotacoes-ptax-banco-central\.csv does not match the economics\/bcb-ptax snapshot/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("CommonJS require is intentionally unsupported and ESM import paths resolve", () => {
   const result = spawnSync(process.execPath, ["-e", "require('@getpanorama/data')"], { cwd: root, encoding: "utf8" });
   assert.notEqual(result.status, 0);
@@ -109,7 +138,7 @@ test("CLI file exports are accompanied by a self-contained provenance sidecar", 
     let output = "";
     let errors = "";
     const code = await runPublicCli({
-      args: ["export", "bcb-ptax", "--format", "csv", "--output", "quotes.csv"],
+      args: ["export", "bcb-ptax", "--format", "csv", "--output", join(directory, "quotes.csv")],
       api,
       loadDataset: async () => ({ records: dataApi.currencyQuotes, manifest: dataApi.currencyQuotesManifest }),
       cwd: directory,
@@ -121,6 +150,7 @@ test("CLI file exports are accompanied by a self-contained provenance sidecar", 
     const metadata = JSON.parse(await readFile(join(directory, "quotes.csv.meta.json"), "utf8"));
     assert.match(output, /Provenance saved/);
     assert.equal(metadata.dataset.sources[0].attribution, dataApi.currencyQuotesManifest.sources[0].attribution);
+    assert.equal(metadata.export.fileName, "quotes.csv");
     assert.equal(metadata.dataset.contentSha256, dataApi.currencyQuotesManifest.contentSha256);
     assert.equal(metadata.export.exportSha256, createHash("sha256").update(data, "utf8").digest("hex"));
     assert.deepEqual(metadata.export.columns, ["baseCurrency", "quoteCurrency", "referenceDate", "rateBuy", "rateSell", "observationAt", "bulletinType"]);

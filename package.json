@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": false,
   "description": "Offline, versioned snapshots of public data with source and licence: countries, cities, exchange rates, regional population. · Snapshots offline de dados públicos, com fonte e licença.",
   "keywords": [
@@ -10,10 +10,14 @@
     "offline",
     "provenance",
     "countries",
+    "iso-3166",
+    "cities",
     "geonames",
+    "exchange-rates",
     "ptax",
     "eurostat",
-    "ai-agents"
+    "typescript",
+    "csv"
   ],
   "homepage": "https://github.com/getpanorama/panorama#readme",
   "repository": {

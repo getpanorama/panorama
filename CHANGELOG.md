@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1
+
+Documentação e manutenção. Nenhuma mudança na API nem nos dados.
+
+- As planilhas CSV podem ser baixadas direto da página de cada versão no GitHub, sem instalar nada. O `COMECE-AQUI` e o README indicam esse caminho.
+- O README ganhou a seção "Para quem é", com um caminho para cada público.
+- O repositório tem um código de conduta (`CODE_OF_CONDUCT.md`).
+- Os workflows usam `actions/checkout` 7.0.1, `actions/setup-node` 7.2.0 e `actions/dependency-review-action` 5.0.1, que rodam em Node 24.
+- A publicação espera até dez minutos para o npm mostrar a nova versão antes de conferir a integridade.
+- As palavras-chave do pacote no npm ficaram mais precisas (`iso-3166`, `cities`, `exchange-rates`, `typescript`, `csv`).
+
 ## 0.3.0
 
 Primeira versão publicada a partir do repositório aberto `getpanorama/panorama`.

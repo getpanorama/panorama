@@ -4,7 +4,9 @@ Escolha o caminho que combina com o que você precisa. Instale com `npm install 
 
 ## 1. Planilha, sem programar
 
-Os CSVs ficam em `node_modules/@getpanorama/data/dist-public/downloads/` e usam ponto e vírgula e vírgula decimal, prontos para Excel ou LibreOffice em português.
+Baixe as planilhas direto da [página da versão mais recente](https://github.com/getpanorama/panorama/releases/latest), em **Assets**. Não precisa instalar nada. Elas usam ponto e vírgula e vírgula decimal, prontas para Excel, LibreOffice ou Google Planilhas em português.
+
+Se você já instalou o pacote, as mesmas planilhas estão em `node_modules/@getpanorama/data/dist-public/downloads/`.
 
 - `paises-e-territorios.csv`: códigos, capital, idiomas, moedas, área e bandeiras.
 - `lugares-povoados-do-mundo.csv`: recorte de lugares do GeoNames, não um cadastro de municípios.

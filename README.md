@@ -8,6 +8,13 @@ O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) 
 
 É uma biblioteca TypeScript, uma linha de comando e arquivos abertos (JSON, CSV e JSON Schema). Não é um serviço hospedado nem um dashboard.
 
+## Para quem é
+
+- **Pessoas que não programam, jornalistas e estudantes:** baixe as planilhas na [versão mais recente](https://github.com/getpanorama/panorama/releases/latest), sem instalar nada.
+- **Desenvolvedores:** instale o pacote e consulte com tipos, sem rede. Veja abaixo e a [API](docs/public-api.md).
+- **Pesquisadores e analistas:** cada conjunto traz fonte, período, hash e limitações. Veja [Fontes e proveniência](docs/data-sources.md).
+- **Agentes de IA:** veja [Agentes de IA](docs/agents.md).
+
 ## Instalação
 
 ```sh
@@ -82,4 +89,4 @@ O nome "Panorama" e a marca `getpanorama` não são licenciados pela Apache-2.0 
 
 ## Documentação
 
-[Comece aqui](COMECE-AQUI.md) · [API](docs/public-api.md) · [CLI](docs/cli.md) · [Schemas](docs/data-schema.md) · [Fontes e proveniência](docs/data-sources.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Agentes de IA](docs/agents.md) · [Versões](docs/VERSIONING.md) · [Mudanças](CHANGELOG.md) · [Contribuir](CONTRIBUTING.md) · [Governança](GOVERNANCE.md) · [Segurança](SECURITY.md)
+[Comece aqui](COMECE-AQUI.md) · [API](docs/public-api.md) · [CLI](docs/cli.md) · [Schemas](docs/data-schema.md) · [Fontes e proveniência](docs/data-sources.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Agentes de IA](docs/agents.md) · [Versões](docs/VERSIONING.md) · [Mudanças](CHANGELOG.md) · [Contribuir](CONTRIBUTING.md) · [Conduta](https://github.com/getpanorama/panorama/blob/main/CODE_OF_CONDUCT.md) · [Governança](GOVERNANCE.md) · [Segurança](SECURITY.md)

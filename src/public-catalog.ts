@@ -72,7 +72,7 @@ function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): Pu
   };
 }
 const catalog = rows.map(toEntry);
-/** Lists datasets included in the public distribution candidate. */
+/** Lists the datasets included in the package. */
 export function listDatasets(): PublicDataset[] { return structuredClone(catalog); }
 export function getDataset(id: string): PublicDataset | undefined {
   const datasetId = requireText(id, "id");

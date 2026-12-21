@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Query the standalone country CSV shipped with the public package candidate."""
+"""Query the standalone country CSV shipped with the package."""
 
 import argparse
 import csv
 from pathlib import Path
 
+# The same relative location in the repository (after a build) and in the installed package.
+DEFAULT_CSV = Path(__file__).resolve().parents[3] / "dist-public/downloads/paises-e-territorios.csv"
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--csv", type=Path, default=Path("downloads/paises-e-territorios.csv"))
+    parser.add_argument("--csv", type=Path, default=DEFAULT_CSV)
     parser.add_argument("--code", default="BR", help="ISO alpha-2 country code")
     args = parser.parse_args()
     with args.csv.open(encoding="utf-8-sig", newline="") as stream:

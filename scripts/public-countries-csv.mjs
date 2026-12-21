@@ -5,7 +5,9 @@ const columns = ["id", "nome", "codigo_iso2", "codigo_iso3", "bandeira_emoji", "
 
 function quote(value) {
   if (value === null || value === undefined) return "";
-  const text = Array.isArray(value) ? value.join("|") : typeof value === "object" ? JSON.stringify(value) : String(value);
+  // Decimal comma, like the other spreadsheets: they are meant for software set to Brazilian Portuguese.
+  const text = typeof value === "number" ? String(value).replace(".", ",")
+    : Array.isArray(value) ? value.join("|") : typeof value === "object" ? JSON.stringify(value) : String(value);
   return `"${text.replaceAll('"', '""')}"`;
 }
 

@@ -35,6 +35,17 @@ test("documented package imports and subpaths exist", async () => {
   }
 });
 
+test("the API reference names every export subpath and every runtime export", async () => {
+  const reference = await read("docs/public-api.md");
+  for (const subpath of Object.keys(packageJson.exports)) {
+    const specifier = `@getpanorama/data${subpath.slice(1)}`;
+    const row = reference.split("\n").find((line) => line.startsWith(`| \`${specifier}\` |`));
+    assert.ok(row, `${specifier} has no row in docs/public-api.md`);
+    if (["./all", "./global"].includes(subpath)) continue; // Described by reference to the other rows.
+    for (const name of Object.keys(await import(specifier))) assert.match(row, new RegExp(`\`${name}[(\`]`), `${specifier}: ${name}`);
+  }
+});
+
 test("the README example runs against the package and its dataset table matches the catalog", async () => {
   const [, example] = (await read("README.md")).match(/```ts\n([\s\S]*?)```/);
   const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { cwd: root, encoding: "utf8" });

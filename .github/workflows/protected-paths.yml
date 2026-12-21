@@ -45,5 +45,16 @@ jobs:
         run: |
           git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
           gh api "repos/$REPOSITORY/pulls/$PR_NUMBER/reviews" --paginate --slurp > "$RUNNER_TEMP/reviews.json"
+          # author_association shows a private organization member as CONTRIBUTOR, so also read each person's role in this
+          # repository, with this job's token and no extra permission. Anything unexpected records "none", which can only
+          # make the check stricter. The roles stay in the runner's temporary directory and are never printed.
+          node -e 'for (const r of JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).flat()) if (r.user?.login) console.log(r.user.login)' \
+            "$RUNNER_TEMP/reviews.json" > "$RUNNER_TEMP/reviewers.txt"
+          { printf '%s\n' "$PR_AUTHOR"; cat "$RUNNER_TEMP/reviewers.txt"; } | sort -u | while IFS= read -r login; do
+            case "$login" in ""|-*|*[!A-Za-z0-9-]*) continue ;; esac
+            role="$(gh api "repos/$REPOSITORY/collaborators/$login/permission" --jq .role_name 2>/dev/null)" || role=""
+            case "$role" in admin|maintain|write|triage|read) ;; *) role=none ;; esac
+            printf '%s\t%s\n' "$login" "$role"
+          done > "$RUNNER_TEMP/roles.tsv"
           node scripts/check-protected-paths.mjs --base "$PR_BASE" --head "$PR_HEAD" --author "$PR_AUTHOR" \
-            --association "$PR_ASSOCIATION" --reviews "$RUNNER_TEMP/reviews.json"
+            --association "$PR_ASSOCIATION" --reviews "$RUNNER_TEMP/reviews.json" --roles "$RUNNER_TEMP/roles.tsv"

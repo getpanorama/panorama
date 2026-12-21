@@ -10,7 +10,7 @@ panorama datasets --json
 panorama datasets global-countries
 ```
 
-A listagem apresenta ID, nome, contagem de registros, estado de revisão e fonte. `panorama datasets <id> --json` devolve fonte, hash, data de importação, período e limitações.
+A listagem apresenta ID, nome, contagem de registros e estado de revisão. `panorama datasets <id>` acrescenta versão, fontes e limitações; com `--json` devolve fonte, hash, data de importação, período e limitações.
 
 ## Exportar um conjunto
 

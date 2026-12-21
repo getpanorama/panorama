@@ -64,6 +64,12 @@ jobs:
           npm test
           node scripts/check-public-package-content.mjs
           node scripts/check-package-datasets.mjs dist-public
+      # The pack below skips the lifecycle scripts, so what "prepack" would check is checked here.
+      - name: Data, release metadata and isolated consumer
+        run: |
+          npm run data:validate
+          node scripts/check-release-metadata.mjs
+          node scripts/verify-public-consumer.mjs
       - name: Pack
         run: |
           mkdir -p "$RUNNER_TEMP/package"

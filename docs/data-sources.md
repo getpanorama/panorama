@@ -4,13 +4,13 @@ Todos os dados são snapshots: representam o que a fonte publicava na data de im
 
 ## Países, lugares, câmbio e bandeiras
 
-O PTAX publica dez moedas (USD, EUR, GBP, JPY, AUD, CAD, CHF, DKK, NOK, SEK). O snapshot atual é anterior a essa lista: consultou oito, tem seis cotações (ARS e CNY não são publicadas) e é de um único dia. O campo `limitations` do manifesto registra a cobertura de cada importação.
+O PTAX cobre as dez moedas que o Banco Central publica (USD, EUR, GBP, JPY, AUD, CAD, CHF, DKK, NOK, SEK), com os fechamentos diários dos 365 dias anteriores à importação. O campo `limitations` do manifesto registra a cobertura de cada importação.
 
 - **Natural Earth:** geometrias administrativas mundiais em escala 1:110m; domínio público. O conjunto marca disputas com convenções cartográficas próprias, não com decisão jurídica sobre soberania.
 - **GeoNames:** arquivo `countryInfo.txt` com países/áreas, códigos, capitais, continentes, idiomas, moedas e vizinhos; licença CC BY 4.0 e atribuição obrigatória.
 
 - **GeoNames `cities15000.zip`:** 34.274 lugares em 244 países/áreas, incluindo lugares com população acima de 15 mil ou capitais. A população, quando presente, é o valor registrado no GeoNames. O manifesto contém hash do arquivo original, atribuição, transformação e limitações. Não é um cadastro completo de municípios/cidades.
-- **Banco Central do Brasil — PTAX:** snapshot com as cotações de fechamento mais recentes retornadas para USD, EUR, GBP, JPY, ARS, CAD, CHF e CNY, quando disponíveis. A extração atual tem seis moedas com boletim de fechamento recente. Compra e venda são mantidas separadas; cada moeda tem sua data. A fonte disponibiliza a API OData e indica licença ODbL. Os dados são referências de mercado, não oferta de câmbio no varejo.
+- **Banco Central do Brasil — PTAX:** boletins de fechamento de cada dia útil do último ano, em `history.json`, e o fechamento mais recente de cada moeda, em `observations.json`. Compra e venda são mantidas separadas; cada moeda tem sua data, e dias sem expediente não têm boletim. A fonte disponibiliza a API OData e indica licença ODbL. Os dados são referências de mercado, não oferta de câmbio no varejo.
 - **Bandeiras:** cada país pode usar o campo Unicode `flagEmoji` ou o caminho local `flagImage`. Os SVGs são Twemoji v17.0.3 sob CC BY 4.0, com licença, atribuição e hashes locais. São ilustrações, não arquivos oficiais de governos; dois códigos não têm imagem correspondente.
 
 ## População regional (Eurostat)
@@ -24,7 +24,7 @@ Cada dataset tem um manifesto em `datasets/` com fonte, data de importação, pe
 
 ## O que o hash garante
 
-`contentSha256` é o SHA-256 de `JSON.stringify` dos registros. Ele detecta alteração do conteúdo, mas não prova que a fonte estava correta, não identifica quem publicou e não substitui assinatura.
+`contentSha256` é o SHA-256 de `JSON.stringify` dos registros. No PTAX, ele cobre as cotações mais recentes; `historySha256` cobre o histórico, e `versionHash` combina os dois. Ele detecta alteração do conteúdo, mas não prova que a fonte estava correta, não identifica quem publicou e não substitui assinatura.
 
 ## Estado de redistribuição
 

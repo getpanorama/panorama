@@ -32,6 +32,7 @@ async function downloadsNotice(stage) {
     ["paises-e-territorios.csv", "geography/global-countries"],
     ["lugares-povoados-do-mundo.csv", "geography/global-cities"],
     ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax"],
+    ["cotacoes-ptax-historico.csv", "economics/bcb-ptax"],
     ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population"],
   ];
   const sections = await Promise.all(files.map(async ([file, dataset]) => {
@@ -47,7 +48,7 @@ async function downloadsNotice(stage) {
 
 Os dados pertencem às fontes abaixo e não são cobertos pela licença do código do Panorama. Estes arquivos são adaptações feitas pelo Panorama: seleção de registros, normalização e renomeação de colunas. Nenhuma fonte endossa o Panorama. Ao redistribuir, mantenha este aviso.
 
-A base PTAX (\`cotacoes-ptax-banco-central.csv\` e \`datasets/economics/bcb-ptax/\`) é disponibilizada sob a Open Database License (ODbL) 1.0, cujo texto está em \`LICENSES/ODbL-1.0.txt\`. Estes arquivos são uma base derivada: ao redistribuí-los, mantenha a atribuição ao Banco Central do Brasil e o aviso da licença, e mantenha a base derivada sob a ODbL (share-alike). A ODbL não se aplica ao código do Panorama, que é Apache-2.0.
+A base PTAX (\`cotacoes-ptax-banco-central.csv\`, \`cotacoes-ptax-historico.csv\` e \`datasets/economics/bcb-ptax/\`) é disponibilizada sob a Open Database License (ODbL) 1.0, cujo texto está em \`LICENSES/ODbL-1.0.txt\`. Estes arquivos são uma base derivada: ao redistribuí-los, mantenha a atribuição ao Banco Central do Brasil e o aviso da licença, e mantenha a base derivada sob a ODbL (share-alike). A ODbL não se aplica ao código do Panorama, que é Apache-2.0.
 
 ${sections.join("\n\n")}
 `;
@@ -68,6 +69,7 @@ await buildPublicArtifacts(output, {
   for (const file of [
     "lugares-povoados-do-mundo.csv",
     "cotacoes-ptax-banco-central.csv",
+    "cotacoes-ptax-historico.csv",
     "populacao-regional-europeia.csv",
   ]) await cp(resolve(root, "downloads", file), resolve(stage, "downloads", file));
 

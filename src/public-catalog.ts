@@ -41,7 +41,7 @@ const schemasByDataset = new Map(schemaCatalog.resources.map((resource) => [reso
 const rows: Array<[Manifest, string, string[]]> = [
   [countriesManifestJson as Manifest, "@getpanorama/data/global", ["downloads/paises-e-territorios.csv"]],
   [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["downloads/lugares-povoados-do-mundo.csv"]],
-  [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["downloads/cotacoes-ptax-banco-central.csv"]],
+  [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["downloads/cotacoes-ptax-banco-central.csv", "downloads/cotacoes-ptax-historico.csv"]],
   [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["downloads/populacao-regional-europeia.csv"]],
 ];
 function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): PublicDataset {

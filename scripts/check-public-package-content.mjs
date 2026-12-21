@@ -123,14 +123,15 @@ if (countryHeader.includes("populacao") || countryHeader.includes("world bank") 
 }
 
 // These spreadsheets are copied, not built, so an import that forgets to regenerate them would ship old rows beside new JSON.
-for (const [file, dataset] of [
-  ["lugares-povoados-do-mundo.csv", "geography/global-cities"],
-  ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax"],
-  ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population"],
+for (const [file, dataset, count] of [
+  ["lugares-povoados-do-mundo.csv", "geography/global-cities", "places"],
+  ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax", "observations"],
+  ["cotacoes-ptax-historico.csv", "economics/bcb-ptax", "history"],
+  ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population", "observations"],
 ]) {
   const { counts, importedAt } = JSON.parse(await readFile(resolve(datasetRoot, dataset, "manifest.json"), "utf8"));
   const [header, ...rows] = (await readFile(resolve(output, "downloads", file), "utf8")).trimEnd().split("\r\n");
-  const expectedRows = counts.observations ?? counts.places;
+  const expectedRows = counts[count];
   if (!header.endsWith('"snapshot_importado_em"')) problems.push(`${file}: the last column must be snapshot_importado_em`);
   else if (rows.length !== expectedRows || rows.some((row) => !row.endsWith(`"${importedAt}"`))) {
     problems.push(`${file} does not match the ${dataset} snapshot (${expectedRows} rows imported at ${importedAt}); regenerate the downloads`);

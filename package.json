@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": false,
   "description": "Offline, versioned snapshots of public data with source and licence: countries, cities, exchange rates, regional population. · Snapshots offline de dados públicos, com fonte e licença.",
   "keywords": [
@@ -118,7 +118,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2",
+    "typescript-5.0": "npm:typescript@5.0.4"
   },
   "author": {
     "name": "Thiago Soares",

@@ -8,7 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temporary = await mkdtemp(join(root, ".panorama-example-run-"));
 try {
   execFileSync(process.execPath, [resolve(root, "node_modules/typescript/bin/tsc"),
-    "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--skipLibCheck",
+    "--ignoreConfig", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--skipLibCheck",
     "--rootDir", resolve(root, "docs/exemplos/typescript"), "--outDir", temporary,
     resolve(root, "docs/exemplos/typescript/consultar.ts")], { cwd: root, stdio: "inherit" });
   execFileSync(process.execPath, [resolve(temporary, "consultar.js")], { cwd: root, stdio: "inherit" });

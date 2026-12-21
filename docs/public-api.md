@@ -12,7 +12,7 @@ Os exports são offline e determinísticos para os mesmos arquivos locais.
 | `@getpanorama/data/global` | os mesmos exports de `global/countries` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/data` | só os dados: `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` | GeoNames `cities15000` |
-| `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `currencyQuotes`, `currencyQuotesManifest` | Banco Central PTAX |
+| `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Banco Central PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
 | `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadados só dos quatro conjuntos incluídos |
 
@@ -25,7 +25,8 @@ Os subpaths também exportam os tipos relacionados às suas funções e registro
 - `locale: "pt-BR"` usa o nome em português do Natural Earth 1:110m, que cobre 174 dos 252 países e territórios. Nos outros 78 (por exemplo, `SG`), `name` mantém o nome em inglês da fonte e `searchCountries` não os encontra em português. O GeoNames ainda lista os códigos extintos `AN` e `CS`.
 
 - Buscas por identificador retornam `undefined` quando não há país; funções de lista retornam `[]` para filtro sem resultados.
-- `getCurrencyQuotes` aceita código ISO de moeda como `USD`; sem argumento retorna todas as cotações do snapshot.
+- `getCurrencyQuotes` aceita código ISO de moeda como `USD` e retorna o fechamento mais recente; sem argumento, o mais recente de cada moeda.
+- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` retorna os fechamentos diários do período, do mais antigo ao mais novo, com datas inclusivas em `AAAA-MM-DD`. Sem `from` e `to`, retorna o último ano inteiro. Datas em outro formato lançam `RangeError`; dias sem expediente simplesmente não aparecem.
 - `getEuropeanRegionalPopulation` aceita código NUTS3 ou o país-pai por ID Panorama, código ISO ou prefixo NUTS (`EL` equivale a `GR`). A consulta por país retorna regiões NUTS3 observadas para 2025.
 - Listas filtradas retornam `[]` para identificadores desconhecidos ou filtros sem correspondências. Moeda desconhecida e país não reconhecido retornam `[]`. A API não distingue esses casos de um filtro válido sem dados. As funções de busca singular retornam `undefined` quando não encontram registro; não lançam erro para ausência comum.
 - Argumentos de texto obrigatórios ausentes ou de outro tipo lançam `TypeError` com o nome do parâmetro. Em filtros opcionais, somente `undefined` significa “sem filtro” (confira o resultado de `getCountry(...)?.id` antes de repassá-lo, ou a consulta retornará tudo); texto vazio é tratado como valor desconhecido e retorna `[]`.

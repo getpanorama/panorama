@@ -133,6 +133,32 @@ test("a pull request cannot weaken the check that judges it: the scripts run fro
   assert.match(judged.stderr, /CLAUDE\.md: forbidden path/);
 });
 
+test("the private repository scans what it would export, and still looks for credentials in every file", async () => {
+  for (const job of ["leak-scan", "secrets"]) {
+    assert.match(stepScript(job, "What the scans read"), /if \[ -f "\$RUNNER_TEMP\/trusted\/scripts\/public-export\.mjs" \]/, `${job}: only a checkout with the exporter scans the export`);
+    assert.match(jobText(job), /EXPORTER: \$\{\{ runner\.temp \}\}\/trusted\/scripts\/public-export\.mjs/, `${job}: the exporter comes from the base commit`);
+  }
+  assert.match(stepScript("leak-scan", "Forbidden and withheld paths"), /--root "\$\{SCAN_ROOT:-\$GITHUB_WORKSPACE\}"/);
+  assert.match(stepScript("leak-scan", "SPDX identifiers"), /"\$\{SCAN_ROOT:-\$GITHUB_WORKSPACE\}"/);
+  assert.match(stepScript("secrets", "Credentials and private or personal references"), /--root "\$\{SCAN_ROOT:-\$GITHUB_WORKSPACE\}"/);
+
+  // A token and a key file in places the export never reads must still fail the jobs.
+  const world = await publicLike();
+  const base = world.commit("export");
+  await mkdir(join(world.repository, "notes"), { recursive: true });
+  await writeFile(join(world.repository, "notes/setup.md"), `token = "ghp_${"A".repeat(36)}"\n`);
+  await writeFile(join(world.repository, "notes/server.pem"), "not really a key\n");
+  world.commit("private notes");
+  for (const [job, step, message] of [["leak-scan", "Credential files anywhere", /notes\/server\.pem: credential file/], ["secrets", "Credentials anywhere", /notes\/setup\.md: GitHub token/]]) {
+    const runner = join(temporary, `runner-${++counter}`);
+    const env = { RUNNER_TEMP: runner, GITHUB_WORKSPACE: world.repository, TRUSTED_SHA: base, LEAK_SCAN: join(runner, "trusted/scripts/leak-scan.mjs") };
+    assert.equal(bash(stepScript(job, "Verification scripts from the base commit"), world.repository, env).status, 0);
+    const result = bash(stepScript(job, step), world.repository, env);
+    assert.equal(result.status, 1, `${job}: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, message);
+  }
+});
+
 test("no verification step calls a script from the checked-out pull request", async () => {
   for (const name of checkScripts) {
     const direct = new RegExp(`node (\\./)?scripts/${name}\\.mjs`);
@@ -258,7 +284,7 @@ test("every check required by the integrity ruleset is a job of the workflow, an
 
 test("protected paths: weakening a verification mechanism needs a second reviewer, unless a maintainer opened it", async () => {
   assert.deepEqual(protectedChanges(["src/europe/index.ts", "README.md", "docs/cli.md"]), []);
-  assert.deepEqual(protectedChanges(["scripts/leak-scan.mjs", ".github/workflows/ci.yml", "NOTICE", "datasets/geography/global-cities/manifest.json", "package.json"]).length, 5);
+  assert.deepEqual(protectedChanges(["scripts/leak-scan.mjs", ".github/workflows/ci.yml", "NOTICE", "CITATION.cff", "datasets/geography/global-cities/manifest.json", "package.json"]).length, 6);
   const review = (login, state = "APPROVED", association = "MEMBER", commit = "head") => [{ state, user: { login }, author_association: association, commit_id: commit }];
   const asContributor = (reviews) => assess({ files: [".github/workflows/ci.yml"], author: "eve", association: "CONTRIBUTOR", head: "head", reviews });
 

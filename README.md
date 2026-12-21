@@ -70,6 +70,16 @@ O **código** é Apache-2.0 ([LICENSE](LICENSE)). Os **dados** não: cada fonte 
 
 Leia [DATA-LICENSES.md](DATA-LICENSES.md) antes de redistribuir qualquer dado.
 
+## Créditos e como citar
+
+O Panorama foi criado e é mantido por Thiago Soares.
+
+- **Em um app, site ou produto:** a Apache-2.0 exige que quem redistribui o Panorama, ou uma obra derivada dele, mantenha o aviso de [NOTICE](NOTICE). Sugestão de crédito: *"Usa o Panorama, de Thiago Soares (github.com/getpanorama/panorama), sob Apache-2.0."*
+- **Em artigos, relatórios e pesquisas:** cite pelo [CITATION.cff](CITATION.cff). No GitHub, use o botão *Cite this repository*.
+- **Dados:** o crédito do Panorama não substitui o crédito de cada fonte. Veja [DATA-LICENSES.md](DATA-LICENSES.md).
+
+O nome "Panorama" e a marca `getpanorama` não são licenciados pela Apache-2.0 (seção 6). Forks e derivados devem usar outro nome e não podem sugerir endosso do autor.
+
 ## Documentação
 
 [Comece aqui](COMECE-AQUI.md) · [API](docs/public-api.md) · [CLI](docs/cli.md) · [Schemas](docs/data-schema.md) · [Fontes e proveniência](docs/data-sources.md) · [Arquitetura](docs/ARCHITECTURE.md) · [Agentes de IA](docs/agents.md) · [Versões](docs/VERSIONING.md) · [Mudanças](CHANGELOG.md) · [Contribuir](CONTRIBUTING.md) · [Governança](GOVERNANCE.md) · [Segurança](SECURITY.md)

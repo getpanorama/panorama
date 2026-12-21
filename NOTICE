@@ -1,5 +1,19 @@
-Panorama
+Panorama (@getpanorama/data)
 Copyright 2026 Thiago Soares
+https://github.com/getpanorama/panorama
+
+Created and maintained by Thiago Soares.
+
+Under section 4(d) of the Apache License 2.0, anyone who redistributes this
+software or a derivative work of it, as source or bundled in another product,
+must keep the attribution notices in this file. Suggested credit:
+
+  Uses Panorama by Thiago Soares (https://github.com/getpanorama/panorama),
+  licensed under Apache-2.0.
+
+The Apache License 2.0 grants no rights to the "Panorama" and "getpanorama"
+names (section 6). A fork or derivative must not present itself as Panorama
+or suggest that the author endorses it.
 
 The Apache License 2.0 (LICENSE) covers the Panorama source code only. It does
 not cover the third-party data and graphics distributed with it, which remain

@@ -28,7 +28,7 @@ IDs disponíveis:
 
 - `global-countries`
 - `global-cities`
-- `bcb-ptax`
+- `bcb-ptax` (a cotação mais recente de cada moeda; o histórico do último ano está em `dist-public/downloads/cotacoes-ptax-historico.csv` e na página de cada versão no GitHub)
 - `eurostat-nuts3-population`
 
 ## Usar em automação

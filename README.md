@@ -4,6 +4,8 @@ Dados públicos prontos para usar, direto do seu projeto.
 
 O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) em arquivos consistentes, versionados e tipados. Cada conjunto traz fonte, licença, período, hash e limitações. Tudo roda offline: sem servidor, sem chave de API e sem chamada de rede.
 
+**O que vem dentro:** 252 países e territórios, 34.274 lugares do mundo, um ano de câmbio PTAX para 10 moedas e a população de 1.338 regiões europeias.
+
 *In short: offline, versioned snapshots of public data, each with its source and licence, for apps, research and AI agents.*
 
 É uma biblioteca TypeScript, uma linha de comando e arquivos abertos (JSON, CSV e JSON Schema). Não é um serviço hospedado nem um dashboard.

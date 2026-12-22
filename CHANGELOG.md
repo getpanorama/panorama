@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+Documentação e descoberta. A API e os dados não mudaram.
+
+- O README diz logo no início o que vem no pacote; um teste mantém os números iguais aos dos manifestos.
+- O guia da CLI indica onde está o histórico do PTAX.
+- A descrição e as palavras-chave no npm usam os termos que as pessoas buscam (dados abertos, câmbio, dólar, Banco Central).
+
 ## 0.4.0
 
 Um ano de câmbio: fechamentos diários do PTAX para dez moedas. A API existente não muda.

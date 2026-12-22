@@ -13,6 +13,18 @@ const packageJson = JSON.parse(await read("package.json"));
 const shipped = (path) => packageJson.files.some((entry) => path === entry || path.startsWith(`${entry}/`));
 const documents = [...packageJson.files.filter((path) => path.endsWith(".md")), "docs/agents.md"];
 
+test("the README's summary of what is inside matches the manifests", async () => {
+  const readme = await readFile(join(root, "README.md"), "utf8");
+  const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
+  const number = (value) => value.toLocaleString("pt-BR");
+  const summary = readme.split("\n").find((line) => line.startsWith("**O que vem dentro:**"));
+  assert.ok(summary, "README has a summary line");
+  assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} países e territórios`), summary);
+  assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} lugares do mundo`), summary);
+  assert.ok(summary.includes(`PTAX para ${(await counts("economics/bcb-ptax")).currencies} moedas`), summary);
+  assert.ok(summary.includes(`${number((await counts("demography/eurostat-nuts3-population")).regions)} regiões europeias`), summary);
+});
+
 test("relative links in packaged documents resolve inside the package", async () => {
   for (const document of packageJson.files.filter((path) => path.endsWith(".md"))) {
     for (const [, target] of (await read(document)).matchAll(/\]\((?!https?:|#|mailto:)([^)#]+)/g)) {

@@ -1,8 +1,8 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": false,
-  "description": "Offline, versioned snapshots of public data with source and licence: countries, cities, exchange rates, regional population. · Snapshots offline de dados públicos, com fonte e licença.",
+  "description": "Dados abertos offline, com fonte e licença: países (ISO 3166), cidades do mundo, câmbio PTAX do Banco Central (dólar, euro e mais 8 moedas, um ano) e população regional europeia. · Offline, versioned open data with source and licence.",
   "keywords": [
     "open-data",
     "dados-abertos",
@@ -14,7 +14,13 @@
     "cities",
     "geonames",
     "exchange-rates",
+    "cambio",
+    "cotacao",
+    "dolar",
     "ptax",
+    "banco-central",
+    "brasil",
+    "brazil",
     "eurostat",
     "typescript",
     "csv"

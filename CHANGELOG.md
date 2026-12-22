@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- README mais curto e direto, em português e inglês, com badges minimalistas. Corrigidos dois dados: o pacote público tem mais de 120 testes (não 240), e os contornos ficam em `global/boundaries`.
+- Descrição e palavras-chave do pacote no npm mais curtas e fáceis de buscar.
+- Receitas para problemas comuns, em [português](docs/receitas.md) e [inglês](docs/recipes.en.md): lista de países para formulário, conversão de preço pela PTAX, estados de um país, hora local nas cidades, cidades sob demanda e contorno para mapa. Um teste roda todas.
+
 ## 0.7.0
 
 Pacote 40% menor: 17 MB descompactado e 2 MB para baixar, contra 28,5 MB e 3,3 MB na 0.6.1.

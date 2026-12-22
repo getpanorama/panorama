@@ -5,6 +5,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { nextDatasetVersion } from "../shared/dataset-version.mjs";
+import { countryVersionHash } from "../shared/country-version.mjs";
 import { acquireTransactionalResourceLocks, createStagingDirectory, promoteDirectory, recoverDirectoryFor } from "../shared/transactional-directory.mjs";
 import { assertNotShrunk, fetchSource } from "../shared/fetch.mjs";
 
@@ -45,7 +46,7 @@ for (const country of countries) {
 assertNotShrunk("CLDR Portuguese country names", oldManifest.counts.cldrPortugueseNames ?? 0, named, 0.99);
 
 const contentSha256 = sha256(JSON.stringify(countries));
-const versionHash = sha256(JSON.stringify({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null }));
+const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null, boundariesSha256: oldManifest.boundariesSha256 ?? null });
 const oldVersionManifest = { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 };
 const cldrSource = {
   name: "Unicode CLDR", version: cldrVersion,

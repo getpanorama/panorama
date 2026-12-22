@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { readCities } from "../sources/shared/city-files.mjs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -8,7 +9,7 @@ const schemaDirectory = resolve(root, process.argv[2] ?? "schemas");
 await mkdir(schemaDirectory, { recursive: true });
 const datasets = [
   { id: "global-countries", file: "datasets/geography/global-countries/countries.json", key: ["id"], relationships: [{ field: "neighbourIds", cardinality: "many-to-many", targetResource: "global-countries", targetField: "id" }] },
-  { id: "global-cities", file: "datasets/geography/global-cities/cities.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
+  { id: "global-cities", file: "datasets/geography/global-cities/by-country", parts: true, key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
   { id: "bcb-ptax", file: "datasets/economics/bcb-ptax/observations.json", key: ["baseCurrency", "quoteCurrency", "referenceDate"] },
   { id: "eurostat-nuts3-population", file: "datasets/demography/eurostat-nuts3-population/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
 ];
@@ -62,7 +63,9 @@ function tableFields(recordSchema, manifest) {
 
 const resources = [];
 for (const dataset of datasets) {
-  const data = JSON.parse(await readFile(resolve(root, dataset.file), "utf8"));
+  // Places ship one file per country; their records, concatenated in file-name order, are the snapshot.
+  const partNames = dataset.parts ? (await readdir(resolve(root, dataset.file))).filter((name) => /^[A-Z]{2}\.json$/.test(name)).sort() : [];
+  const data = dataset.parts ? await readCities(resolve(root, dirname(dataset.file))) : JSON.parse(await readFile(resolve(root, dataset.file), "utf8"));
   if (!Array.isArray(data) || data.length === 0) throw new Error(`${dataset.id}: expected a non-empty array snapshot.`);
   const manifestPath = resolve(root, dirname(dataset.file), "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
@@ -87,7 +90,7 @@ for (const dataset of datasets) {
   resources.push({
     name: dataset.id,
     title: manifest.name,
-    path: `../${dataset.file}`,
+    path: dataset.parts ? partNames.map((name) => `../${dataset.file}/${name}`) : `../${dataset.file}`,
     format: "json",
     encoding: "utf-8",
     mediaType: "application/json",

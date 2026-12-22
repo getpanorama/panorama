@@ -15,6 +15,8 @@ if (!runtimes.length || runtimes.some((name) => !known.includes(name))) throw ne
 const smoke = `
 import { getCountry, searchCountries } from "@getpanorama/data/global/countries";
 import { getCitiesByCountry } from "@getpanorama/data/global/cities";
+import { loadCities } from "@getpanorama/data/global/cities/load";
+import { getCountryBoundary } from "@getpanorama/data/global/boundaries";
 import { getCurrencyQuotes, getCurrencyQuoteHistory } from "@getpanorama/data/economics/ptax";
 import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
 import { listDatasets } from "@getpanorama/data";
@@ -22,6 +24,9 @@ const check = (condition, message) => { if (!condition) throw new Error(message)
 check(getCountry("BR")?.codes.iso3 === "BRA", "country lookup");
 check(searchCountries("brasil", { locale: "pt-BR" }).some((country) => country.codes.iso2 === "BR"), "Portuguese search");
 check(getCitiesByCountry("BR").length > 100, "cities");
+const portugal = await loadCities("PT");
+check(portugal.length > 0 && portugal.length === getCitiesByCountry("PT").length, "cities loaded on demand");
+check(getCountryBoundary("BR")?.geometry.type === "Polygon", "country boundary");
 check(getCurrencyQuotes("USD").length === 1, "latest PTAX quote");
 check(getCurrencyQuoteHistory("USD").length > 200, "PTAX history");
 check(getEuropeanRegionalPopulation().length > 0, "Eurostat regions");

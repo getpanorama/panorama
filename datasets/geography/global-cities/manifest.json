@@ -34,7 +34,8 @@
   ],
   "transformations": [
     "Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.",
-    "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1."
+    "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1.",
+    "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."
   ],
   "limitations": [
     "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
@@ -75,7 +76,7 @@
     "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
   },
   "packageFiles": [
-    "cities.json",
+    "by-country/*.json",
     "divisions.json"
   ]
 }

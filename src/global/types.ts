@@ -27,13 +27,18 @@ export interface CountryOrArea {
   readonly neighbourCodes: readonly string[];
   /** Panorama IDs corresponding to neighbourCodes when the neighbour is in the snapshot. */
   readonly neighbourIds: readonly string[];
-  readonly boundary: {
-    readonly geometry: unknown;
-    readonly naturalEarthName: string | null;
-    readonly sovereignEntity: string | null;
-    readonly notes: readonly string[];
-    readonly convention: string;
-  } | null;
+}
+
+/** A Natural Earth admin-0 boundary, from `@getpanorama/data/global/boundaries`. */
+export interface CountryBoundary {
+  readonly countryId: string;
+  readonly iso3: string;
+  /** GeoJSON geometry: `{ type: "Polygon" | "MultiPolygon", coordinates }`. */
+  readonly geometry: { readonly type: "Polygon" | "MultiPolygon"; readonly coordinates: readonly unknown[] };
+  readonly naturalEarthName: string | null;
+  readonly sovereignEntity: string | null;
+  readonly notes: readonly string[];
+  readonly convention: string;
 }
 
 /** A first-level administrative division (state, province, region) from GeoNames admin1CodesASCII. */

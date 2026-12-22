@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readCities, writeCityFiles } from "../sources/shared/city-files.mjs";
 import { citiesRoutes, cldrRoutes, tzdataRoutes, crossrefRoutes, eurostatRoutes, globalRoutes, ilostatRoutes, ptaxRoutes, twemojiRoutes } from "./support/source-fixtures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,8 +43,10 @@ after(() => rm(temporary, { recursive: true, force: true }));
 async function workspace(run) {
   const directory = await mkdtemp(join(temporary, "run-"));
   await cp(template, directory, { recursive: true });
-  const json = async (path) => JSON.parse(await readFile(join(directory, path), "utf8"));
-  const save = (path, value) => writeFile(join(directory, path), `${JSON.stringify(value, null, 2)}\n`);
+  // The places ship one file per country; tests read and write them as the one array they make up.
+  const placesPath = `${paths.cities}/cities.json`;
+  const json = async (path) => path === placesPath ? readCities(join(directory, paths.cities)) : JSON.parse(await readFile(join(directory, path), "utf8"));
+  const save = (path, value) => path === placesPath ? writeCityFiles(join(directory, paths.cities), value) : writeFile(join(directory, path), `${JSON.stringify(value, null, 2)}\n`);
   const importFrom = async (script, routes) => {
     const entries = await Promise.all(routes.map(async ({ match, body, status }, index) => {
       const file = join(directory, `response-${index}`);
@@ -121,7 +124,7 @@ test("the complete global update (countries, World Bank, flags) is stable and ke
     const before = { countries: await json(`${paths.countries}/manifest.json`), worldBank: await json(`${paths.worldBank}/manifest.json`) };
     const countries = await json(`${paths.countries}/countries.json`);
     const observations = await json(`${paths.worldBank}/observations.json`);
-    succeeded(await importFrom("scripts/update-global-datasets.mjs", globalRoutes(countries, observations)));
+    succeeded(await importFrom("scripts/update-global-datasets.mjs", globalRoutes(countries, observations, await json(`${paths.countries}/boundaries.json`))));
     assert.equal((await json(`${paths.countries}/manifest.json`)).datasetVersion, before.countries.datasetVersion);
     succeeded(validate("global-datasets.mjs"));
     const flag = (path) => readFile(resolve(root, paths.countries, path));

@@ -74,7 +74,7 @@ const schemaIds = new Set(schemaCatalog.resources.map((resource) => resource.nam
 for (const id of allowedDatasets) if (!schemaIds.has(id)) problems.push(`public dataset schema missing: ${id}`);
 for (const resource of schemaCatalog.resources) {
   if (!allowedDatasets.has(resource.name)) problems.push(`unexpected public schema resource: ${resource.name}`);
-  for (const path of [resolve(output, "schemas", resource.schema), resolve(output, "schemas", resource.path)]) {
+  for (const path of [resolve(output, "schemas", resource.schema), ...[resource.path].flat().map((part) => resolve(output, "schemas", part))]) {
     try { await access(path); }
     catch { problems.push(`${resource.name}: schema or data resource is missing: ${path}`); }
   }

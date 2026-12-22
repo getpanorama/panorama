@@ -159,21 +159,36 @@ test("CLI file exports are accompanied by a self-contained provenance sidecar", 
   }
 });
 
-function observedDataImports(specifier) {
+function observedDataImports(specifier, code = `await import(${JSON.stringify(specifier)})`, { collapse = true } = {}) {
   const loader = resolve(root, "tests/support/observe-public-data-loader.mjs");
   const directory = mkdtempSync(join(tmpdir(), "panorama-import-check-"));
   const log = join(directory, "imports.txt");
   try {
     const result = spawnSync(process.execPath, ["--no-warnings", "--experimental-loader", loader,
-      "--input-type=module", "-e", `await import(${JSON.stringify(specifier)})`], {
+      "--input-type=module", "-e", code], {
       cwd: root, encoding: "utf8", env: { ...process.env, PANORAMA_IMPORT_LOG: log },
     });
     assert.equal(result.status, 0, result.stderr);
-    return existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
+    // The per-country place files count as one entry: a domain loads all of them or none.
+    const paths = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
+    return collapse ? [...new Set(paths.map((path) => path.replace(/\/by-country\/[A-Z]{2}\.json$/, "/by-country/*")))] : paths;
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
 }
+
+test("loadCities loads only the requested country's places, the same places getCitiesByCountry returns", async () => {
+  const loaded = observedDataImports("", `const { loadCities } = await import("@getpanorama/data/global/cities/load"); await loadCities("pt"); await loadCities("PRT");`, { collapse: false });
+  assert.deepEqual(loaded.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-cities/by-country/PT.json", "geography/global-countries/countries.json"]);
+  const { loadCities, cityCountryCodes } = await import("@getpanorama/data/global/cities/load");
+  const portugal = await loadCities("PT");
+  assert.deepEqual(portugal, cities.getCitiesByCountry("PT"));
+  assert.ok(Object.isFrozen(portugal) && portugal.length > 0);
+  assert.equal(await loadCities("PRT"), portugal);
+  assert.deepEqual(await loadCities("XX"), []);
+  assert.ok(cityCountryCodes.includes("BR") && cityCountryCodes.length === new Set(cities.cities.map((city) => city.countryCode)).size);
+  await assert.rejects(async () => loadCities(1), TypeError);
+});
 
 test("root import loads no record snapshots; domain imports load only their own records", () => {
   assert.deepEqual(observedDataImports("@getpanorama/data"), []);
@@ -181,8 +196,10 @@ test("root import loads no record snapshots; domain imports load only their own 
   assert.equal(countries.length, 1);
   assert.match(countries[0], /global-countries\/countries\.json$/);
   const domainRecords = {
-    "@getpanorama/data/global/cities": ["geography/global-cities/cities.json", "geography/global-countries/countries.json"],
-    "@getpanorama/data/economics/ptax": ["economics/bcb-ptax/observations.json"],
+    "@getpanorama/data/global/cities": ["geography/global-cities/by-country/*", "geography/global-cities/divisions.json", "geography/global-countries/countries.json"],
+    "@getpanorama/data/global/cities/load": ["geography/global-countries/countries.json"],
+    "@getpanorama/data/global/boundaries": ["geography/global-countries/boundaries.json", "geography/global-countries/countries.json"],
+    "@getpanorama/data/economics/ptax": ["economics/bcb-ptax/history.json", "economics/bcb-ptax/observations.json"],
     "@getpanorama/data/europe": ["demography/eurostat-nuts3-population/observations.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/catalog": [],
   };
@@ -193,8 +210,11 @@ test("root import loads no record snapshots; domain imports load only their own 
   const allRecords = observedDataImports("@getpanorama/data/all").map((path) => path.split("/datasets/")[1]).sort();
   assert.deepEqual(allRecords, [
     "demography/eurostat-nuts3-population/observations.json",
+    "economics/bcb-ptax/history.json",
     "economics/bcb-ptax/observations.json",
-    "geography/global-cities/cities.json",
+    "geography/global-cities/by-country/*",
+    "geography/global-cities/divisions.json",
+    "geography/global-countries/boundaries.json",
     "geography/global-countries/countries.json",
   ]);
 });
@@ -214,9 +234,8 @@ test("installed CLI discovers without data and exports only the requested snapsh
     const target = join(directory, "ptax.json");
     const exported = invoke(["export", "bcb-ptax", "--output", target]);
     assert.equal(exported.status, 0, exported.stderr);
-    const loaded = readFileSync(log, "utf8").trim().split("\n");
-    assert.equal(loaded.length, 1);
-    assert.match(loaded[0], /bcb-ptax\/observations\.json$/);
+    const loaded = readFileSync(log, "utf8").trim().split("\n").map((path) => path.split("/datasets/")[1]).sort();
+    assert.deepEqual(loaded, ["economics/bcb-ptax/history.json", "economics/bcb-ptax/observations.json"]);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -232,7 +251,7 @@ test("/all retains the complete pre-1.0 root export names", () => {
   const expected = [
     "countries", "countriesManifest", "cities", "citiesManifest", "currencyQuotes", "currencyQuotesManifest",
     "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "getCountry", "searchCountries",
-    "getCitiesByCountry", "administrativeDivisions", "getAdministrativeDivision", "getAdministrativeDivisions", "getCityAdministrativeDivision", "getCurrencyQuotes", "getCurrencyQuoteHistory", "currencyQuoteHistory",
+    "getCitiesByCountry", "loadCities", "cityCountryCodes", "countryBoundaries", "getCountryBoundary", "administrativeDivisions", "getAdministrativeDivision", "getAdministrativeDivisions", "getCityAdministrativeDivision", "getCurrencyQuotes", "getCurrencyQuoteHistory", "currencyQuoteHistory",
     "getEuropeanRegionalPopulation", "getDataset", "getSchemaCatalog", "listDatasets",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());
@@ -302,7 +321,9 @@ test("schema catalog and JSON Schemas describe every packaged record and declare
   const countryIds = new Set(countryRecords.map((row) => row.id));
   for (const resource of catalog.resources) {
     const schema = JSON.parse(await readFile(resolve(output, "schemas", resource.schema), "utf8"));
-    const records = JSON.parse(await readFile(resolve(output, "schemas", resource.path), "utf8"));
+    // A resource split in parts (the places, one file per country) is the concatenation of its parts.
+    const parts = await Promise.all([resource.path].flat().map(async (part) => JSON.parse(await readFile(resolve(output, "schemas", part), "utf8"))));
+    const records = parts.flat();
     assertMatchesSchema(records, schema, resource.name);
     assert.ok(resource.primaryKey.every((field) => resource.fields.some((entry) => entry.name === field)));
     for (const foreignKey of resource.foreignKeys) {

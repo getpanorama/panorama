@@ -11,14 +11,16 @@ Os exports são offline e determinísticos para os mesmos arquivos locais.
 | `@getpanorama/data/global/countries` | `getCountry(id, options?)` por ID Panorama, ISO-2 ou ISO-3; `searchCountries(nome, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global` | os mesmos exports de `global/countries` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/data` | só os dados: `countries`, `countriesManifest` | Natural Earth + GeoNames |
+| `@getpanorama/data/global/cities/load` | `loadCities(país)` devolve uma promessa com os lugares de um país, e só carrega esse país; `cityCountryCodes` | GeoNames |
+| `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` devolve o contorno do país em GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
 | `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest`; divisões de primeiro nível: `getAdministrativeDivisions(país)`, `getAdministrativeDivision("BR.27")`, `getCityAdministrativeDivision(cidade)`, `administrativeDivisions` | GeoNames `cities15000` e `admin1CodesASCII` |
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Banco Central PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
 | `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadados só dos quatro conjuntos incluídos |
 
-`@getpanorama/data/global/cities` e `@getpanorama/data/europe` consultam o catálogo de países para resolver `countryId`/códigos. Essas dependências carregam também o snapshot de países; não carregam os registros de PTAX ou de outros domínios. `global/countries` e `economics/ptax` são isolados de outros snapshots de registros.
+`@getpanorama/data/global/cities` e `@getpanorama/data/europe` consultam o catálogo de países para resolver `countryId`/códigos. Essas dependências carregam também o snapshot de países; não carregam os registros de PTAX ou de outros domínios. `global/countries` e `economics/ptax` são isolados de outros snapshots de registros. Os contornos dos países ficam só em `global/boundaries`, e `global/cities/load` carrega os lugares de um país sob demanda: num bundle para navegador (Bun, minificado, com gzip), `global/countries` ocupa 57 KB; `global/cities/load`, 64 KB, mais 7 KB para os lugares de Portugal ou 99 KB para os do Brasil; e `global/cities`, com todos os lugares, 1,5 MB.
 
-Os subpaths também exportam os tipos relacionados às suas funções e registros. Use `CountryOrArea`/`GlobalDatasetManifest` em `global/countries`, `GlobalCity` e `AdministrativeDivision` em `global/cities`, `CurrencyQuote` em `economics/ptax` e os tipos regionais em `europe`. O pacote é ESM; não declara uma condição CommonJS `require`.
+Os subpaths também exportam os tipos relacionados às suas funções e registros. Use `CountryOrArea`/`GlobalDatasetManifest` em `global/countries`, `CountryBoundary` em `global/boundaries`, `GlobalCity` e `AdministrativeDivision` em `global/cities`, `CurrencyQuote` em `economics/ptax` e os tipos regionais em `europe`. O pacote é ESM; não declara uma condição CommonJS `require`.
 
 ## Retornos e filtros
 

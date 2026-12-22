@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+Países com nomes em português e fusos horários, estados e províncias do mundo, e compatibilidade testada com Bun, Deno e navegador.
+
+- Nomes de países em português do Brasil do Unicode CLDR 49 (`names.cldrPortuguese`): `locale: "pt-BR"` e `searchCountries` passam a cobrir 250 dos 252 países e territórios, contra 174. Os nomes do Natural Earth são mantidos onde já existiam.
+- `languageNamesPortuguese`: nome em português de cada idioma do país.
+- `timeZones`: fusos horários IANA de cada país (tzdata 2026f, domínio público), prontos para `Intl.DateTimeFormat`; a planilha pública de países ganha a coluna `fusos_horarios`.
+- Correção: na planilha pública de países, a coluna `idiomas` repetia os códigos de `codigos_de_idioma`; agora traz os nomes.
+- `global-countries` 0.3.0. Licença dos nomes: Unicode License v3, em `LICENSES/Unicode-3.0.txt`.
+- `getCurrencyQuoteHistory` recusa datas que não existem (`2026-02-30`) com `RangeError`; antes, elas filtravam como texto.
+- As funções públicas ganharam documentação com parâmetros, retorno, erros e exemplo, que aparece no editor.
+- `docs/public-api.md` ganhou uma seção de termos (país ou território, lugar, snapshot, data de referência e de importação).
+- Compatibilidade testada no CI: Bun 1.x, Deno 2.x e um bundle para navegador, com o pacote instalado como um usuário o instalaria.
+- Estados, províncias e regiões do mundo (divisões de primeiro nível do GeoNames, 3.803 em 228 países): `getAdministrativeDivisions("BR")` devolve os 27 estados; `getCityAdministrativeDivision(cidade)` diz em que estado fica uma cidade. Os códigos são do GeoNames (`BR.27`), não ISO 3166-2.
+- A planilha de lugares ganha a coluna `divisao_regional_1`, com o nome do estado ou província.
+- `global-cities` 0.2.0, com os lugares do GeoNames atualizados (34.301).
+
 ## 0.4.1
 
 Documentação e descoberta. A API e os dados não mudaram.

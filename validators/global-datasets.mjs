@@ -17,6 +17,7 @@ const observations = hasIndicators ? JSON.parse(await readFile(resolve(root, eco
 const indicatorManifest = hasIndicators ? JSON.parse(await readFile(resolve(root, economics, "manifest.json"), "utf8")) : null;
 const cities = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/cities.json"), "utf8"));
 const citiesManifest = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/manifest.json"), "utf8"));
+const divisions = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/divisions.json"), "utf8"));
 const quotes = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/observations.json"), "utf8"));
 const quoteHistory = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/history.json"), "utf8"));
 const quotesManifest = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/manifest.json"), "utf8"));
@@ -42,6 +43,18 @@ for (const [label, data, manifest] of [["cities", cities, citiesManifest], ["PTA
 if (citiesManifest.counts.places !== cities.length || citiesManifest.counts.countries !== new Set(cities.map((city) => city.countryCode)).size) fail("city counts do not match manifest");
 const sha256 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 if (quotesManifest.historySha256 !== sha256(quoteHistory)) fail("PTAX history hash does not match manifest");
+if (citiesManifest.divisionsSha256 !== sha256(divisions)) fail("administrative division hash does not match manifest");
+if (citiesManifest.versionHash !== sha256({ contentSha256: citiesManifest.contentSha256, divisionsSha256: citiesManifest.divisionsSha256 })) fail("city version hash does not cover its places and divisions");
+if (citiesManifest.counts.administrativeDivisions !== divisions.length) fail("administrative division count does not match manifest");
+const countryIdByCode = new Map(countries.map((country) => [country.codes.iso2, country.id]));
+let previousDivisionCode = "";
+for (const division of divisions) {
+  const [countryCode, admin1Code, extra] = division.code.split(".");
+  if (extra !== undefined || countryCode !== division.countryCode || admin1Code !== division.admin1Code || countryIdByCode.get(countryCode) !== division.countryId) fail(`division ${division.code}: code, country and admin1 code disagree`);
+  if (!division.name?.trim() || !division.asciiName?.trim() || !/^\d+$/.test(division.geoNamesId)) fail(`division ${division.code}: name or GeoNames ID missing`);
+  if (division.code <= previousDivisionCode) fail(`divisions must be sorted and unique by code (${division.code})`);
+  previousDivisionCode = division.code;
+}
 if (quotesManifest.versionHash !== sha256({ contentSha256: quotesManifest.contentSha256, historySha256: quotesManifest.historySha256 })) fail("PTAX version hash does not cover its quotes and history");
 if (quotesManifest.counts.observations !== quotes.length || quotesManifest.counts.currencies !== quotes.length || quotesManifest.counts.history !== quoteHistory.length) fail("PTAX counts do not match manifest");
 const ids = new Set();
@@ -119,6 +132,26 @@ if (JSON.stringify([...latestByCurrency.values()]) !== JSON.stringify(quotes)) f
 const quoteDates = quoteHistory.map((quote) => quote.referenceDate).sort();
 if (quotesManifest.referencePeriod?.from !== quoteDates[0] || quotesManifest.referencePeriod?.to !== quoteDates.at(-1)) fail("PTAX reference period does not match its quotes");
 
+// CLDR names: present only together with their source, counted in the manifest, never blank.
+const cldrSource = countryManifest.sources?.find((source) => source.name === "Unicode CLDR");
+const cldrNamed = countries.filter((country) => country.names.cldrPortuguese !== undefined && country.names.cldrPortuguese !== null);
+if (countries.some((country) => country.names.cldrPortuguese !== undefined && country.names.cldrPortuguese !== null && (typeof country.names.cldrPortuguese !== "string" || !country.names.cldrPortuguese.trim()))) fail("CLDR Portuguese names must be non-empty text or null");
+if (cldrNamed.length && (!cldrSource?.responses?.territories?.sha256 || !cldrSource?.responses?.license?.sha256)) fail("CLDR names need the Unicode CLDR source with response hashes in the manifest");
+if (cldrSource && countryManifest.counts.cldrPortugueseNames !== cldrNamed.length) fail("CLDR Portuguese name count does not match manifest");
+for (const country of countries.filter((item) => item.languageNamesPortuguese !== undefined)) {
+  if (!cldrSource) fail(`${country.codes.iso2}: language names need the Unicode CLDR source in the manifest`);
+  if (!Array.isArray(country.languageNamesPortuguese) || country.languageNamesPortuguese.length !== country.languages.length
+    || country.languageNamesPortuguese.some((name) => name !== null && (typeof name !== "string" || !name.trim()))) fail(`${country.codes.iso2}: languageNamesPortuguese must line up with languages`);
+}
+// IANA time zones: only with their source, counted, and well-formed (tests check them against Intl).
+const timeZoneSource = countryManifest.sources?.find((source) => source.name === "IANA Time Zone Database");
+const withTimeZones = countries.filter((country) => country.timeZones !== undefined);
+if (withTimeZones.length && !timeZoneSource?.sourceArchiveSha256) fail("time zones need the IANA Time Zone Database source with its archive hash in the manifest");
+for (const country of withTimeZones) {
+  if (!Array.isArray(country.timeZones) || new Set(country.timeZones).size !== country.timeZones.length
+    || country.timeZones.some((zone) => typeof zone !== "string" || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(zone))) fail(`${country.codes.iso2}: timeZones must be distinct IANA zone names`);
+}
+if (timeZoneSource && countryManifest.counts.countriesWithTimeZones !== countries.filter((country) => country.timeZones?.length).length) fail("time zone country count does not match manifest");
 const countryIdByIso2 = new Map(countries.map((country) => [country.codes.iso2, country.id]));
 for (const country of countries) {
   const expectedNeighbourIds = country.neighbourCodes.map((code) => countryIdByIso2.get(code)).filter(Boolean);

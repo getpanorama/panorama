@@ -5,7 +5,13 @@ import type { EuropeanRegionalPopulationObservation } from "./data.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
-/** Returns the included NUTS3 population snapshot, optionally by NUTS3 code or parent country (Panorama ID, ISO or NUTS country code). */
+/**
+ * Returns the Eurostat NUTS3 population observations, optionally for one region or one country.
+ * @param identifier A NUTS3 code (`"PT11A"`), or a country as Panorama ID, ISO code or NUTS country code (`"EL"` for Greece); omit it for all.
+ * @returns Frozen observations; `[]` when nothing matches.
+ * @throws {TypeError} When `identifier` is given and is not a string.
+ * @example getEuropeanRegionalPopulation("PT").length
+ */
 export function getEuropeanRegionalPopulation(identifier?: string): DeepReadonly<EuropeanRegionalPopulationObservation[]> {
   if (identifier === undefined) return freezeSnapshot([...europeanRegionalPopulation]);
   const value = requireText(identifier, "identifier");

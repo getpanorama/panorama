@@ -44,6 +44,12 @@ async function downloadsNotice(stage) {
     ].join("\n"));
     return `## ${file}\n\nDataset \`${manifest.id}\` ${manifest.datasetVersion}, importado em ${manifest.importedAt}.\n\n${sources.join("\n")}`;
   }));
+  // The Unicode License requires its notice with the data or in associated documentation; the CSVs travel with this file.
+  const usesCldr = await Promise.all([...new Set(files.map(([, dataset]) => dataset))].map(async (dataset) =>
+    (JSON.parse(await readFile(resolve(stage, "datasets", dataset, "manifest.json"), "utf8")).sources ?? []).some((source) => source.name === "Unicode CLDR")));
+  const unicodeNotice = usesCldr.some(Boolean)
+    ? `\n\n## Aviso da Unicode License v3\n\nOs nomes de países e idiomas em português de \`paises-e-territorios.csv\` vêm do Unicode CLDR. Aviso de copyright e permissão:\n\n\`\`\`text\n${(await readFile(resolve(root, "LICENSES/Unicode-3.0.txt"), "utf8")).trimEnd()}\n\`\`\`\n`
+    : "";
   return `# Licenças e atribuições dos arquivos CSV
 
 Os dados pertencem às fontes abaixo e não são cobertos pela licença do código do Panorama. Estes arquivos são adaptações feitas pelo Panorama: seleção de registros, normalização e renomeação de colunas. Nenhuma fonte endossa o Panorama. Ao redistribuir, mantenha este aviso.
@@ -51,7 +57,7 @@ Os dados pertencem às fontes abaixo e não são cobertos pela licença do códi
 A base PTAX (\`cotacoes-ptax-banco-central.csv\`, \`cotacoes-ptax-historico.csv\` e \`datasets/economics/bcb-ptax/\`) é disponibilizada sob a Open Database License (ODbL) 1.0, cujo texto está em \`LICENSES/ODbL-1.0.txt\`. Estes arquivos são uma base derivada: ao redistribuí-los, mantenha a atribuição ao Banco Central do Brasil e o aviso da licença, e mantenha a base derivada sob a ODbL (share-alike). A ODbL não se aplica ao código do Panorama, que é Apache-2.0.
 
 ${sections.join("\n\n")}
-`;
+${unicodeNotice}`;
 }
 
 let geographyCount = 0;

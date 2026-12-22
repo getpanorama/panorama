@@ -1,10 +1,10 @@
 {
   "id": "global-cities",
   "name": "GeoNames populated places: cities15000 extract",
-  "datasetVersion": "0.1.0",
+  "datasetVersion": "0.2.0",
   "createdAt": "2026-12-11T03:23:44.141Z",
-  "importedAt": "2026-12-11T03:40:38.475Z",
-  "sourceUpdatedAt": "Fri, 11 Dec 2026 02:47:34 GMT",
+  "importedAt": "2026-12-22T01:28:00.841Z",
+  "sourceUpdatedAt": "Mon, 21 Dec 2026 02:52:26 GMT",
   "referencePeriod": null,
   "sources": [
     {
@@ -15,24 +15,41 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
-      "sourceArchiveSha256": "fea1f632a5e1ed396be293c35cbd3a775181ccc766210b396b0f95f324033ab1",
-      "lastModified": "Fri, 11 Dec 2026 02:47:34 GMT",
-      "etag": "\"336ffa-66252b6dacc25\""
+      "sourceArchiveSha256": "b2640b2b66ca8c7e7852cab91c91f3baccce0f6bc5fe74a4446757f65a6dd86f",
+      "lastModified": "Mon, 21 Dec 2026 02:52:26 GMT",
+      "etag": "\"3376f9-6631bf2a647b3\""
+    },
+    {
+      "name": "GeoNames first-level administrative divisions",
+      "url": "https://www.geonames.org/",
+      "datasetUrl": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "termsUrl": "https://www.geonames.org/export/",
+      "attribution": "GeoNames geographical database, https://www.geonames.org/",
+      "sourceSha256": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813",
+      "lastModified": "Mon, 21 Dec 2026 02:52:26 GMT",
+      "etag": "\"247d0-6631bf2a64b9b\""
     }
   ],
   "transformations": [
-    "Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs."
+    "Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.",
+    "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1."
   ],
   "limitations": [
     "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
     "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
-    "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy."
+    "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
+    "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."
   ],
   "counts": {
-    "places": 34274,
-    "countries": 244
+    "places": 34301,
+    "countries": 244,
+    "administrativeDivisions": 3803
   },
-  "contentSha256": "55f301e5f2dd7c05010da72cc4c1a0ed5784d531468ce1afe6a0fb4b85d47fc1",
+  "contentSha256": "6c8fe369972d85ed39f3f74b93253daeae7acd9c63893357f2df534860ef59b8",
+  "divisionsSha256": "4e74d9dc5ee051e608881518a22e6b2b3e9d43858cb873f06366515c8989af72",
+  "versionHash": "db05992532aadab5996afaf634a03cb59de772faf31f8024890de39c3ec92d10",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",
@@ -58,6 +75,7 @@
     "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
   },
   "packageFiles": [
-    "cities.json"
+    "cities.json",
+    "divisions.json"
   ]
 }

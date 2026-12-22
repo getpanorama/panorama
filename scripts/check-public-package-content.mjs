@@ -12,7 +12,7 @@ const expectedPackageFiles = new Set([
   "dist-public", "README.md", "NOTICE", "CITATION.cff", "DATA-LICENSES.md", "COMECE-AQUI.md", "docs/data-sources.md", "docs/agents.md", "docs/ARCHITECTURE.md", "docs/data-schema.md",
   "docs/cli.md", "docs/public-api.md", "docs/VERSIONING.md",
   "docs/exemplos/python/README.md", "docs/exemplos/python/consultar_paises.py", "docs/exemplos/typescript/consultar.ts",
-  "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", "LICENSES/ODbL-1.0.txt", "GOVERNANCE.md",
+  "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", "LICENSES/ODbL-1.0.txt", "LICENSES/Unicode-3.0.txt", "GOVERNANCE.md",
 ]);
 const problems = [];
 async function findManifests(dir) {

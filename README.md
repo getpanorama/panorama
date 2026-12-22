@@ -4,7 +4,7 @@ Dados públicos prontos para usar, direto do seu projeto.
 
 O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) em arquivos consistentes, versionados e tipados. Cada conjunto traz fonte, licença, período, hash e limitações. Tudo roda offline: sem servidor, sem chave de API e sem chamada de rede.
 
-**O que vem dentro:** 252 países e territórios, 34.274 lugares do mundo, um ano de câmbio PTAX para 10 moedas e a população de 1.338 regiões europeias.
+**O que vem dentro:** 252 países e territórios, com nomes em português e fusos horários, 34.301 lugares do mundo, os estados e províncias de 228 países, um ano de câmbio PTAX para 10 moedas e a população de 1.338 regiões europeias.
 
 *In short: offline, versioned snapshots of public data, each with its source and licence, for apps, research and AI agents.*
 
@@ -23,7 +23,7 @@ O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) 
 npm install @getpanorama/data
 ```
 
-Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências. Os tipos funcionam a partir do TypeScript 5.0, com `"moduleResolution": "NodeNext"` ou `"Bundler"`.
+Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências. Os tipos funcionam a partir do TypeScript 5.0, com `"moduleResolution": "NodeNext"` ou `"Bundler"`. Também roda no Bun e no Deno, e no navegador por meio de um bundler: o CI instala o pacote e faz as mesmas consultas no Bun 1.x, no Deno 2.x e num bundle para navegador. Os dados vão dentro do bundle (cerca de 1 MB com países e câmbio), então importe só os subpaths de que precisa.
 
 ## Primeiro uso
 
@@ -52,7 +52,7 @@ npx @getpanorama/data export global-countries --format csv --output paises.csv
 | ID | Conteúdo | Fonte | Import |
 |---|---|---|---|
 | `global-countries` | 252 países e territórios | Natural Earth, GeoNames, Twemoji | `@getpanorama/data/global/countries` |
-| `global-cities` | 34.274 lugares povoados | GeoNames `cities15000` | `@getpanorama/data/global/cities` |
+| `global-cities` | 34.301 lugares povoados e 3.803 estados, províncias e regiões | GeoNames `cities15000` e `admin1CodesASCII` | `@getpanorama/data/global/cities` |
 | `bcb-ptax` | fechamentos diários de 10 moedas no último ano | Banco Central do Brasil | `@getpanorama/data/economics/ptax` |
 | `eurostat-nuts3-population` | 1.338 regiões NUTS3, 2025 | Eurostat | `@getpanorama/data/europe` |
 
@@ -74,7 +74,7 @@ O **código** é Apache-2.0 ([LICENSE](LICENSE)). Os **dados** não: cada fonte 
 | Parte | Licença |
 |---|---|
 | Código do Panorama | Apache-2.0 |
-| `global-countries` e `global-cities` | Natural Earth (domínio público), GeoNames e Twemoji (CC BY 4.0) |
+| `global-countries` e `global-cities` | Natural Earth (domínio público), GeoNames e Twemoji (CC BY 4.0), nomes em português do Unicode CLDR (Unicode License v3, aviso em [LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)) |
 | `bcb-ptax` (Banco Central do Brasil) | **ODbL 1.0, com share-alike**: os arquivos do PTAX e o CSV derivado, se redistribuídos, permanecem sob ODbL. O texto está em [LICENSES/ODbL-1.0.txt](LICENSES/ODbL-1.0.txt). Não se aplica ao código. |
 | `eurostat-nuts3-population` | Política de reutilização do Eurostat, com atribuição e indicação de adaptação |
 

@@ -23,7 +23,7 @@
         "global-countries",
         "global-cities"
       ],
-      "notes": "The countryInfo resource and cities15000 extract are attributed separately in their manifests. The city extract is limited to populated places above 15,000 population or capitals."
+      "notes": "The countryInfo resource, the cities15000 extract and admin1CodesASCII (first-level divisions) are attributed separately in their manifests. The city extract is limited to populated places above 15,000 population or capitals; division codes are GeoNames codes, not ISO 3166-2."
     },
     {
       "id": "twemoji",
@@ -36,6 +36,19 @@
         "global-countries"
       ],
       "notes": "Flag SVG illustrations are pinned to Twemoji v17.0.3; two codes in the current country/area list do not have a matching image. The Unicode emoji field remains available separately."
+    },
+    {
+      "id": "unicode-cldr",
+      "name": "Unicode CLDR",
+      "scope": "global",
+      "status": "integrated-portuguese-names",
+      "license": "Unicode License v3",
+      "licenseUrl": "https://www.unicode.org/license.txt",
+      "url": "https://github.com/unicode-org/cldr-json",
+      "datasets": [
+        "global-countries"
+      ],
+      "notes": "Pinned CLDR 49.0.0, locale pt: country names (names.cldrPortuguese) and language names (languageNamesPortuguese). The copyright and permission notice ships as LICENSES/Unicode-3.0.txt and in downloads/LICENCAS.md."
     },
     {
       "id": "eurostat",
@@ -62,6 +75,20 @@
         "bcb-ptax"
       ],
       "notes": "PTAX closing-rate snapshot; check dataset-specific ODbL terms and manifest attribution."
+    },
+    {
+      "id": "iana-tzdb",
+      "name": "IANA Time Zone Database",
+      "scope": "global",
+      "status": "integrated-country-time-zones",
+      "license": "Public domain",
+      "licenseUrl": "https://www.iana.org/time-zones",
+      "url": "https://data.iana.org/time-zones/tzdb/",
+      "documentationUrl": "https://www.iana.org/time-zones",
+      "datasets": [
+        "global-countries"
+      ],
+      "notes": "Pinned tzdata release (2026f); only zone.tab country-to-zone names are bundled (timeZones). No transition rules are bundled: conversions use the runtime's Intl, whose tzdata may be older."
     }
   ]
 }

@@ -31,6 +31,7 @@
     "datasets/geography/global-countries/countries.json",
     "datasets/geography/global-countries/manifest.json",
     "datasets/geography/global-cities/cities.json",
+    "datasets/geography/global-cities/divisions.json",
     "datasets/geography/global-cities/manifest.json",
     "datasets/economics/bcb-ptax/observations.json",
     "datasets/economics/bcb-ptax/history.json",

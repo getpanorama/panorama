@@ -79,14 +79,51 @@ export async function twemojiRoutes(countries, license, readFlag) {
   return [...flags, { match: ["LICENSE-GRAPHICS"], body: license }];
 }
 
-export function citiesRoutes(cities) {
+/** CLDR pt territory names rebuilt from the snapshot, plus the licence text the importer requires. */
+export function cldrRoutes(countries, license) {
+  const territories = Object.fromEntries(countries.filter((country) => country.names.cldrPortuguese).map((country) => [country.codes.iso2, country.names.cldrPortuguese]));
+  return [
+    { match: ["cldr-localenames-full/main/pt/territories.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { territories } } } }) },
+    { match: ["cldr-localenames-full/main/pt/languages.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { languages: Object.fromEntries(countries.flatMap((country) => country.languages.map((code, index) => [code, country.languageNamesPortuguese?.[index]])).filter(([, name]) => name)) } } } }) },
+    { match: ["cldr-json/", "/LICENSE"], body: license },
+  ];
+}
+
+/** A gzipped ustar archive holding the given text files, enough for `tar -xzOf`. */
+function tarGz(files) {
+  const blocks = Object.entries(files).flatMap(([name, text]) => {
+    const data = Buffer.from(text);
+    const header = Buffer.alloc(512);
+    header.write(name, 0);
+    header.write("0000644\0", 100); header.write("0000000\0", 108); header.write("0000000\0", 116);
+    header.write(`${data.length.toString(8).padStart(11, "0")}\0`, 124);
+    header.write("00000000000\0", 136);
+    header.write("        ", 148);
+    header.write("0", 156);
+    header.write("ustar\0", 257); header.write("00", 263);
+    const checksum = [...header].reduce((sum, byte) => sum + byte, 0);
+    header.write(`${checksum.toString(8).padStart(6, "0")}\0 `, 148);
+    return [header, data, Buffer.alloc((512 - (data.length % 512)) % 512)];
+  });
+  return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+}
+
+/** tzdata rebuilt from the snapshot: zone.tab rows per country, the version file and the licence. */
+export function tzdataRoutes(countries, { version = "2026f", license = "Unless specified below, all files in the tz code and data (including\nthis LICENSE file) are in the public domain.\n" } = {}) {
+  const rows = countries.flatMap((country) => (country.timeZones ?? []).map((zone) => `${country.codes.iso2}\t+0000+00000\t${zone}`));
+  return [{ match: ["tzdata", ".tar.gz"], body: tarGz({ "zone.tab": `# comment\n${rows.join("\n")}\n`, version: `${version}\n`, LICENSE: license }) }];
+}
+
+export function citiesRoutes(cities, divisions = []) {
   const lines = cities.map((city) => {
     const row = Array(19).fill("");
     Object.assign(row, { 0: city.sourceId, 1: city.name, 2: city.asciiName, 4: city.latitude, 5: city.longitude, 7: city.featureCode, 8: city.countryCode,
       10: city.administrativeCodes.level1 ?? "", 11: city.administrativeCodes.level2 ?? "", 14: city.population ?? 0, 17: city.timezone ?? "", 18: city.sourceModifiedAt ?? "" });
     return row.join("\t");
   });
-  return [{ match: ["cities15000.zip"], body: zip("cities15000.txt", `${lines.join("\n")}\n`) }];
+  const divisionLines = divisions.map((division) => [division.code, division.name, division.asciiName, division.geoNamesId].join("\t"));
+  return [{ match: ["cities15000.zip"], body: zip("cities15000.txt", `${lines.join("\n")}\n`) },
+    { match: ["admin1CodesASCII.txt"], body: `${divisionLines.join("\n")}\n` }];
 }
 
 export function globalRoutes(countries, observations) {

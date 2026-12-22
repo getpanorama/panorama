@@ -186,6 +186,17 @@
           "string"
         ]
       },
+      "languageNamesPortuguese": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
       "languages": {
         "type": [
           "array"
@@ -206,6 +217,12 @@
           "object"
         ],
         "properties": {
+          "cldrPortuguese": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "geoNames": {
             "type": [
               "string"
@@ -225,6 +242,7 @@
           }
         },
         "required": [
+          "cldrPortuguese",
           "geoNames",
           "naturalEarthEnglish",
           "naturalEarthPortuguese"
@@ -250,6 +268,16 @@
             "string"
           ]
         }
+      },
+      "timeZones": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string"
+          ]
+        }
       }
     },
     "required": [
@@ -263,11 +291,13 @@
       "flagImage",
       "geoNamesId",
       "id",
+      "languageNamesPortuguese",
       "languages",
       "name",
       "names",
       "neighbourCodes",
-      "neighbourIds"
+      "neighbourIds",
+      "timeZones"
     ],
     "additionalProperties": false
   }

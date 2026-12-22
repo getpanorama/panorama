@@ -5,8 +5,8 @@
  */
 export { getCountry, searchCountries, countries, countriesManifest } from "./global/countries.js";
 export type { CountryQueryOptions, PanoramaLocale, CountryOrArea } from "./global/countries.js";
-export { getCitiesByCountry, cities, citiesManifest } from "./global/cities.js";
-export type { GlobalCity } from "./global/types.js";
+export { getCitiesByCountry, cities, citiesManifest, administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision } from "./global/cities.js";
+export type { AdministrativeDivision, GlobalCity } from "./global/types.js";
 export { getCurrencyQuotes, getCurrencyQuoteHistory, currencyQuotes, currencyQuoteHistory, currencyQuotesManifest } from "./economics/ptax.js";
 export type { CurrencyQuote } from "./global/types.js";
 export type { CurrencyQuoteHistoryOptions } from "./economics/ptax.js";

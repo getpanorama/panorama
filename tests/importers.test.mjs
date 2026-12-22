@@ -4,16 +4,17 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { citiesRoutes, crossrefRoutes, eurostatRoutes, globalRoutes, ilostatRoutes, ptaxRoutes, twemojiRoutes } from "./support/source-fixtures.mjs";
+import { citiesRoutes, cldrRoutes, tzdataRoutes, crossrefRoutes, eurostatRoutes, globalRoutes, ilostatRoutes, ptaxRoutes, twemojiRoutes } from "./support/source-fixtures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mock = pathToFileURL(resolve(root, "tests/support/mock-source-fetch.mjs")).href;
 const distributionFields = ["redistribution", "rightsReview", "packageFiles"];
 const ptaxCurrencies = ["USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "DKK", "NOK", "SEK"];
+const committedDivisions = () => JSON.parse(readFileSync(resolve(root, "datasets/geography/global-cities/divisions.json"), "utf8"));
 const paths = {
   ptax: "datasets/economics/bcb-ptax",
   worldBank: "datasets/economics/world-bank-indicators",
@@ -73,7 +74,7 @@ const cases = [
   { name: "Eurostat", path: paths.eurostat, records: "observations.json", script: "sources/eurostat/import-nuts3-population.mjs", validator: "eurostat-regional-population.mjs",
     routes: async (rows, manifest) => eurostatRoutes(rows, manifest.sourceUpdatedAt), change: (rows) => { rows[0].value += 1; } },
   { name: "GeoNames cities", path: paths.cities, records: "cities.json", script: "sources/geonames/import-cities.mjs", validator: "global-datasets.mjs",
-    routes: async (rows) => citiesRoutes(rows), change: (rows) => { rows[0].population += 1; } },
+    routes: async (rows) => citiesRoutes(rows, committedDivisions()), change: (rows) => { rows[0].population += 1; } },
 ];
 
 // The public repository ships only some importers; the others are tested where they exist.
@@ -148,6 +149,50 @@ test("an import stops, leaving the snapshot intact, when source terms no longer 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /bcb-ptax: source terms differ from the reviewed manifest/);
     assert.deepEqual(await json(`${paths.ptax}/manifest.json`), manifest);
+  });
+});
+
+test("CLDR names: an unchanged source keeps the countries, a changed name bumps the version, another licence is refused", available("sources/cldr/import-country-names.mjs"), async () => {
+  await workspace(async ({ json, importFrom, validate }) => {
+    const path = "datasets/geography/global-countries";
+    const manifest = await json(`${path}/manifest.json`);
+    const countries = await json(`${path}/countries.json`);
+    const license = await readFile(resolve(root, "LICENSES/Unicode-3.0.txt"), "utf8");
+    succeeded(await importFrom("sources/cldr/import-country-names.mjs", cldrRoutes(countries, license)));
+    assert.deepEqual(await json(`${path}/countries.json`), countries);
+    assert.equal((await json(`${path}/manifest.json`)).datasetVersion, manifest.datasetVersion);
+    succeeded(validate("global-datasets.mjs"));
+
+    const refused = await importFrom("sources/cldr/import-country-names.mjs", cldrRoutes(countries, "MIT License"));
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /not the Unicode License v3/);
+
+    const renamed = structuredClone(countries);
+    renamed.find((country) => country.codes.iso2 === "SG").names.cldrPortuguese = "Cingapura";
+    succeeded(await importFrom("sources/cldr/import-country-names.mjs", cldrRoutes(renamed, license)));
+    const [major, minor, patch] = manifest.datasetVersion.split(".").map(Number);
+    assert.equal((await json(`${path}/manifest.json`)).datasetVersion, `${major}.${minor}.${patch + 1}`);
+    assert.equal((await json(`${path}/countries.json`)).find((country) => country.codes.iso2 === "SG").names.cldrPortuguese, "Cingapura");
+    succeeded(validate("global-datasets.mjs"));
+  });
+});
+
+test("tzdata: an unchanged release keeps the countries, another version or licence is refused", available("sources/iana/import-time-zones.mjs"), async () => {
+  await workspace(async ({ json, importFrom, validate }) => {
+    const path = "datasets/geography/global-countries";
+    const manifest = await json(`${path}/manifest.json`);
+    const countries = await json(`${path}/countries.json`);
+    succeeded(await importFrom("sources/iana/import-time-zones.mjs", tzdataRoutes(countries)));
+    assert.deepEqual(await json(`${path}/countries.json`), countries);
+    assert.equal((await json(`${path}/manifest.json`)).datasetVersion, manifest.datasetVersion);
+    succeeded(validate("global-datasets.mjs"));
+    const imported = await json(`${path}/manifest.json`);
+    for (const [routes, message] of [[tzdataRoutes(countries, { version: "2020a" }), /expected 2026f/], [tzdataRoutes(countries, { license: "All rights reserved." }), /public-domain/]]) {
+      const refused = await importFrom("sources/iana/import-time-zones.mjs", routes);
+      assert.notEqual(refused.status, 0);
+      assert.match(refused.stderr, message);
+      assert.deepEqual(await json(`${path}/manifest.json`), imported);
+    }
   });
 });
 
@@ -248,7 +293,7 @@ test("GeoNames cities: coordinates and population out of range are refused befor
       const rows = await json(`${paths.cities}/cities.json`);
       const before = await json(`${paths.cities}/manifest.json`);
       change(rows[0]);
-      const result = await importFrom("sources/geonames/import-cities.mjs", citiesRoutes(rows));
+      const result = await importFrom("sources/geonames/import-cities.mjs", citiesRoutes(rows, committedDivisions()));
       assert.notEqual(result.status, 0, name);
       assert.match(result.stderr, /out of range/, name);
       assert.deepEqual(await json(`${paths.cities}/manifest.json`), before, name);
@@ -256,14 +301,41 @@ test("GeoNames cities: coordinates and population out of range are refused befor
   }
 });
 
+test("GeoNames admin1: malformed or duplicate division rows are refused, and the validator rejects a changed division", async () => {
+  for (const [name, change, message] of [
+    ["code without a dot", (rows) => { rows[0].code = "BR22"; }, /Malformed GeoNames admin1 row/],
+    ["non-numeric GeoNames ID", (rows) => { rows[0].geoNamesId = "x"; }, /Malformed GeoNames admin1 row/],
+    ["duplicate code", (rows) => { rows[1].code = rows[0].code; }, /not unique/],
+  ]) {
+    await workspace(async ({ json, importFrom }) => {
+      const before = await json(`${paths.cities}/manifest.json`);
+      const divisions = committedDivisions();
+      change(divisions);
+      const result = await importFrom("sources/geonames/import-cities.mjs", citiesRoutes(await json(`${paths.cities}/cities.json`), divisions));
+      assert.notEqual(result.status, 0, name);
+      assert.match(result.stderr, message, name);
+      assert.deepEqual(await json(`${paths.cities}/manifest.json`), before, name);
+    });
+  }
+  await workspace(async ({ json, save, validate }) => {
+    const divisions = await json(`${paths.cities}/divisions.json`);
+    divisions[0].name = "Renamed";
+    await save(`${paths.cities}/divisions.json`, divisions);
+    const result = validate("global-datasets.mjs");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /administrative division hash/);
+  });
+});
+
 test("GeoNames cities: the validator rejects a snapshot with an impossible coordinate", async () => {
   await workspace(async ({ json, save, validate }) => {
     const rows = await json(`${paths.cities}/cities.json`);
     succeeded(validate("global-datasets.mjs"));
     rows[0].latitude = 999;
-    // Keep the content hash consistent, so that only the coordinate rule can reject it.
+    // Keep the content and version hashes consistent, so that only the coordinate rule can reject it.
     const manifest = await json(`${paths.cities}/manifest.json`);
     manifest.contentSha256 = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+    manifest.versionHash = createHash("sha256").update(JSON.stringify({ contentSha256: manifest.contentSha256, divisionsSha256: manifest.divisionsSha256 })).digest("hex");
     await save(`${paths.cities}/cities.json`, rows);
     await save(`${paths.cities}/manifest.json`, manifest);
     const result = validate("global-datasets.mjs");

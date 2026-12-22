@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": false,
   "description": "Dados abertos offline, com fonte e licença: países (ISO 3166) com nomes em português e fusos horários, estados e províncias, cidades do mundo, câmbio PTAX do Banco Central (dólar, euro e mais 8 moedas, um ano) e população regional europeia. · Offline, versioned open data with source and licence.",
   "keywords": [
@@ -16,6 +16,8 @@
     "provinces",
     "estados",
     "timezones",
+    "country-codes",
+    "geojson",
     "geonames",
     "exchange-rates",
     "cambio",
@@ -48,11 +50,16 @@
   "files": [
     "dist-public",
     "README.md",
+    "README.en.md",
     "DATA-LICENSES.md",
     "COMECE-AQUI.md",
+    "GETTING-STARTED.md",
     "docs/data-schema.md",
     "docs/cli.md",
     "docs/public-api.md",
+    "docs/public-api.en.md",
+    "docs/data-trust.md",
+    "docs/data-trust.en.md",
     "docs/VERSIONING.md",
     "docs/exemplos/python/README.md",
     "docs/exemplos/python/consultar_paises.py",

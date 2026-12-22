@@ -1,13 +1,15 @@
 ---
-name: Dado incorreto, licença ou nova fonte
-about: Erro em um conjunto, problema de atribuição ou proposta de fonte
+name: Dado incorreto, licença ou nova fonte · Data
+about: Erro em um conjunto, atribuição ou proposta de fonte · Wrong data, attribution or a new source
 labels: data
 ---
 
-**Conjunto e versão** (`getDataset(id)`):
+Pode escrever em português ou em inglês. · You can write in Portuguese or English.
 
-**Registro ou campo afetado:**
+**Conjunto e versão** (`getDataset(id)`) · **Dataset and version:**
 
-**Fonte oficial que confirma** (link e data de consulta):
+**Registro ou campo afetado** · **Affected record or field:**
 
-Para nova fonte: termos de uso, direito de redistribuição, atribuição exigida e limitações. Fontes sem revisão de direitos não entram.
+**Fonte oficial que confirma** (link e data de consulta) · **Official source that confirms it** (link and date read):
+
+Para nova fonte: termos de uso, direito de redistribuição, atribuição exigida e limitações. Fontes sem revisão de direitos não entram. · For a new source: terms of use, redistribution rights, required attribution and limitations. Sources without a rights review are not added.

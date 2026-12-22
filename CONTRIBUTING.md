@@ -1,8 +1,18 @@
 # Contribuindo
 
+> **In English:** contributions are welcome in English or Portuguese. Open an issue first for anything large; sign every commit with `git commit -s` (DCO, no CLA); run `npm ci`, then `npm test` and `npm run data:validate` before opening a pull request against `main`. Data fixes need the official source that confirms them. Don't edit snapshots or generated files by hand. The rest of this guide, in Portuguese, has the details; a translation tool works fine, and you can ask anything in the [Discussions](https://github.com/getpanorama/panorama/discussions).
+
+## Primeira contribuição
+
+Não precisa programar para ajudar: corrigir um dado com a fonte oficial, melhorar uma explicação, traduzir um trecho da documentação para o inglês ou contar o que você construiu nas [Discussions](https://github.com/getpanorama/panorama/discussions) já ajuda muito. As issues marcadas com [good first issue](https://github.com/getpanorama/panorama/labels/good%20first%20issue) são pequenas e bem descritas. Comente na issue que vai pegá-la, e pergunte o que quiser: ninguém começa sabendo.
+
 Contribuições são bem-vindas: correções, melhorias de documentação, testes, importadores e propostas de novas fontes de dados. Este repositório é a fonte oficial da versão Free do Panorama, e os Pull Requests são revisados e mergeados aqui. As regras de decisão estão em [GOVERNANCE.md](GOVERNANCE.md).
 
 O código é Apache-2.0. Ao enviar uma contribuição, você a licencia nos mesmos termos (seção 5 da licença) e declara ter o direito de fazê-lo. Os dados seguem as licenças de suas fontes ([DATA-LICENSES.md](DATA-LICENSES.md)); uma contribuição não altera a licença de nenhum dado.
+
+## Reconhecimento
+
+Toda contribuição que entra numa versão é agradecida nas notas da Release no GitHub e no changelog, com o seu nome ou usuário do GitHub, e o seu commit fica no histórico do projeto com você como autor. Se preferir não ser citado, diga no PR.
 
 ## Developer Certificate of Origin (DCO)
 

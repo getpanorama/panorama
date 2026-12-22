@@ -1,5 +1,7 @@
 # API pública
 
+**Português** · [English](public-api.en.md)
+
 Os exports são offline e determinísticos para os mesmos arquivos locais.
 
 ## Entradas
@@ -24,13 +26,13 @@ Os subpaths também exportam os tipos relacionados às suas funções e registro
 
 ## Retornos e filtros
 
-- `locale: "pt-BR"` usa o nome em português do Natural Earth 1:110m (174 países e territórios) e, onde ele não existe, o nome do Unicode CLDR em português do Brasil (`names.cldrPortuguese`, mais 76): `SG` vira "Singapura". Só os códigos extintos `AN` e `CS`, que o GeoNames ainda lista, ficam com o nome em inglês da fonte. Quando as duas fontes divergem, vale o Natural Earth, que às vezes usa a grafia europeia ("Arménia").
-- `searchCountries` ignora maiúsculas e acentos e procura também nos nomes do CLDR: "singapura", "SINGAPURA" e "Armênia" encontram o país.
+- `locale: "pt-BR"` usa o nome em português do Natural Earth 1:110m (174 países e territórios) e, onde ele não existe, o nome do Unicode CLDR em português do Brasil (`names.cldrPortuguese`, mais 76): `SG` vira "Singapura". Só os códigos extintos `AN` e `CS`, que o GeoNames ainda lista, ficam com o nome em inglês da fonte. Quando as duas fontes divergem, vale o Natural Earth, que às vezes usa a grafia europeia ("Arménia"). Sem `locale`, `name` é o nome em inglês.
+- `searchCountries` ignora maiúsculas e acentos e procura também nos nomes do CLDR: "singapura", "SINGAPURA" e "Armênia" encontram o país, assim como "singapore".
 - `timeZones` lista os fusos IANA do país (tzdata 2026f, `zone.tab`), como `"America/Sao_Paulo"`; use-os direto em `Intl.DateTimeFormat`. Um fuso mais novo que o tzdata do runtime é recusado pelo `Intl` dele: `America/Coyhaique` (tzdata 2025b) dá `RangeError` no Node 22.12.0 (verificado no CI) e funciona com um tzdata 2025b ou mais novo (`process.versions.tz`). Fica vazio onde o `zone.tab` não lista o código (por exemplo, `XK`).
 - `languageNamesPortuguese` traz o nome em português de cada código de `languages`, na mesma ordem (CLDR; `null` onde não há nome).
 
 - Buscas por identificador retornam `undefined` quando não há país; funções de lista retornam `[]` para filtro sem resultados.
-- `getCurrencyQuotes` aceita código ISO de moeda como `USD` e retorna o fechamento mais recente; sem argumento, o mais recente de cada moeda.
+- `getCurrencyQuotes` aceita código ISO de moeda como `USD` e retorna o fechamento mais recente, em reais; sem argumento, o mais recente de cada moeda.
 - `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` retorna os fechamentos diários do período, do mais antigo ao mais novo, com datas inclusivas em `AAAA-MM-DD`. Sem `from` e `to`, retorna o último ano inteiro. Datas em outro formato, ou que não existem (`2026-02-30`), lançam `RangeError`; com `from` depois de `to`, o resultado é `[]`; dias sem expediente simplesmente não aparecem.
 - `getEuropeanRegionalPopulation` aceita código NUTS3 ou o país-pai por ID Panorama, código ISO ou prefixo NUTS (`EL` equivale a `GR`). A consulta por país retorna regiões NUTS3 observadas para 2025.
 - Listas filtradas retornam `[]` para identificadores desconhecidos ou filtros sem correspondências. Moeda desconhecida e país não reconhecido retornam `[]`. A API não distingue esses casos de um filtro válido sem dados. As funções de busca singular retornam `undefined` quando não encontram registro; não lançam erro para ausência comum.
@@ -68,7 +70,7 @@ O clone é uma cópia da aplicação, não uma atualização do snapshot. Para f
 
 ## Proveniência
 
-Use `listDatasets()` para versão, data de importação, período, hash, fonte, links de licença, atribuição, limitações e revisão de direitos. Os registros carregam códigos de fonte/status onde a fonte os fornece. Atribuição deve permanecer junto ao dado exportado, veja a [política de atribuição e licenças](../DATA-LICENSES.md).
+Use `listDatasets()` para versão, data de importação, período, hash, fonte, links de licença, atribuição, limitações e revisão de direitos. Os registros carregam códigos de fonte/status onde a fonte os fornece. Atribuição deve permanecer junto ao dado exportado, veja a [política de atribuição e licenças](../DATA-LICENSES.md). A página [Transparência dos dados](data-trust.md) mostra os mesmos metadados de cada conjunto.
 
 O catálogo também informa campos, tipos observados, nulabilidade, chaves primárias, chaves estrangeiras, regras de relação e o caminho do JSON Schema. `getSchemaCatalog()` retorna o catálogo portátil de schemas; arquivos individuais estão em `dist-public/schemas/` no pacote. Os caminhos que o catálogo informa (`schema.path` e `downloads`) são relativos a `dist-public/`.
 

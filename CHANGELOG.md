@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.1
+
+Documentação em inglês, transparência dos dados e espaço para a comunidade. Sem mudança de código ou de dados.
+
+- README em inglês (`README.en.md`), com o mesmo conteúdo do português e testado do mesmo jeito: o exemplo roda e os números batem com os dados.
+- Página [Transparência dos dados](docs/data-trust.md), em português e inglês, gerada dos manifestos: fonte, licença, data de importação, período, contagens, hash e limitações de cada conjunto, com um trecho para recalcular o hash. Um teste confere que a página bate com os dados e que cada hash pode ser recalculado a partir dos exports.
+- Guia de primeiros passos (`GETTING-STARTED.md`) e referência da API (`docs/public-api.en.md`) em inglês. Um teste confere que cada documento em inglês mantém a estrutura do original em português (seções, itens, linhas de tabela e de código), para acusar uma tradução desatualizada, e que a API nas duas línguas cita todos os exports.
+- Roadmap público (`ROADMAP.md`, em português e inglês), com os critérios para um conjunto novo entrar.
+- Seções novas no README: por que confiar no pacote, quando outro pacote serve melhor e como participar. Os formulários de issue e o guia de contribuição aceitam português e inglês.
+
 ## 0.6.0
 
 Pacote mais leve: as fronteiras dos países ficam num subpath próprio, e as cidades podem ser carregadas por país.

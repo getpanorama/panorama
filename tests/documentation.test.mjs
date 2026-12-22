@@ -25,6 +25,32 @@ test("the README's summary of what is inside matches the manifests", async () =>
   assert.ok(summary.includes(`${number((await counts("demography/eurostat-nuts3-population")).regions)} regiões europeias`), summary);
 });
 
+test("the English README's summary matches the manifests", async () => {
+  const readme = await read("README.en.md");
+  const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
+  const number = (value) => value.toLocaleString("en-US");
+  const summary = readme.split("\n").find((line) => line.startsWith("**What's inside:**"));
+  assert.ok(summary, "README.en.md has a summary line");
+  assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} countries and territories`), summary);
+  assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} places`), summary);
+  assert.ok(summary.includes(`${(await counts("economics/bcb-ptax")).currencies} currencies`), summary);
+  assert.ok(summary.includes(`${number((await counts("demography/eurostat-nuts3-population")).regions)} European regions`), summary);
+});
+
+test("the data transparency pages match the catalog, and every published hash can be recomputed from the exports", async () => {
+  const result = spawnSync(process.execPath, ["scripts/build-data-trust.mjs", "--check"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const { createHash } = await import("node:crypto");
+  const { listDatasets, getDataset } = await import("@getpanorama/data");
+  const page = await read("docs/data-trust.en.md");
+  for (const { id } of listDatasets()) {
+    const [, exportName, specifier] = page.match(new RegExp(`\\| \`${id}\` \\|[\\s\\S]*?\\| To recompute \\| \`(\\w+)\` from \`([^\`]+)\` \\|`)) ?? [];
+    assert.ok(specifier, `${id}: no recompute row`);
+    const records = (await import(specifier))[exportName];
+    assert.equal(createHash("sha256").update(JSON.stringify(records)).digest("hex"), getDataset(id).contentSha256, id);
+  }
+});
+
 test("relative links in packaged documents resolve inside the package", async () => {
   for (const document of packageJson.files.filter((path) => path.endsWith(".md"))) {
     for (const [, target] of (await read(document)).matchAll(/\]\((?!https?:|#|mailto:)([^)#]+)/g)) {
@@ -47,23 +73,52 @@ test("documented package imports and subpaths exist", async () => {
   }
 });
 
-test("the API reference names every export subpath and every runtime export", async () => {
-  const reference = await read("docs/public-api.md");
-  for (const subpath of Object.keys(packageJson.exports)) {
-    const specifier = `@getpanorama/data${subpath.slice(1)}`;
-    const row = reference.split("\n").find((line) => line.startsWith(`| \`${specifier}\` |`));
-    assert.ok(row, `${specifier} has no row in docs/public-api.md`);
-    if (["./all", "./global"].includes(subpath)) continue; // Described by reference to the other rows.
-    for (const name of Object.keys(await import(specifier))) assert.match(row, new RegExp(`\`${name}[(\`]`), `${specifier}: ${name}`);
+test("the API reference, in both languages, names every export subpath and every runtime export", async () => {
+  for (const file of ["docs/public-api.md", "docs/public-api.en.md"]) {
+    const reference = await read(file);
+    for (const subpath of Object.keys(packageJson.exports)) {
+      const specifier = `@getpanorama/data${subpath.slice(1)}`;
+      const row = reference.split("\n").find((line) => line.startsWith(`| \`${specifier}\` |`));
+      assert.ok(row, `${specifier} has no row in ${file}`);
+      if (["./all", "./global"].includes(subpath)) continue; // Described by reference to the other rows.
+      for (const name of Object.keys(await import(specifier))) assert.match(row, new RegExp(`\`${name}[(\`]`), `${file}, ${specifier}: ${name}`);
+    }
+  }
+});
+
+// A translation that falls behind shows up as a different shape: a section, list item, table row or code line missing.
+const translations = [["README.md", "README.en.md"], ["COMECE-AQUI.md", "GETTING-STARTED.md"], ["docs/public-api.md", "docs/public-api.en.md"], ["docs/data-trust.md", "docs/data-trust.en.md"], ["ROADMAP.md", "ROADMAP.en.md"]];
+
+test("each English document keeps the shape of its Portuguese original and links to it", async () => {
+  const shape = (text) => {
+    const lines = text.split("\n");
+    let inCode = false;
+    const counts = { headings: 0, items: 0, rows: 0, code: 0 };
+    for (const line of lines) {
+      if (line.startsWith("```")) { inCode = !inCode; continue; }
+      if (inCode) counts.code += 1;
+      else if (/^#{1,6} /.test(line)) counts.headings += 1;
+      else if (/^\s*- /.test(line)) counts.items += 1;
+      else if (line.startsWith("|")) counts.rows += 1;
+    }
+    return counts;
+  };
+  for (const [original, english] of translations) {
+    const [pt, en] = [await read(original), await read(english)];
+    assert.deepEqual(shape(en), shape(pt), `${english} no longer mirrors ${original}`);
+    assert.ok(pt.includes(`[English](${english.split("/").pop()})`), `${original} links to ${english}`);
+    assert.ok(en.includes(`[Português](${original.split("/").pop()})`), `${english} links to ${original}`);
   }
 });
 
 test("the README example runs against the package and its dataset table matches the catalog", async () => {
-  const [, example] = (await read("README.md")).match(/```ts\n([\s\S]*?)```/);
-  const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { cwd: root, encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
-  assert.doesNotMatch(result.stdout, /undefined/);
   const { listDatasets } = await import("@getpanorama/data");
-  const readme = await read("README.md");
-  for (const dataset of listDatasets()) assert.ok(readme.includes(`| \`${dataset.id}\` |`), dataset.id);
+  for (const file of ["README.md", "README.en.md"]) {
+    const readme = await read(file);
+    const [, example] = readme.match(/```ts\n([\s\S]*?)```/);
+    const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, `${file}: ${result.stderr}`);
+    assert.doesNotMatch(result.stdout, /undefined/, file);
+    for (const dataset of listDatasets()) assert.ok(readme.includes(`| \`${dataset.id}\` |`), `${file}: ${dataset.id}`);
+  }
 });

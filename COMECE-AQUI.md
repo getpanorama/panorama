@@ -1,5 +1,7 @@
 # Comece aqui
 
+**Português** · [English](GETTING-STARTED.md)
+
 Escolha o caminho que combina com o que você precisa. Instale com `npm install @getpanorama/data` (Node.js 22.12 ou superior).
 
 ## 1. Planilha, sem programar
@@ -41,4 +43,4 @@ Leia os CSVs, os JSON em `dist-public/datasets/` ou os schemas em `dist-public/s
 
 ## Antes de usar os números
 
-`importedAt` é a data de importação; `referencePeriod`, o período representado. Ausência significa “sem observação neste snapshot”, nunca zero. Relacione dados por códigos e IDs, não por nomes. Veja [fontes](docs/data-sources.md) e [licenças dos dados](DATA-LICENSES.md).
+`importedAt` é a data de importação; `referencePeriod`, o período representado. Ausência significa “sem observação neste snapshot”, nunca zero. Relacione dados por códigos e IDs, não por nomes. Veja [fontes](docs/data-sources.md), [licenças dos dados](DATA-LICENSES.md) e [transparência dos dados](docs/data-trust.md).

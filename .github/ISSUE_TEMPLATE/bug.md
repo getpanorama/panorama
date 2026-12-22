@@ -1,15 +1,17 @@
 ---
-name: Erro ou comportamento inesperado
-about: Algo não funciona como a documentação descreve
+name: Erro ou comportamento inesperado · Bug
+about: Algo não funciona como a documentação descreve · Something doesn't work as documented
 labels: bug
 ---
 
-**Versão** (`npm ls @getpanorama/data`) e Node.js:
+Pode escrever em português ou em inglês. · You can write in Portuguese or English.
 
-**O que você fez** (código mínimo ou comando):
+**Versão** (`npm ls @getpanorama/data`) e Node.js · **Version** and Node.js:
 
-**O que esperava:**
+**O que você fez** (código mínimo ou comando) · **What you did** (minimal code or command):
 
-**O que aconteceu:**
+**O que esperava** · **What you expected:**
 
-Não inclua segredos nem dados pessoais. Vulnerabilidades: veja o SECURITY.md.
+**O que aconteceu** · **What happened:**
+
+Não inclua segredos nem dados pessoais. Vulnerabilidades: veja o SECURITY.md. · No secrets or personal data. Vulnerabilities: see SECURITY.md.

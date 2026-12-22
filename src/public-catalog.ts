@@ -15,7 +15,11 @@ type Manifest = {
 export interface PublicDataset {
   id: string; name: string; version: string; importedAt: string; contentSha256: string;
   referencePeriod: { from: string; to: string } | null; counts: Manifest["counts"];
-  packageSubpath: string; downloads: string[]; rightsReview: Manifest["rightsReview"];
+  packageSubpath: string;
+  /** Spreadsheet file names. They are not in the npm package: download them from the GitHub Release of the installed
+   * version, https://github.com/getpanorama/panorama/releases/download/v<version>/<file>. */
+  downloads: string[];
+  rightsReview: Manifest["rightsReview"];
   sources: Array<{ name: string; url?: string; license?: string; licenseUrl?: string; attribution?: string }>;
   limitations: string[];
   schema: { format: "JSON Schema 2020-12"; path: string; catalogPath: "schemas/catalog.json"; version: string };
@@ -39,10 +43,10 @@ export interface PublicSchemaCatalog { name: string; schemaVersion: string; desc
 const schemaCatalog = schemaCatalogJson as PublicSchemaCatalog;
 const schemasByDataset = new Map(schemaCatalog.resources.map((resource) => [resource.name, resource]));
 const rows: Array<[Manifest, string, string[]]> = [
-  [countriesManifestJson as Manifest, "@getpanorama/data/global", ["downloads/paises-e-territorios.csv"]],
-  [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["downloads/lugares-povoados-do-mundo.csv"]],
-  [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["downloads/cotacoes-ptax-banco-central.csv", "downloads/cotacoes-ptax-historico.csv"]],
-  [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["downloads/populacao-regional-europeia.csv"]],
+  [countriesManifestJson as Manifest, "@getpanorama/data/global", ["paises-e-territorios.csv"]],
+  [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["lugares-povoados-do-mundo.csv"]],
+  [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["cotacoes-ptax-banco-central.csv", "cotacoes-ptax-historico.csv"]],
+  [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["populacao-regional-europeia.csv"]],
 ];
 function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): PublicDataset {
   const descriptor = schemasByDataset.get(manifest.id);

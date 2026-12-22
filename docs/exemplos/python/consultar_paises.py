@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Query the standalone country CSV shipped with the package."""
+"""Query the countries spreadsheet from a Panorama release (paises-e-territorios.csv)."""
 
 import argparse
 import csv
 from pathlib import Path
 
-# The same relative location in the repository (after a build) and in the installed package.
+# Where the repository puts it after `npm run build`; pass --csv for a spreadsheet downloaded from a release.
 DEFAULT_CSV = Path(__file__).resolve().parents[3] / "dist-public/downloads/paises-e-territorios.csv"
 
 

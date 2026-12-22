@@ -22,7 +22,6 @@ What comes next in Panorama, and why. It is a plan, not a promise of dates: prio
 - **Explorer in the browser:** a static page on GitHub Pages to look up the data without installing anything, with no server.
 - **Differences between versions:** show what was added, removed or changed in a dataset from one version to another.
 - **Python package:** today Python reads the package's CSVs and JSON; a dedicated package only if there is demand.
-- **Spreadsheets out of the npm package in 1.0:** they would stay in the GitHub Release, and the package would be smaller.
 
 ## How a new dataset gets in
 

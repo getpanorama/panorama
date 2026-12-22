@@ -72,7 +72,7 @@ The clone is the application's copy, not an update to the snapshot. For a projec
 
 Use `listDatasets()` for version, import date, period, hash, source, licence links, attribution, limitations and rights review. Records carry source and status codes where the source provides them. Attribution must stay with the exported data; see the [attribution and licence policy](../DATA-LICENSES.md). The [Data transparency](data-trust.en.md) page shows the same metadata for each dataset.
 
-The catalogue also gives fields, observed types, nullability, primary keys, foreign keys, relationship rules and the JSON Schema path. `getSchemaCatalog()` returns the portable schema catalogue; individual files are in `dist-public/schemas/` in the package. The paths the catalogue gives (`schema.path` and `downloads`) are relative to `dist-public/`.
+The catalogue also gives fields, observed types, nullability, primary keys, foreign keys, relationship rules and the JSON Schema path. `getSchemaCatalog()` returns the portable schema catalogue; individual files are in `dist-public/schemas/` in the package. The `schema.path` path is relative to `dist-public/`. `downloads` holds the spreadsheet names, which are not in the package: download them from the Release of the installed version, at `https://github.com/getpanorama/panorama/releases/download/v<version>/<file>`.
 
 ## Terms
 

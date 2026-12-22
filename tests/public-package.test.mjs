@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from "node:assert/strict";
 import { access, cp, readFile, readdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -340,4 +340,28 @@ test("the bin entry uses the form npm keeps as is, and its target is an executab
   // A "./" prefix makes `npm publish` warn that the script name "was invalid and removed".
   assert.deepEqual(manifest.bin, { panorama: "dist-public/panorama.mjs" });
   assert.ok((await readFile(join(output, "panorama.mjs"), "utf8")).startsWith("#!/usr/bin/env node\n"));
+});
+
+test("packaged dataset JSON is byte for byte the committed snapshot, not a re-formatted copy", async () => {
+  const files = (await readdir(resolve(output, "datasets"), { recursive: true })).filter((path) => path.endsWith(".json"));
+  assert.ok(files.length > 200);
+  for (const file of files) {
+    assert.ok(readFileSync(resolve(output, "datasets", file)).equals(readFileSync(resolve(root, "datasets", file))), file);
+  }
+});
+
+test("the npm package leaves the spreadsheets out, and the catalog names each one the release attaches", () => {
+  const pack = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8" });
+  assert.equal(pack.status, 0, pack.stderr);
+  const [{ files }] = JSON.parse(pack.stdout);
+  assert.deepEqual(files.filter(({ path }) => path.includes("downloads/")).map(({ path }) => path), []);
+  assert.ok(files.some(({ path }) => path === "dist-public/datasets/geography/global-cities/by-country/BR.json"));
+  // The release attaches the build's downloads folder; every catalog name must be one of its files.
+  const built = new Set(readdirSync(resolve(output, "downloads")));
+  for (const dataset of panorama.listDatasets()) {
+    for (const name of dataset.downloads) {
+      assert.doesNotMatch(name, /\//, `${dataset.id}: ${name}`);
+      assert.ok(built.has(name), `${dataset.id}: ${name}`);
+    }
+  }
 });

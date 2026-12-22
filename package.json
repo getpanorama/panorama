@@ -1,8 +1,8 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": false,
-  "description": "Dados abertos offline, com fonte e licença: países (ISO 3166) com nomes em português e fusos horários, estados e províncias, cidades do mundo, câmbio PTAX do Banco Central (dólar, euro e mais 8 moedas, um ano) e população regional europeia. · Offline, versioned open data with source and licence.",
+  "description": "Países, estados, cidades, fusos e câmbio PTAX, offline e com fonte. · Offline world reference data: countries, states, cities, time zones and exchange rates, typed and sourced.",
   "keywords": [
     "open-data",
     "dados-abertos",
@@ -29,7 +29,12 @@
     "brazil",
     "eurostat",
     "typescript",
-    "csv"
+    "csv",
+    "reference-data",
+    "geography",
+    "pt-br",
+    "zero-dependency",
+    "nuts"
   ],
   "homepage": "https://github.com/getpanorama/panorama#readme",
   "repository": {
@@ -59,6 +64,8 @@
     "docs/cli.md",
     "docs/public-api.md",
     "docs/public-api.en.md",
+    "docs/receitas.md",
+    "docs/recipes.en.md",
     "docs/data-trust.md",
     "docs/data-trust.en.md",
     "docs/VERSIONING.md",

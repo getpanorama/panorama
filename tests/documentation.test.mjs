@@ -53,6 +53,18 @@ test("the data transparency pages match the catalog, and every published hash ca
   }
 });
 
+test("every recipe, in both languages, runs against the package and prints no undefined", async () => {
+  for (const file of ["docs/receitas.md", "docs/recipes.en.md"]) {
+    const blocks = [...(await read(file)).matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
+    assert.ok(blocks.length >= 6, file);
+    for (const code of blocks) {
+      const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", code], { cwd: root, encoding: "utf8" });
+      assert.equal(result.status, 0, `${file}: ${result.stderr}\n${code}`);
+      assert.ok(result.stdout.trim().length > 0 && !/undefined/.test(result.stdout), `${file}: ${result.stdout}\n${code}`);
+    }
+  }
+});
+
 test("relative links in packaged documents resolve inside the package", async () => {
   for (const document of packageJson.files.filter((path) => path.endsWith(".md"))) {
     for (const [, target] of (await read(document)).matchAll(/\]\((?!https?:|#|mailto:)([^)#]+)/g)) {
@@ -89,7 +101,7 @@ test("the API reference, in both languages, names every export subpath and every
 });
 
 // A translation that falls behind shows up as a different shape: a section, list item, table row or code line missing.
-const translations = [["README.md", "README.en.md"], ["COMECE-AQUI.md", "GETTING-STARTED.md"], ["docs/public-api.md", "docs/public-api.en.md"], ["docs/data-trust.md", "docs/data-trust.en.md"], ["ROADMAP.md", "ROADMAP.en.md"]];
+const translations = [["README.md", "README.en.md"], ["COMECE-AQUI.md", "GETTING-STARTED.md"], ["docs/public-api.md", "docs/public-api.en.md"], ["docs/data-trust.md", "docs/data-trust.en.md"], ["ROADMAP.md", "ROADMAP.en.md"], ["docs/receitas.md", "docs/recipes.en.md"]];
 
 test("each English document keeps the shape of its Portuguese original and links to it", async () => {
   const shape = (text) => {

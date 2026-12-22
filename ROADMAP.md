@@ -22,7 +22,6 @@ O que vem a seguir no Panorama, e por quê. É um plano, não uma promessa de da
 - **Explorador no navegador:** uma página estática no GitHub Pages para consultar os dados sem instalar nada, sem servidor.
 - **Diferença entre versões:** mostrar o que entrou, saiu ou mudou em um conjunto de uma versão para outra.
 - **Pacote para Python:** hoje o Python lê os CSVs e os JSON do pacote; um pacote próprio só se houver procura.
-- **Planilhas fora do pacote npm na 1.0:** elas continuariam na Release do GitHub, e o pacote ficaria menor.
 
 ## Como um conjunto novo entra
 

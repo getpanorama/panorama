@@ -16,8 +16,13 @@ try {
   await mkdir(packageCopy, { recursive: true });
   await mkdir(consumer, { recursive: true });
   await cp(packageRoot, join(packageCopy, "package.json"));
+  // Copy what npm would pack: the listed paths, minus the "!"-negated ones.
   for (const listedPath of packageManifest.files ?? []) {
+    if (listedPath.startsWith("!")) continue;
     await cp(resolve(root, listedPath), resolve(packageCopy, listedPath), { recursive: true });
+  }
+  for (const listedPath of (packageManifest.files ?? []).filter((path) => path.startsWith("!"))) {
+    await rm(resolve(packageCopy, listedPath.slice(1)), { recursive: true, force: true });
   }
   await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "panorama-consumer-check", private: true, type: "module" }));
 

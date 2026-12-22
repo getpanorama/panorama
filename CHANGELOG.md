@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+Pacote 40% menor: 17 MB descompactado e 2 MB para baixar, contra 28,5 MB e 3,3 MB na 0.6.1.
+
+- **Mudança incompatível:** as planilhas CSV não vão mais no pacote npm. Elas continuam em cada [Release do GitHub](https://github.com/getpanorama/panorama/releases/latest), em **Assets**, com o `LICENCAS.md`. Quem lia `node_modules/@getpanorama/data/dist-public/downloads/` deve baixá-las de `https://github.com/getpanorama/panorama/releases/download/v<versão>/<arquivo>`, ou gerar um CSV offline com `npx @getpanorama/data export <conjunto> --format csv`, que usa vírgula como separador e colunas em inglês.
+- **Mudança incompatível:** o campo `downloads` de `listDatasets()` e `getDataset()` traz só o nome de cada planilha (`"lugares-povoados-do-mundo.csv"`), não mais um caminho dentro do pacote (`"downloads/lugares-povoados-do-mundo.csv"`).
+- Pacote 1,3 MB menor descompactado: os JSON de dados vão no pacote exatamente como estão no repositório, sem os espaços que o compilador TypeScript acrescentava. Os valores são os mesmos; um teste confere byte a byte.
+
 ## 0.6.1
 
 Documentação em inglês, transparência dos dados e espaço para a comunidade. Sem mudança de código ou de dados.

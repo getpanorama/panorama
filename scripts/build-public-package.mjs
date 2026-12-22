@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { acquireTransactionalResourceLocks } from "../sources/shared/transactional-directory.mjs";
 import { buildPublicArtifacts } from "./public-build-transaction.mjs";
@@ -60,6 +60,19 @@ ${sections.join("\n\n")}
 ${unicodeNotice}`;
 }
 
+async function restoreSnapshotBytes(base, directory = base) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) await restoreSnapshotBytes(base, path);
+    else if (entry.name.endsWith(".json")) {
+      const source = resolve(root, "datasets", relative(base, path));
+      const original = await readFile(source, "utf8");
+      if (JSON.stringify(JSON.parse(original)) !== JSON.stringify(JSON.parse(await readFile(path, "utf8")))) throw new Error(`${source}: compiled JSON differs from the snapshot`);
+      await writeFile(path, original);
+    }
+  }
+}
+
 let geographyCount = 0;
 await buildPublicArtifacts(output, {
   generateSchemas: async (stage) => {
@@ -68,6 +81,9 @@ await buildPublicArtifacts(output, {
   },
   compile: async (stage) => {
   execFileSync(process.execPath, [resolve(root, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.public.json", "--outDir", stage], { cwd: root, stdio: "inherit" });
+  // tsc re-emits imported JSON with a space after every ":" and ",", about 8% more bytes. Ship the committed
+  // snapshot files instead: the same values, byte for byte what the manifests describe.
+  await restoreSnapshotBytes(resolve(stage, "datasets"));
   },
   assemble: async (stage) => {
   await mkdir(resolve(stage, "downloads"), { recursive: true });

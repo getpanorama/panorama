@@ -43,7 +43,9 @@ try {
   await mkdir(packageCopy, { recursive: true });
   await mkdir(consumer, { recursive: true });
   await cp(join(root, "package.json"), join(packageCopy, "package.json"));
-  for (const path of manifest.files ?? []) await cp(resolve(root, path), resolve(packageCopy, path), { recursive: true });
+  // Copy what npm would pack: the listed paths, minus the "!"-negated ones.
+  for (const path of (manifest.files ?? []).filter((entry) => !entry.startsWith("!"))) await cp(resolve(root, path), resolve(packageCopy, path), { recursive: true });
+  for (const path of (manifest.files ?? []).filter((entry) => entry.startsWith("!"))) await rm(resolve(packageCopy, path.slice(1)), { recursive: true, force: true });
   await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "panorama-runtime-check", private: true, type: "module" }));
   execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", packageCopy], { cwd: consumer, stdio: "inherit" });
   await writeFile(join(consumer, "smoke.mjs"), smoke);

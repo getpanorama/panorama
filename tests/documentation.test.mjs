@@ -10,7 +10,9 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFile(resolve(root, path), "utf8");
 const packageJson = JSON.parse(await read("package.json"));
-const shipped = (path) => packageJson.files.some((entry) => path === entry || path.startsWith(`${entry}/`));
+const under = (path, entry) => path === entry || path.startsWith(`${entry}/`);
+const shipped = (path) => packageJson.files.some((entry) => !entry.startsWith("!") && under(path, entry))
+  && !packageJson.files.some((entry) => entry.startsWith("!") && under(path, entry.slice(1)));
 const documents = [...packageJson.files.filter((path) => path.endsWith(".md")), "docs/agents.md"];
 
 test("the README's summary of what is inside matches the manifests", async () => {

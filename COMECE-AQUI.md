@@ -8,7 +8,7 @@ Escolha o caminho que combina com o que você precisa. Instale com `npm install 
 
 Baixe as planilhas direto da [página da versão mais recente](https://github.com/getpanorama/panorama/releases/latest), em **Assets**. Não precisa instalar nada. Elas usam ponto e vírgula e vírgula decimal, prontas para Excel, LibreOffice ou Google Planilhas em português.
 
-Se você já instalou o pacote, as mesmas planilhas estão em `node_modules/@getpanorama/data/dist-public/downloads/`.
+As planilhas não vão no pacote npm, para ele ficar leve. Com o pacote instalado, a linha de comando gera um CSV de qualquer conjunto, offline (veja o passo 2), com vírgula como separador e colunas em inglês.
 
 - `paises-e-territorios.csv`: códigos, capital, idiomas, moedas, área e bandeiras.
 - `lugares-povoados-do-mundo.csv`: recorte de lugares do GeoNames, não um cadastro de municípios.

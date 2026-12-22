@@ -8,7 +8,7 @@ Pick the path that matches what you need. Install with `npm install @getpanorama
 
 Download the spreadsheets straight from the [latest release page](https://github.com/getpanorama/panorama/releases/latest), under **Assets**. Nothing to install. They use semicolons and decimal commas, the format Excel, LibreOffice and Google Sheets expect in Portuguese locales; in other locales, choose semicolon as the separator when importing.
 
-If you already installed the package, the same spreadsheets are in `node_modules/@getpanorama/data/dist-public/downloads/`.
+The spreadsheets are not in the npm package, to keep it light. With the package installed, the command line writes a CSV of any dataset, offline (see step 2), with commas as separators and English column names.
 
 - `paises-e-territorios.csv`: codes, capital, languages, currencies, area and flags.
 - `lugares-povoados-do-mundo.csv`: an extract of GeoNames places, not a register of municipalities.

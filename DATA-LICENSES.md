@@ -19,9 +19,13 @@ Os arquivos CSV do pacote acompanham `downloads/LICENCAS.md` com a atribuição 
 - **GeoNames:** CC BY 4.0; atribuir a GeoNames com link ou referência. [Termos de dados](https://www.geonames.org/export/)
 - O dataset combina e normaliza dados destas fontes. O manifesto mantém atribuição, URL e hash por fonte. A geometria adota as convenções cartográficas do Natural Earth, sem declarar soberania jurídica.
 
+- **Unicode CLDR 49.0.0:** nomes dos países em português do Brasil (`names.cldrPortuguese`), sob a Unicode License v3, que permite usar, copiar, modificar e redistribuir desde que o aviso de copyright e permissão acompanhe os dados. O aviso está em [LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt); a versão, as URLs e os hashes das respostas estão no manifesto. [CLDR](https://cldr.unicode.org/)
+
+- **IANA Time Zone Database (tzdata 2026f):** fusos horários por país (`timeZones`), de `zone.tab`. Os dados estão em domínio público, segundo o arquivo `LICENSE` da distribuição. [tz](https://www.iana.org/time-zones)
+
 ### `global-cities`
 
-- **GeoNames:** Creative Commons Attribution 4.0. A atribuição “GeoNames geographical database” e o link para GeoNames são preservados no manifesto. A extração contém lugares acima de 15 mil habitantes ou capitais e seus dados podem ser incompletos. [Termos](https://www.geonames.org/export/)
+- **GeoNames:** Creative Commons Attribution 4.0. A atribuição “GeoNames geographical database” e o link para GeoNames são preservados no manifesto. A extração contém lugares acima de 15 mil habitantes ou capitais e seus dados podem ser incompletos. As divisões de primeiro nível (`admin1CodesASCII.txt`) vêm do mesmo serviço, sob a mesma licença e atribuição. [Termos](https://www.geonames.org/export/)
 
 ### `bcb-ptax`
 

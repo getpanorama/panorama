@@ -11,7 +11,13 @@ export const currencyQuotes = freezeSnapshot(observationsJson as CurrencyQuote[]
 export const currencyQuoteHistory = freezeSnapshot(historyJson as CurrencyQuote[]);
 export const currencyQuotesManifest = freezeSnapshot(manifestJson as GlobalDatasetManifest);
 export type { CurrencyQuote, GlobalDatasetManifest } from "../global/types.js";
-/** Returns the latest PTAX closing of a currency code (or of every available currency). */
+/**
+ * Returns the latest PTAX closing (buy and sell rates in BRL, with its reference date) of one currency, or of every currency.
+ * @param baseCurrency ISO 4217 code such as `"USD"` (case-insensitive); omit it for all currencies.
+ * @returns Frozen quotes; `[]` for a currency the snapshot does not have.
+ * @throws {TypeError} When `baseCurrency` is given and is not a string.
+ * @example getCurrencyQuotes("USD")[0]?.rateSell
+ */
 export function getCurrencyQuotes(baseCurrency?: string): DeepReadonly<CurrencyQuote[]> {
   const code = baseCurrency === undefined ? undefined : requireText(baseCurrency, "baseCurrency").toUpperCase();
   return freezeSnapshot(currencyQuotes.filter((quote) => code === undefined || quote.baseCurrency === code));
@@ -26,11 +32,23 @@ export interface CurrencyQuoteHistoryOptions {
 const isoDate = (value: unknown, parameter: string): string | undefined => {
   if (value === undefined) return undefined;
   const text = requireText(value, parameter);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new RangeError(`${parameter} must be a date in YYYY-MM-DD format; received "${text}".`);
+  // The round trip rejects dates that do not exist, such as 2026-02-30.
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) !== text) {
+    throw new RangeError(`${parameter} must be a real date in YYYY-MM-DD format, such as "2026-01-31"; received "${text}".`);
+  }
   return text;
 };
 
-/** Returns the daily PTAX closings of one currency, oldest first, optionally within an inclusive date range. */
+/**
+ * Returns the daily PTAX closings of one currency over the last year, oldest first, optionally within an inclusive date range.
+ * Days without a bulletin (weekends, holidays) have no row; nothing is filled in.
+ * @param baseCurrency ISO 4217 code such as `"EUR"` (case-insensitive).
+ * @param options `from` and `to` as `YYYY-MM-DD`, both inclusive.
+ * @returns Frozen quotes; `[]` for an unknown currency, a range with no bulletin, or `from` after `to`.
+ * @throws {TypeError} When `baseCurrency`, `from` or `to` is not a string.
+ * @throws {RangeError} When `from` or `to` is not a real `YYYY-MM-DD` date.
+ * @example getCurrencyQuoteHistory("USD", { from: "2026-12-01", to: "2026-12-31" })
+ */
 export function getCurrencyQuoteHistory(baseCurrency: string, options: CurrencyQuoteHistoryOptions = {}): DeepReadonly<CurrencyQuote[]> {
   const code = requireText(baseCurrency, "baseCurrency").toUpperCase();
   const from = isoDate(options.from, "from");

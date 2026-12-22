@@ -10,6 +10,8 @@ export interface CountryOrArea {
     readonly geoNames: string;
     readonly naturalEarthEnglish: string | null;
     readonly naturalEarthPortuguese: string | null;
+    /** Brazilian Portuguese name from Unicode CLDR; null where CLDR has none. */
+    readonly cldrPortuguese: string | null;
   };
   readonly codes: { readonly iso2: string; readonly iso3: string; readonly isoNumeric: string | null };
   readonly geoNamesId: string | null;
@@ -18,6 +20,10 @@ export interface CountryOrArea {
   readonly areaKm2: number | null;
   readonly currencies: readonly { readonly code: string; readonly name: string | null }[];
   readonly languages: readonly string[];
+  /** Portuguese name of each entry in `languages` (same order) from Unicode CLDR; null where CLDR has none. Absent before the CLDR import. */
+  readonly languageNamesPortuguese?: readonly (string | null)[];
+  /** IANA time zone names for this country (tzdata zone.tab order), e.g. "America/Sao_Paulo"; empty when zone.tab lists none. Absent before the tzdata import. */
+  readonly timeZones?: readonly string[];
   readonly neighbourCodes: readonly string[];
   /** Panorama IDs corresponding to neighbourCodes when the neighbour is in the snapshot. */
   readonly neighbourIds: readonly string[];
@@ -28,6 +34,19 @@ export interface CountryOrArea {
     readonly notes: readonly string[];
     readonly convention: string;
   } | null;
+}
+
+/** A first-level administrative division (state, province, region) from GeoNames admin1CodesASCII. */
+export interface AdministrativeDivision {
+  /** GeoNames code "<ISO alpha-2>.<admin1 code>", e.g. "BR.27" (São Paulo). Not an ISO 3166-2 code. */
+  readonly code: string;
+  readonly countryId: string;
+  readonly countryCode: string;
+  /** The part after the dot; cities carry it as administrativeCodes.level1. */
+  readonly admin1Code: string;
+  readonly name: string;
+  readonly asciiName: string;
+  readonly geoNamesId: string;
 }
 
 export interface GlobalCity {

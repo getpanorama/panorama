@@ -23,6 +23,8 @@ const oldManifest = await readFile(resolve(directory, "manifest.json"), "utf8").
 const url = "https://download.geonames.org/export/dump/cities15000.zip";
 const attribution = "GeoNames geographical database, https://www.geonames.org/";
 const zip = await fetchSource(url, { timeoutMs: 180_000 });
+const divisionsUrl = "https://download.geonames.org/export/dump/admin1CodesASCII.txt";
+const divisionsResponse = await fetchSource(divisionsUrl, { timeoutMs: 180_000 });
 const sourceUpdatedAt = zip.headers.get("last-modified");
 const etag = zip.headers.get("etag");
 const bytes = zip.bytes;
@@ -57,32 +59,55 @@ const cities = text.trimEnd().split("\n").map((line) => {
   };
 }).filter(Boolean).sort((a, b) => a.countryCode.localeCompare(b.countryCode) || a.name.localeCompare(b.name));
 assertNotShrunk("GeoNames cities", oldManifest?.counts.places, cities.length);
+// First-level divisions (states, provinces, regions), keyed by the GeoNames code "<ISO2>.<admin1>" that cities carry.
+const divisions = divisionsResponse.bytes.toString("utf8").trimEnd().split("\n").map((line) => {
+  const row = line.split("\t");
+  const match = /^([A-Z]{2})\.([^.\s]+)$/.exec(row[0] ?? "");
+  if (row.length !== 4 || !match || !row[1] || !/^\d+$/.test(row[3])) throw new Error(`Malformed GeoNames admin1 row: ${line.slice(0, 80)}`);
+  const countryId = idByIso2.get(match[1]);
+  if (!countryId) return null;
+  return { code: row[0], countryId, countryCode: match[1], admin1Code: match[2], name: row[1], asciiName: row[2], geoNamesId: row[3] };
+}).filter(Boolean).sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+if (new Set(divisions.map((division) => division.code)).size !== divisions.length) throw new Error("GeoNames admin1 codes are not unique.");
+assertNotShrunk("GeoNames admin1 divisions", oldManifest?.counts.administrativeDivisions, divisions.length);
 const importedAt = new Date().toISOString();
 const contentSha256 = createHash("sha256").update(JSON.stringify(cities)).digest("hex");
+const divisionsSha256 = createHash("sha256").update(JSON.stringify(divisions)).digest("hex");
+const versionHash = createHash("sha256").update(JSON.stringify({ contentSha256, divisionsSha256 })).digest("hex");
+const oldVersionManifest = oldManifest ? { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 } : null;
 const manifest = withDistributionMetadata(oldManifest, {
   id: "global-cities", name: "GeoNames populated places: cities15000 extract",
-  datasetVersion: nextDatasetVersion(oldManifest, contentSha256), createdAt: oldManifest?.createdAt ?? importedAt, importedAt,
+  datasetVersion: nextDatasetVersion(oldVersionManifest, versionHash), createdAt: oldManifest?.createdAt ?? importedAt, importedAt,
   sourceUpdatedAt, referencePeriod: null,
   sources: [{ name: "GeoNames", url: "https://www.geonames.org/", datasetUrl: url,
     license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/", termsUrl: "https://www.geonames.org/export/",
-    attribution, sourceArchiveSha256: createHash("sha256").update(bytes).digest("hex"), lastModified: sourceUpdatedAt, etag }],
-  transformations: ["Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs."],
-  limitations: ["This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.", "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.", "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy."],
-  counts: { places: cities.length, countries: new Set(cities.map((city) => city.countryCode)).size },
+    attribution, sourceArchiveSha256: createHash("sha256").update(bytes).digest("hex"), lastModified: sourceUpdatedAt, etag },
+    { name: "GeoNames first-level administrative divisions", url: "https://www.geonames.org/", datasetUrl: divisionsUrl,
+      license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/", termsUrl: "https://www.geonames.org/export/",
+      attribution, sourceSha256: createHash("sha256").update(divisionsResponse.bytes).digest("hex"),
+      lastModified: divisionsResponse.headers.get("last-modified"), etag: divisionsResponse.headers.get("etag") }],
+  transformations: ["Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.", "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1."],
+  limitations: ["This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.", "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.", "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.", "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."],
+  counts: { places: cities.length, countries: new Set(cities.map((city) => city.countryCode)).size, administrativeDivisions: divisions.length },
   contentSha256,
+  divisionsSha256,
+  versionHash,
 });
 await withStagedDirectory(directory, {
   build: async (stage) => {
     await writeFile(resolve(stage, "cities.json"), `${JSON.stringify(cities)}\n`);
+    await writeFile(resolve(stage, "divisions.json"), `${JSON.stringify(divisions)}\n`);
     await writeFile(resolve(stage, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   },
   validate: async (stage) => {
     const stagedRows = JSON.parse(await readFile(resolve(stage, "cities.json"), "utf8"));
     const stagedManifest = JSON.parse(await readFile(resolve(stage, "manifest.json"), "utf8"));
-    if (!Array.isArray(stagedRows) || stagedRows.length === 0 || stagedManifest.contentSha256 !== createHash("sha256").update(JSON.stringify(stagedRows)).digest("hex") || stagedManifest.counts.places !== stagedRows.length) {
+    if (!Array.isArray(stagedRows) || stagedRows.length === 0 || stagedManifest.contentSha256 !== createHash("sha256").update(JSON.stringify(stagedRows)).digest("hex") || stagedManifest.counts.places !== stagedRows.length
+      || stagedManifest.divisionsSha256 !== createHash("sha256").update(JSON.stringify(JSON.parse(await readFile(resolve(stage, "divisions.json"), "utf8")))).digest("hex")) {
       throw new Error("Staged GeoNames snapshot and manifest are inconsistent.");
     }
   },
 });
-console.log(`Imported ${cities.length} GeoNames places (${manifest.counts.countries} countries/areas). ${attribution}`);
+console.log(`Imported ${cities.length} GeoNames places (${manifest.counts.countries} countries/areas) and ${divisions.length} first-level divisions. ${attribution}`);

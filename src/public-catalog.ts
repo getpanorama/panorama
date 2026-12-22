@@ -72,8 +72,13 @@ function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): Pu
   };
 }
 const catalog = rows.map(toEntry);
-/** Lists the datasets included in the package. */
+/** Lists the datasets in the package with their version, source, licence and schema; loads no records. Returns a copy. */
 export function listDatasets(): PublicDataset[] { return structuredClone(catalog); }
+/**
+ * Returns one dataset's catalog entry (version, source, licence, schema), or `undefined` for an unknown ID.
+ * @throws {TypeError} When `id` is not a string.
+ * @example getDataset("bcb-ptax")?.sources[0]?.license
+ */
 export function getDataset(id: string): PublicDataset | undefined {
   const datasetId = requireText(id, "id");
   const row = catalog.find((entry) => entry.id === datasetId);

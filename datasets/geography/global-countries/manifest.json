@@ -1,9 +1,9 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.2.2",
+  "datasetVersion": "0.3.0",
   "createdAt": "2026-11-18T00:08:01.370Z",
-  "importedAt": "2026-12-11T14:38:55.291Z",
+  "importedAt": "2026-12-22T04:00:55.563Z",
   "sourceUpdatedAt": {
     "naturalEarth": null,
     "geoNames": "Tue, 01 Dec 2026 03:00:47 GMT"
@@ -298,6 +298,39 @@
         "AN",
         "CS"
       ]
+    },
+    {
+      "name": "Unicode CLDR",
+      "version": "49.0.0",
+      "url": "https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main/pt",
+      "license": "Unicode License v3",
+      "licenseUrl": "https://www.unicode.org/license.txt",
+      "sourceLicenseUrl": "https://github.com/unicode-org/cldr-json/blob/49.0.0/LICENSE",
+      "attribution": "Country and language names in Portuguese from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3.",
+      "responses": {
+        "territories": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/pt/territories.json",
+          "sha256": "89604c7cd2eecc83c7a7f65129e7e6fe70a04f2d52263345530d714146f99ee8"
+        },
+        "languages": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/pt/languages.json",
+          "sha256": "d20672dba7ed5ba3bfb89e8d2a969a2de0cde858ce7265aa03695e8ec14e77f8"
+        },
+        "license": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/LICENSE",
+          "sha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+        }
+      }
+    },
+    {
+      "name": "IANA Time Zone Database",
+      "version": "2026f",
+      "url": "https://www.iana.org/time-zones",
+      "datasetUrl": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+      "license": "Public domain",
+      "licenseUrl": "https://data.iana.org/time-zones/tz-link.html",
+      "attribution": "Time zones from the IANA Time Zone Database (tzdata), which is in the public domain.",
+      "sourceArchiveSha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d"
     }
   ],
   "transformations": [
@@ -305,22 +338,30 @@
     "Preserved source identifiers and stored persistent Panorama IDs separately.",
     "Countries/areas without a matching Natural Earth feature remain available with boundary=null.",
     "Derived Unicode flag emoji from ISO alpha-2 codes.",
-    "Stored Twemoji flag SVGs locally and exposed their relative paths separately from Unicode flag emoji."
+    "Stored Twemoji flag SVGs locally and exposed their relative paths separately from Unicode flag emoji.",
+    "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.",
+    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language.",
+    "Added timeZones: the IANA zone names zone.tab lists for each ISO alpha-2 code, in zone.tab order."
   ],
   "limitations": [
     "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
     "Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.",
     "A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.",
-    "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag."
+    "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.",
+    "names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.",
+    "languageNamesPortuguese holds null for language codes CLDR does not name.",
+    "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list."
   ],
   "counts": {
     "countriesOrAreas": 252,
     "withBoundary": 174,
-    "flagImages": 250
+    "flagImages": 250,
+    "cldrPortugueseNames": 250,
+    "countriesWithTimeZones": 247
   },
-  "contentSha256": "56e04b74566cd3cdb7aeb7ba77fa8683c0d95d12ee650b9fde2ab0eba0eb2b4a",
+  "contentSha256": "03fbe288f113f5f437770cdc3cd7cd40dd6bec98817d6a2a4880853562f059ab",
   "flagImageAssetsSha256": "3d2af09279df5a21dd3ee925760c46bae240678e34ea13f06991a05a7b0181c0",
-  "versionHash": "29924d45a5fd49522fb6bd583faca481c7d2fe55ae3c9818ddf2a59b1b4d7dc0",
+  "versionHash": "87fe9d462caed8909e079aea5b107d8056ecf5d9ca1352eba7b0e509a8c54e14",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

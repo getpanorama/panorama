@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+// Installs the public package as a consumer would and runs one query script under other runtimes:
+// `node scripts/verify-runtimes.mjs bun deno browser-bundle bun-build`. Each name must be installed; none is a dependency.
+import { execFileSync } from "node:child_process";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const runtimes = process.argv.slice(2);
+const known = ["bun", "deno", "browser-bundle", "bun-build"];
+if (!runtimes.length || runtimes.some((name) => !known.includes(name))) throw new Error(`usage: verify-runtimes.mjs ${known.join(" | ")}...`);
+
+const smoke = `
+import { getCountry, searchCountries } from "@getpanorama/data/global/countries";
+import { getCitiesByCountry } from "@getpanorama/data/global/cities";
+import { getCurrencyQuotes, getCurrencyQuoteHistory } from "@getpanorama/data/economics/ptax";
+import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
+import { listDatasets } from "@getpanorama/data";
+const check = (condition, message) => { if (!condition) throw new Error(message); };
+check(getCountry("BR")?.codes.iso3 === "BRA", "country lookup");
+check(searchCountries("brasil", { locale: "pt-BR" }).some((country) => country.codes.iso2 === "BR"), "Portuguese search");
+check(getCitiesByCountry("BR").length > 100, "cities");
+check(getCurrencyQuotes("USD").length === 1, "latest PTAX quote");
+check(getCurrencyQuoteHistory("USD").length > 200, "PTAX history");
+check(getEuropeanRegionalPopulation().length > 0, "Eurostat regions");
+check(listDatasets().length >= 4, "catalog");
+check(Object.isFrozen(getCountry("BR")), "records are frozen");
+console.log("panorama smoke ok");
+`;
+
+const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const temporary = await mkdtemp(join(tmpdir(), "panorama-runtimes-"));
+try {
+  const packageCopy = join(temporary, "package");
+  const consumer = join(temporary, "consumer");
+  await mkdir(packageCopy, { recursive: true });
+  await mkdir(consumer, { recursive: true });
+  await cp(join(root, "package.json"), join(packageCopy, "package.json"));
+  for (const path of manifest.files ?? []) await cp(resolve(root, path), resolve(packageCopy, path), { recursive: true });
+  await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "panorama-runtime-check", private: true, type: "module" }));
+  execFileSync("npm", ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", packageCopy], { cwd: consumer, stdio: "inherit" });
+  await writeFile(join(consumer, "smoke.mjs"), smoke);
+
+  const commands = {
+    bun: ["bun", ["smoke.mjs"]],
+    // Deno reads the package from node_modules, as a project with a package.json does.
+    deno: ["deno", ["run", "--allow-read", "--allow-env", "smoke.mjs"]],
+  };
+  // The bundle check deletes node_modules, so it runs last.
+  for (const name of [...runtimes].sort((a, b) => Number(a === "bun-build") - Number(b === "bun-build"))) {
+    let output;
+    if (name === "browser-bundle") {
+      // A front-end bundle: no Node built-ins may leak in, and it must run with Web APIs only (Deno, no permissions).
+      execFileSync("bun", ["build", "smoke.mjs", "--target=browser", "--outfile=browser/smoke.js"], { cwd: consumer, stdio: ["ignore", "ignore", "inherit"] });
+      const bundle = await readFile(join(consumer, "browser/smoke.js"), "utf8");
+      if (/["']node:/.test(bundle)) throw new Error("browser-bundle: the bundle imports a Node built-in");
+      output = execFileSync("deno", ["run", "--no-prompt", "--no-config", "browser/smoke.js"], { cwd: consumer, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+    } else if (name === "bun-build") {
+      // Bun's bundler inlines the JSON snapshots; the bundle must then run on Node without node_modules.
+      execFileSync("bun", ["build", "smoke.mjs", "--target=node", "--outfile=bundle/smoke.mjs"], { cwd: consumer, stdio: ["ignore", "ignore", "inherit"] });
+      await rm(join(consumer, "node_modules"), { recursive: true, force: true });
+      output = execFileSync(process.execPath, ["bundle/smoke.mjs"], { cwd: consumer, encoding: "utf8" });
+    } else {
+      output = execFileSync(commands[name][0], commands[name][1], { cwd: consumer, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+    }
+    if (!output.includes("panorama smoke ok")) throw new Error(`${name}: the smoke script did not finish:\n${output}`);
+    console.log(`${name}: ok`);
+  }
+} finally {
+  await rm(temporary, { recursive: true, force: true });
+}

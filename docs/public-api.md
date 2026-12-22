@@ -11,22 +11,25 @@ Os exports são offline e determinísticos para os mesmos arquivos locais.
 | `@getpanorama/data/global/countries` | `getCountry(id, options?)` por ID Panorama, ISO-2 ou ISO-3; `searchCountries(nome, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global` | os mesmos exports de `global/countries` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/data` | só os dados: `countries`, `countriesManifest` | Natural Earth + GeoNames |
-| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` | GeoNames `cities15000` |
+| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest`; divisões de primeiro nível: `getAdministrativeDivisions(país)`, `getAdministrativeDivision("BR.27")`, `getCityAdministrativeDivision(cidade)`, `administrativeDivisions` | GeoNames `cities15000` e `admin1CodesASCII` |
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Banco Central PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
 | `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadados só dos quatro conjuntos incluídos |
 
 `@getpanorama/data/global/cities` e `@getpanorama/data/europe` consultam o catálogo de países para resolver `countryId`/códigos. Essas dependências carregam também o snapshot de países; não carregam os registros de PTAX ou de outros domínios. `global/countries` e `economics/ptax` são isolados de outros snapshots de registros.
 
-Os subpaths também exportam os tipos relacionados às suas funções e registros. Use `CountryOrArea`/`GlobalDatasetManifest` em `global/countries`, `GlobalCity` em `global/cities`, `CurrencyQuote` em `economics/ptax` e os tipos regionais em `europe`. O pacote é ESM; não declara uma condição CommonJS `require`.
+Os subpaths também exportam os tipos relacionados às suas funções e registros. Use `CountryOrArea`/`GlobalDatasetManifest` em `global/countries`, `GlobalCity` e `AdministrativeDivision` em `global/cities`, `CurrencyQuote` em `economics/ptax` e os tipos regionais em `europe`. O pacote é ESM; não declara uma condição CommonJS `require`.
 
 ## Retornos e filtros
 
-- `locale: "pt-BR"` usa o nome em português do Natural Earth 1:110m, que cobre 174 dos 252 países e territórios. Nos outros 78 (por exemplo, `SG`), `name` mantém o nome em inglês da fonte e `searchCountries` não os encontra em português. O GeoNames ainda lista os códigos extintos `AN` e `CS`.
+- `locale: "pt-BR"` usa o nome em português do Natural Earth 1:110m (174 países e territórios) e, onde ele não existe, o nome do Unicode CLDR em português do Brasil (`names.cldrPortuguese`, mais 76): `SG` vira "Singapura". Só os códigos extintos `AN` e `CS`, que o GeoNames ainda lista, ficam com o nome em inglês da fonte. Quando as duas fontes divergem, vale o Natural Earth, que às vezes usa a grafia europeia ("Arménia").
+- `searchCountries` ignora maiúsculas e acentos e procura também nos nomes do CLDR: "singapura", "SINGAPURA" e "Armênia" encontram o país.
+- `timeZones` lista os fusos IANA do país (tzdata 2026f, `zone.tab`), como `"America/Sao_Paulo"`; use-os direto em `Intl.DateTimeFormat`. Um fuso mais novo que o tzdata do runtime é recusado pelo `Intl` dele: `America/Coyhaique` (tzdata 2025b) dá `RangeError` no Node 22.12.0 (verificado no CI) e funciona com um tzdata 2025b ou mais novo (`process.versions.tz`). Fica vazio onde o `zone.tab` não lista o código (por exemplo, `XK`).
+- `languageNamesPortuguese` traz o nome em português de cada código de `languages`, na mesma ordem (CLDR; `null` onde não há nome).
 
 - Buscas por identificador retornam `undefined` quando não há país; funções de lista retornam `[]` para filtro sem resultados.
 - `getCurrencyQuotes` aceita código ISO de moeda como `USD` e retorna o fechamento mais recente; sem argumento, o mais recente de cada moeda.
-- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` retorna os fechamentos diários do período, do mais antigo ao mais novo, com datas inclusivas em `AAAA-MM-DD`. Sem `from` e `to`, retorna o último ano inteiro. Datas em outro formato lançam `RangeError`; dias sem expediente simplesmente não aparecem.
+- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` retorna os fechamentos diários do período, do mais antigo ao mais novo, com datas inclusivas em `AAAA-MM-DD`. Sem `from` e `to`, retorna o último ano inteiro. Datas em outro formato, ou que não existem (`2026-02-30`), lançam `RangeError`; com `from` depois de `to`, o resultado é `[]`; dias sem expediente simplesmente não aparecem.
 - `getEuropeanRegionalPopulation` aceita código NUTS3 ou o país-pai por ID Panorama, código ISO ou prefixo NUTS (`EL` equivale a `GR`). A consulta por país retorna regiões NUTS3 observadas para 2025.
 - Listas filtradas retornam `[]` para identificadores desconhecidos ou filtros sem correspondências. Moeda desconhecida e país não reconhecido retornam `[]`. A API não distingue esses casos de um filtro válido sem dados. As funções de busca singular retornam `undefined` quando não encontram registro; não lançam erro para ausência comum.
 - Argumentos de texto obrigatórios ausentes ou de outro tipo lançam `TypeError` com o nome do parâmetro. Em filtros opcionais, somente `undefined` significa “sem filtro” (confira o resultado de `getCountry(...)?.id` antes de repassá-lo, ou a consulta retornará tudo); texto vazio é tratado como valor desconhecido e retorna `[]`.
@@ -66,3 +69,14 @@ O clone é uma cópia da aplicação, não uma atualização do snapshot. Para f
 Use `listDatasets()` para versão, data de importação, período, hash, fonte, links de licença, atribuição, limitações e revisão de direitos. Os registros carregam códigos de fonte/status onde a fonte os fornece. Atribuição deve permanecer junto ao dado exportado, veja a [política de atribuição e licenças](../DATA-LICENSES.md).
 
 O catálogo também informa campos, tipos observados, nulabilidade, chaves primárias, chaves estrangeiras, regras de relação e o caminho do JSON Schema. `getSchemaCatalog()` retorna o catálogo portátil de schemas; arquivos individuais estão em `dist-public/schemas/` no pacote. Os caminhos que o catálogo informa (`schema.path` e `downloads`) são relativos a `dist-public/`.
+
+## Termos
+
+- **País ou território:** um registro de `global-countries`. Segue a lista do GeoNames (252 códigos), que inclui territórios e dois códigos extintos (`AN`, `CS`). Não é uma lista de Estados reconhecidos.
+- **Lugar:** um registro de `global-cities`. É um lugar povoado do recorte `cities15000` do GeoNames (acima de 15 mil habitantes, ou capital), não um município oficial nem a lista completa de cidades.
+- **ID Panorama:** identificador estável de um registro (`panorama:global:country:…`). Relacione registros por ele ou por código, nunca por nome.
+- **Dataset:** um conjunto de dados com o seu `manifest.json`: fonte, licença, versão (`datasetVersion`), hash e limitações.
+- **Snapshot:** a cópia de um dataset gravada no pacote. O pacote não acessa a rede; os dados mudam quando sai uma versão nova.
+- **Data de referência** (`referenceDate`, `referencePeriod`): a data a que o dado se refere, como o dia do boletim PTAX.
+- **Data de importação** (`importedAt`): quando o Panorama baixou a fonte. É diferente da data de referência e da data de atualização na fonte (`sourceUpdatedAt`).
+- **Fonte:** quem publica o dado original (GeoNames, Banco Central, Eurostat…). Cada fonte mantém a própria licença, e as atribuições estão no manifesto e em `DATA-LICENSES.md`.

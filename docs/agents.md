@@ -13,7 +13,7 @@ const country = getCountry("BR");
 const europeanRegions = country ? getEuropeanRegionalPopulation(country.id) : [];
 ```
 
-Câmbio está em `@getpanorama/data/economics/ptax` (o fechamento mais recente com `getCurrencyQuotes`, o último ano com `getCurrencyQuoteHistory`) e cidades em `@getpanorama/data/global/cities` (carregue só quando necessário). Contratos completos na [API](public-api.md). Sem código, use a [CLI](cli.md) ou os CSVs do pacote.
+Câmbio está em `@getpanorama/data/economics/ptax` (o fechamento mais recente com `getCurrencyQuotes`, o último ano com `getCurrencyQuoteHistory`) e cidades, com os estados e províncias de cada país (`getAdministrativeDivisions`, `getCityAdministrativeDivision`), em `@getpanorama/data/global/cities` (carregue só quando necessário). Contratos completos na [API](public-api.md). Sem código, use a [CLI](cli.md) ou os CSVs do pacote.
 
 ## Regras para respostas confiáveis
 

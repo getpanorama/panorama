@@ -76,6 +76,12 @@
           "required": true
         },
         {
+          "name": "languageNamesPortuguese",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        },
+        {
           "name": "languages",
           "type": "array",
           "nullable": false,
@@ -104,6 +110,12 @@
           "type": "array",
           "nullable": false,
           "required": true
+        },
+        {
+          "name": "timeZones",
+          "type": "array",
+          "nullable": false,
+          "required": true
         }
       ],
       "foreignKeys": [],
@@ -116,9 +128,9 @@
         }
       ],
       "referencePeriod": null,
-      "datasetVersion": "0.2.2",
-      "importedAt": "2026-12-11T14:38:55.291Z",
-      "contentSha256": "56e04b74566cd3cdb7aeb7ba77fa8683c0d95d12ee650b9fde2ab0eba0eb2b4a",
+      "datasetVersion": "0.3.0",
+      "importedAt": "2026-12-22T04:00:55.563Z",
+      "contentSha256": "03fbe288f113f5f437770cdc3cd7cd40dd6bec98817d6a2a4880853562f059ab",
       "sources": [
         {
           "name": "Natural Earth",
@@ -141,6 +153,20 @@
           "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
           "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
           "attribution": "Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0."
+        },
+        {
+          "name": "Unicode CLDR",
+          "url": "https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main/pt",
+          "license": "Unicode License v3",
+          "licenseUrl": "https://www.unicode.org/license.txt",
+          "attribution": "Country and language names in Portuguese from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3."
+        },
+        {
+          "name": "IANA Time Zone Database",
+          "url": "https://www.iana.org/time-zones",
+          "license": "Public domain",
+          "licenseUrl": "https://data.iana.org/time-zones/tz-link.html",
+          "attribution": "Time zones from the IANA Time Zone Database (tzdata), which is in the public domain."
         }
       ],
       "rightsReview": {
@@ -159,7 +185,10 @@
         "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
         "Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.",
         "A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.",
-        "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag."
+        "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.",
+        "names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.",
+        "languageNamesPortuguese holds null for language codes CLDR does not name.",
+        "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list."
       ]
     },
     {
@@ -272,12 +301,20 @@
       ],
       "relationships": [],
       "referencePeriod": null,
-      "datasetVersion": "0.1.0",
-      "importedAt": "2026-12-11T03:40:38.475Z",
-      "contentSha256": "55f301e5f2dd7c05010da72cc4c1a0ed5784d531468ce1afe6a0fb4b85d47fc1",
+      "datasetVersion": "0.2.0",
+      "importedAt": "2026-12-22T01:28:00.841Z",
+      "contentSha256": "6c8fe369972d85ed39f3f74b93253daeae7acd9c63893357f2df534860ef59b8",
       "sources": [
         {
           "name": "GeoNames",
+          "url": "https://www.geonames.org/",
+          "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "termsUrl": "https://www.geonames.org/export/",
+          "attribution": "GeoNames geographical database, https://www.geonames.org/"
+        },
+        {
+          "name": "GeoNames first-level administrative divisions",
           "url": "https://www.geonames.org/",
           "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
           "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
@@ -299,7 +336,8 @@
       "limitations": [
         "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
         "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
-        "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy."
+        "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
+        "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."
       ]
     },
     {

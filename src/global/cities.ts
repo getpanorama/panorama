@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import citiesJson from "../../datasets/geography/global-cities/cities.json" with { type: "json" };
 import citiesManifestJson from "../../datasets/geography/global-cities/manifest.json" with { type: "json" };
+import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
 import { countries } from "./country-data.js";
-import type { GlobalCity, GlobalDatasetManifest } from "./types.js";
+import type { AdministrativeDivision, GlobalCity, GlobalDatasetManifest } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
 export const cities = freezeSnapshot(citiesJson as GlobalCity[]);
 export const citiesManifest = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
-export type { GlobalCity } from "./types.js";
+/** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
+export const administrativeDivisions = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
+export type { AdministrativeDivision, GlobalCity } from "./types.js";
 export type { GlobalDatasetManifest } from "./types.js";
 
 let countryIndex: Map<string, readonly DeepReadonly<GlobalCity>[]> | undefined;
@@ -25,11 +28,41 @@ function getCountryIndex(): Map<string, readonly DeepReadonly<GlobalCity>[]> {
   return countryIndex;
 }
 
-/** Returns GeoNames cities15000 places for a country; the extract is not exhaustive. */
+/**
+ * Returns the GeoNames cities15000 places of a country: places over 15,000 inhabitants and capitals, not every city.
+ * @param identifier Panorama ID, ISO alpha-2 or ISO alpha-3 code of the country.
+ * @returns Frozen places sorted by name; `[]` for an unknown country.
+ * @throws {TypeError} When `identifier` is not a string.
+ * @example getCitiesByCountry("PT").find((city) => city.name === "Porto")?.population
+ */
 export function getCitiesByCountry(identifier: string): DeepReadonly<GlobalCity[]> {
-  const value = requireText(identifier, "identifier");
-  const code = value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code);
+  const country = findCountry(identifier);
   if (!country) return freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
   return freezeSnapshot([...(getCountryIndex().get(country.id) ?? [])]);
+}
+
+function findCountry(identifier: string) {
+  const value = requireText(identifier, "identifier");
+  const code = value.toUpperCase();
+  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code);
+}
+
+let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined;
+
+/** Returns a first-level division by its GeoNames code, such as "BR.27" (case-insensitive). Not an ISO 3166-2 code. */
+export function getAdministrativeDivision(code: string): DeepReadonly<AdministrativeDivision> | undefined {
+  divisionIndex ??= new Map(administrativeDivisions.map((division) => [division.code, division]));
+  return divisionIndex.get(requireText(code, "code").toUpperCase());
+}
+
+/** Returns the first-level divisions of a country (Panorama ID, ISO-2 or ISO-3), sorted by code. */
+export function getAdministrativeDivisions(identifier: string): DeepReadonly<AdministrativeDivision[]> {
+  const country = findCountry(identifier);
+  return freezeSnapshot(country ? administrativeDivisions.filter((division) => division.countryId === country.id) : []) as DeepReadonly<AdministrativeDivision[]>;
+}
+
+/** Returns the first-level division a city belongs to, or undefined when GeoNames gives the city no matching division. */
+export function getCityAdministrativeDivision(city: DeepReadonly<GlobalCity>): DeepReadonly<AdministrativeDivision> | undefined {
+  const level1 = city.administrativeCodes.level1;
+  return level1 ? getAdministrativeDivision(`${city.countryCode}.${level1}`) : undefined;
 }

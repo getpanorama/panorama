@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": false,
   "description": "Dados abertos offline, com fonte e licença: países (ISO 3166) com nomes em português e fusos horários, estados e províncias, cidades do mundo, câmbio PTAX do Banco Central (dólar, euro e mais 8 moedas, um ano) e população regional europeia. · Offline, versioned open data with source and licence.",
   "keywords": [
@@ -96,6 +96,14 @@
       "types": "./dist-public/src/global/cities.d.ts",
       "import": "./dist-public/src/global/cities.js"
     },
+    "./global/cities/load": {
+      "types": "./dist-public/src/global/city-loader.d.ts",
+      "import": "./dist-public/src/global/city-loader.js"
+    },
+    "./global/boundaries": {
+      "types": "./dist-public/src/global/boundaries.d.ts",
+      "import": "./dist-public/src/global/boundaries.js"
+    },
     "./global/data": {
       "types": "./dist-public/src/global/country-data.d.ts",
       "import": "./dist-public/src/global/country-data.js"
@@ -120,7 +128,7 @@
     "schemas:check": "node scripts/check-public-schemas.mjs",
     "examples:verify": "npm run build:public && node scripts/test-public-examples.mjs",
     "prepack": "npm run build:public && npm run data:validate && node scripts/check-public-package-content.mjs && node scripts/check-package-datasets.mjs dist-public && node scripts/check-release-metadata.mjs",
-    "data:update:cities": "node sources/geonames/import-cities.mjs",
+    "data:update:cities": "node sources/geonames/import-cities.mjs && node scripts/generate-city-modules.mjs",
     "data:update:flags": "node sources/twemoji/import-flags.mjs",
     "data:update:names": "node sources/cldr/import-country-names.mjs",
     "data:update:timezones": "node sources/iana/import-time-zones.mjs",

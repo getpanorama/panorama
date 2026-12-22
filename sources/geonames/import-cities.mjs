@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readCities, writeCityFiles } from "../shared/city-files.mjs";
 import { nextDatasetVersion } from "../shared/dataset-version.mjs";
 import { withDistributionMetadata } from "../shared/distribution-metadata.mjs";
 import { acquireTransactionalResourceLocks, recoverDirectoryFor, withStagedDirectory } from "../shared/transactional-directory.mjs";
@@ -88,7 +89,7 @@ const manifest = withDistributionMetadata(oldManifest, {
       licenseUrl: "https://creativecommons.org/licenses/by/4.0/", termsUrl: "https://www.geonames.org/export/",
       attribution, sourceSha256: createHash("sha256").update(divisionsResponse.bytes).digest("hex"),
       lastModified: divisionsResponse.headers.get("last-modified"), etag: divisionsResponse.headers.get("etag") }],
-  transformations: ["Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.", "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1."],
+  transformations: ["Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.", "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1.", "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."],
   limitations: ["This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.", "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.", "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.", "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."],
   counts: { places: cities.length, countries: new Set(cities.map((city) => city.countryCode)).size, administrativeDivisions: divisions.length },
   contentSha256,
@@ -97,12 +98,13 @@ const manifest = withDistributionMetadata(oldManifest, {
 });
 await withStagedDirectory(directory, {
   build: async (stage) => {
-    await writeFile(resolve(stage, "cities.json"), `${JSON.stringify(cities)}\n`);
+    await rm(resolve(stage, "cities.json"), { force: true });
+    await writeCityFiles(stage, cities);
     await writeFile(resolve(stage, "divisions.json"), `${JSON.stringify(divisions)}\n`);
     await writeFile(resolve(stage, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   },
   validate: async (stage) => {
-    const stagedRows = JSON.parse(await readFile(resolve(stage, "cities.json"), "utf8"));
+    const stagedRows = await readCities(stage);
     const stagedManifest = JSON.parse(await readFile(resolve(stage, "manifest.json"), "utf8"));
     if (!Array.isArray(stagedRows) || stagedRows.length === 0 || stagedManifest.contentSha256 !== createHash("sha256").update(JSON.stringify(stagedRows)).digest("hex") || stagedManifest.counts.places !== stagedRows.length
       || stagedManifest.divisionsSha256 !== createHash("sha256").update(JSON.stringify(JSON.parse(await readFile(resolve(stage, "divisions.json"), "utf8")))).digest("hex")) {

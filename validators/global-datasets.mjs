@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readCities } from "../sources/shared/city-files.mjs";
 import { missingCurrencies, missingCurrencyNote, queriedCurrencies } from "../sources/bcb/ptax-coverage.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,7 +16,8 @@ const countryManifest = JSON.parse(await readFile(resolve(root, geography, "mani
 const hasIndicators = existsSync(resolve(root, economics, "manifest.json"));
 const observations = hasIndicators ? JSON.parse(await readFile(resolve(root, economics, "observations.json"), "utf8")) : [];
 const indicatorManifest = hasIndicators ? JSON.parse(await readFile(resolve(root, economics, "manifest.json"), "utf8")) : null;
-const cities = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/cities.json"), "utf8"));
+const boundaries = JSON.parse(await readFile(resolve(root, "datasets/geography/global-countries/boundaries.json"), "utf8"));
+const cities = await readCities(resolve(root, "datasets/geography/global-cities"));
 const citiesManifest = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/manifest.json"), "utf8"));
 const divisions = JSON.parse(await readFile(resolve(root, "datasets/geography/global-cities/divisions.json"), "utf8"));
 const quotes = JSON.parse(await readFile(resolve(root, "datasets/economics/bcb-ptax/observations.json"), "utf8"));
@@ -26,7 +28,7 @@ const fail = (message) => { throw new Error(`Global dataset validation failed: $
 if (!Array.isArray(countries) || countries.length < 200) fail("expected a substantial GeoNames country/area dataset");
 if (hasIndicators && (!Array.isArray(observations) || observations.length === 0)) fail("World Bank observations are empty");
 if (countryManifest.counts.countriesOrAreas !== countries.length) fail("country count does not match manifest");
-if (countryManifest.counts.withBoundary !== countries.filter((country) => country.boundary !== null).length) {
+if (countryManifest.counts.withBoundary !== boundaries.length) {
   fail("boundary count does not match manifest");
 }
 if (hasIndicators && indicatorManifest.counts.observations !== observations.length) fail("observation count does not match manifest");
@@ -69,9 +71,7 @@ for (const country of countries) {
   if (ids.has(country.id)) fail(`duplicate Panorama country ID ${country.id}`);
   if (iso2Codes.has(country.codes.iso2)) fail(`duplicate ISO-2 code ${country.codes.iso2}`);
   if (iso3Codes.has(country.codes.iso3)) fail(`duplicate ISO-3 code ${country.codes.iso3}`);
-  if (country.boundary && !["Polygon", "MultiPolygon"].includes(country.boundary.geometry?.type)) {
-    fail(`invalid geometry for ${country.codes.iso3}`);
-  }
+  if ("boundary" in country) fail(`${country.codes.iso3}: boundaries belong in boundaries.json`);
   if (!Array.isArray(country.neighbourCodes) || !Array.isArray(country.neighbourIds)) {
     fail(`invalid neighbour collections for ${country.codes.iso3}`);
   }
@@ -90,9 +90,19 @@ for (const country of countries) {
 if (Object.keys(flagHashesInCountryOrder).length) {
   if (!flagSource || countryManifest.counts.flagImages !== Object.keys(flagHashesInCountryOrder).length) fail("flag image count does not match manifest");
   if (countryManifest.flagImageAssetsSha256 !== createHash("sha256").update(JSON.stringify(flagHashesInCountryOrder)).digest("hex")) fail("flag image collection hash does not match manifest");
-  const versionHash = createHash("sha256").update(JSON.stringify({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 })).digest("hex");
-  if (countryManifest.versionHash !== versionHash) fail("dataset version hash omits the flag image collection");
 }
+// Boundaries: one per country at most, linked by ID and ISO-3, valid polygons, covered by the hash and the version.
+const boundaryCountry = new Map(countries.map((country) => [country.id, country]));
+const seenBoundaries = new Set();
+for (const boundary of boundaries) {
+  const country = boundaryCountry.get(boundary.countryId);
+  if (!country || country.codes.iso3 !== boundary.iso3 || seenBoundaries.has(boundary.countryId)) fail(`boundary ${boundary.iso3}: unknown or repeated country`);
+  if (!["Polygon", "MultiPolygon"].includes(boundary.geometry?.type)) fail(`invalid geometry for ${boundary.iso3}`);
+  seenBoundaries.add(boundary.countryId);
+}
+if (countryManifest.boundariesSha256 !== createHash("sha256").update(JSON.stringify(boundaries)).digest("hex")) fail("boundary hash does not match manifest");
+const countryVersion = createHash("sha256").update(JSON.stringify({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256 })).digest("hex");
+if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images and the boundaries");
 
 const cityIds = new Set();
 for (const city of cities) {

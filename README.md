@@ -23,7 +23,7 @@ O Panorama reúne fontes oficiais (GeoNames, Banco Central do Brasil, Eurostat) 
 npm install @getpanorama/data
 ```
 
-Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências. Os tipos funcionam a partir do TypeScript 5.0, com `"moduleResolution": "NodeNext"` ou `"Bundler"`. Também roda no Bun e no Deno, e no navegador por meio de um bundler: o CI instala o pacote e faz as mesmas consultas no Bun 1.x, no Deno 2.x e num bundle para navegador. Os dados vão dentro do bundle (cerca de 1 MB com países e câmbio), então importe só os subpaths de que precisa.
+Requer Node.js 22.12 ou superior. O pacote é só ESM e não tem dependências. Os tipos funcionam a partir do TypeScript 5.0, com `"moduleResolution": "NodeNext"` ou `"Bundler"`. Também roda no Bun e no Deno, e no navegador por meio de um bundler: o CI instala o pacote e faz as mesmas consultas no Bun 1.x, no Deno 2.x e num bundle para navegador. Os dados vão dentro do bundle, então importe só os subpaths de que precisa: `global/countries` ocupa 57 KB com gzip; as fronteiras ficam em `global/boundaries`; e `loadCities("BR")`, de `global/cities/load`, carrega as cidades de um país só quando você pede.
 
 ## Primeiro uso
 

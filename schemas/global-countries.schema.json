@@ -15,90 +15,6 @@
           "number"
         ]
       },
-      "boundary": {
-        "type": [
-          "object",
-          "null"
-        ],
-        "properties": {
-          "convention": {
-            "type": [
-              "string"
-            ]
-          },
-          "geometry": {
-            "type": [
-              "object"
-            ],
-            "properties": {
-              "coordinates": {
-                "type": [
-                  "array"
-                ],
-                "items": {
-                  "type": [
-                    "array"
-                  ],
-                  "items": {
-                    "type": [
-                      "array"
-                    ],
-                    "items": {
-                      "type": [
-                        "array",
-                        "number"
-                      ],
-                      "items": {
-                        "type": [
-                          "number"
-                        ]
-                      }
-                    }
-                  }
-                }
-              },
-              "type": {
-                "type": [
-                  "string"
-                ]
-              }
-            },
-            "required": [
-              "coordinates",
-              "type"
-            ],
-            "additionalProperties": false
-          },
-          "naturalEarthName": {
-            "type": [
-              "string"
-            ]
-          },
-          "notes": {
-            "type": [
-              "array"
-            ],
-            "items": {
-              "type": [
-                "string"
-              ]
-            }
-          },
-          "sovereignEntity": {
-            "type": [
-              "string"
-            ]
-          }
-        },
-        "required": [
-          "convention",
-          "geometry",
-          "naturalEarthName",
-          "notes",
-          "sovereignEntity"
-        ],
-        "additionalProperties": false
-      },
       "capital": {
         "type": [
           "string",
@@ -282,7 +198,6 @@
     },
     "required": [
       "areaKm2",
-      "boundary",
       "capital",
       "codes",
       "continent",

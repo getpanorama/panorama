@@ -1,7 +1,7 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.3.0",
+  "datasetVersion": "0.4.0",
   "createdAt": "2026-11-18T00:08:01.370Z",
   "importedAt": "2026-12-22T04:00:55.563Z",
   "sourceUpdatedAt": {
@@ -336,7 +336,7 @@
   "transformations": [
     "Joined GeoNames countryInfo and Natural Earth admin-0 features by ISO alpha-3 code.",
     "Preserved source identifiers and stored persistent Panorama IDs separately.",
-    "Countries/areas without a matching Natural Earth feature remain available with boundary=null.",
+    "Boundaries are in boundaries.json, one record per country with a matching Natural Earth feature, linked by countryId; countries without one have no boundary record.",
     "Derived Unicode flag emoji from ISO alpha-2 codes.",
     "Stored Twemoji flag SVGs locally and exposed their relative paths separately from Unicode flag emoji.",
     "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.",
@@ -359,9 +359,10 @@
     "cldrPortugueseNames": 250,
     "countriesWithTimeZones": 247
   },
-  "contentSha256": "03fbe288f113f5f437770cdc3cd7cd40dd6bec98817d6a2a4880853562f059ab",
+  "contentSha256": "ec7cb909273e21a7157bab2354f616ecb17b5c6153f0f1e10234239f42cba061",
+  "boundariesSha256": "8604ae959a1b8d750958f56a11fa53c6e78064d1e1754ccf487ee34a94dc49eb",
   "flagImageAssetsSha256": "3d2af09279df5a21dd3ee925760c46bae240678e34ea13f06991a05a7b0181c0",
-  "versionHash": "87fe9d462caed8909e079aea5b107d8056ecf5d9ca1352eba7b0e509a8c54e14",
+  "versionHash": "745c4b54ce12aee47ed0c9d7806f420d52ad508a9c416c2a4810d88eec93acc8",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",
@@ -392,6 +393,7 @@
   "packageFiles": [
     "countries.json",
     "flags/*.svg",
-    "flags/LICENSE-GRAPHICS"
+    "flags/LICENSE-GRAPHICS",
+    "boundaries.json"
   ]
 }

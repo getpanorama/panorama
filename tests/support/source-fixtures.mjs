@@ -126,7 +126,7 @@ export function citiesRoutes(cities, divisions = []) {
     { match: ["admin1CodesASCII.txt"], body: `${divisionLines.join("\n")}\n` }];
 }
 
-export function globalRoutes(countries, observations) {
+export function globalRoutes(countries, observations, boundaries = []) {
   const countryInfo = countries.map((country) => {
     const row = Array(19).fill("");
     const [currency] = country.currencies;
@@ -135,7 +135,8 @@ export function globalRoutes(countries, observations) {
       16: country.geoNamesId ?? "", 17: country.neighbourCodes.join(",") });
     return row.join("\t");
   });
-  const features = countries.filter((country) => country.boundary).map(({ codes, names, boundary }) => ({
+  const boundaryById = new Map(boundaries.map((boundary) => [boundary.countryId, boundary]));
+  const features = countries.filter((country) => boundaryById.has(country.id)).map(({ id, codes, names }) => [codes, names, boundaryById.get(id)]).map(([codes, names, boundary]) => ({
     properties: { ISO_A3_EH: codes.iso3, NAME_EN: names.naturalEarthEnglish, NAME_PT: names.naturalEarthPortuguese, ADMIN: boundary.naturalEarthName,
       SOVEREIGNT: boundary.sovereignEntity, NOTE_ADM0: boundary.notes[0], NOTE_BRK: boundary.notes[1] },
     geometry: boundary.geometry,

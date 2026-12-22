@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import citiesJson from "../../datasets/geography/global-cities/cities.json" with { type: "json" };
+import { cityFiles } from "./city-files.js";
 import citiesManifestJson from "../../datasets/geography/global-cities/manifest.json" with { type: "json" };
 import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
 import { countries } from "./country-data.js";
@@ -7,7 +7,7 @@ import type { AdministrativeDivision, GlobalCity, GlobalDatasetManifest } from "
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
-export const cities = freezeSnapshot(citiesJson as GlobalCity[]);
+export const cities = freezeSnapshot(cityFiles.flat() as GlobalCity[]);
 export const citiesManifest = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
 /** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
 export const administrativeDivisions = freezeSnapshot(divisionsJson as AdministrativeDivision[]);

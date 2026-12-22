@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+Pacote mais leve: as fronteiras dos países ficam num subpath próprio, e as cidades podem ser carregadas por país.
+
+- **Mudança incompatível:** os registros de país não trazem mais o campo `boundary`. Os contornos estão em `@getpanorama/data/global/boundaries`: troque `getCountry("BR")?.boundary` por `getCountryBoundary("BR")`. Com isso, `global/countries` cai de 171 KB para 57 KB num bundle para navegador (Bun, minificado, com gzip). `global-countries` 0.4.0, com o novo arquivo `boundaries.json`.
+- `loadCities(país)`, em `@getpanorama/data/global/cities/load`, carrega só os lugares de um país: 7 KB com gzip para Portugal e 99 KB para o Brasil, em vez de 1,5 MB para o mundo todo. `getCitiesByCountry` e `cities` continuam iguais. Os lugares passam a ficar num arquivo por país (`by-country/<ISO-2>.json`), com o mesmo conteúdo e o mesmo hash.
+
 ## 0.5.0
 
 Países com nomes em português e fusos horários, estados e províncias do mundo, e compatibilidade testada com Bun, Deno e navegador.

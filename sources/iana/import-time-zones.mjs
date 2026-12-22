@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { nextDatasetVersion } from "../shared/dataset-version.mjs";
+import { countryVersionHash } from "../shared/country-version.mjs";
 import { acquireTransactionalResourceLocks, createStagingDirectory, promoteDirectory, recoverDirectoryFor } from "../shared/transactional-directory.mjs";
 import { assertNotShrunk, fetchSource } from "../shared/fetch.mjs";
 
@@ -50,7 +51,7 @@ const withTimeZones = countries.filter((country) => country.timeZones.length).le
 assertNotShrunk("IANA country time zones", oldManifest.counts.countriesWithTimeZones ?? 0, withTimeZones, 0.99);
 
 const contentSha256 = sha256(JSON.stringify(countries));
-const versionHash = sha256(JSON.stringify({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null }));
+const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null, boundariesSha256: oldManifest.boundariesSha256 ?? null });
 const oldVersionManifest = { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 };
 const tzSource = {
   name: "IANA Time Zone Database", version: release,

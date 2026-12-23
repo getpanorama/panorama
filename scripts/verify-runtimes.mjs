@@ -64,6 +64,16 @@ try {
       const bundle = await readFile(join(consumer, "browser/smoke.js"), "utf8");
       if (/["']node:/.test(bundle)) throw new Error("browser-bundle: the bundle imports a Node built-in");
       output = execFileSync("deno", ["run", "--no-prompt", "--no-config", "browser/smoke.js"], { cwd: consumer, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+      // Tree-shaking ("sideEffects": false): one function from /all must cost what the same import from its subpath costs,
+      // not the whole package. Compared against the subpath, so the check needs no byte limit to maintain.
+      const bundleSize = async (name, specifier) => {
+        await writeFile(join(consumer, `${name}.mjs`), `import { getCountry } from "${specifier}";\nconsole.log(getCountry("BR")?.codes.iso2);\n`);
+        execFileSync("bun", ["build", `${name}.mjs`, "--target=browser", "--minify", `--outfile=browser/${name}.js`], { cwd: consumer, stdio: ["ignore", "ignore", "inherit"] });
+        return (await readFile(join(consumer, `browser/${name}.js`))).length;
+      };
+      const viaAll = await bundleSize("shake-all", "@getpanorama/data/all");
+      const viaSubpath = await bundleSize("shake-countries", "@getpanorama/data/global/countries");
+      if (viaAll > viaSubpath * 1.1) throw new Error(`browser-bundle: getCountry from /all bundles ${viaAll} bytes, from /global/countries ${viaSubpath}; tree-shaking is not working`);
     } else if (name === "bun-build") {
       // Bun's bundler inlines the JSON snapshots; the bundle must then run on Node without node_modules.
       execFileSync("bun", ["build", "smoke.mjs", "--target=node", "--outfile=bundle/smoke.mjs"], { cwd: consumer, stdio: ["ignore", "ignore", "inherit"] });

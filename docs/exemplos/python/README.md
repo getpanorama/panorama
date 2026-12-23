@@ -1,16 +1,16 @@
-# Panorama com Python
+# Panorama with Python
 
-Panorama não oferece um SDK Python mantido. As planilhas CSV servem para qualquer linguagem: baixe-as da [versão mais recente](https://github.com/getpanorama/panorama/releases/latest), em **Assets** (elas não vão no pacote npm). Este exemplo usa apenas a biblioteca padrão do Python.
+Panorama has no maintained Python SDK. The CSV spreadsheets work in any language: download them from the [latest release](https://github.com/getpanorama/panorama/releases/latest), under **Assets** (they are not in the npm package). This example uses only the Python standard library.
 
-Com a planilha baixada, passe o caminho em `--csv`. Na raiz do repositório, depois de `npm run build`, o script também encontra o arquivo sozinho, sem `--csv`:
+Once you have the spreadsheet, pass its path with `--csv`. From the repository root, after `npm run build`, the script also finds the file on its own, without `--csv`:
 
 ```sh
 python3 docs/exemplos/python/consultar_paises.py --csv paises-e-territorios.csv --code BR
 ```
 
-O CSV público inclui nomes, códigos, capital, idiomas, moedas, área e bandeira. Não inclui população por país. Para países diferentes, passe o código ISO-2 em `--code`.
+The public CSV includes names, codes, capital, languages, currencies, area and flag. It does not include population by country. For another country, pass its ISO alpha-2 code with `--code`.
 
-Para ler manualmente em pandas:
+The spreadsheets use `;` as the separator, decimal commas and Portuguese column names. To read one with pandas:
 
 ```python
 import pandas as pd
@@ -20,4 +20,4 @@ brazil = countries.loc[countries["codigo_iso2"] == "BR"]
 print(brazil[["nome", "capital", "idiomas", "moedas"]])
 ```
 
-Confirme o snapshot, a fonte e as condições de atribuição em [fontes](../../data-sources.md) e [licenças](../../../DATA-LICENSES.md) antes de republicar os dados.
+Before republishing the data, check the source and the attribution conditions in [DATA-LICENSES.md](../../../DATA-LICENSES.md).

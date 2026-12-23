@@ -1,0 +1,34 @@
+name: Bug
+description: Something doesn't work as the documentation describes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Don't include secrets or personal data. For security issues, use [private reporting](https://github.com/getpanorama/panorama/security/advisories/new) instead. You can write in English or Portuguese.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `npm ls @getpanorama/data`, and your Node.js version.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The smallest code or command that shows the problem.
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true

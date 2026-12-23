@@ -1,0 +1,32 @@
+name: Dataset request
+description: Ask for a dataset Panorama doesn't have yet
+labels: [dataset-request]
+body:
+  - type: markdown
+    attributes:
+      value: A source gets in only after its terms are confirmed to allow redistribution. Telling us what you'll build with it helps us decide. You can write in English or Portuguese.
+  - type: textarea
+    id: what
+    attributes:
+      label: What data do you need?
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What would you build with it?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and terms
+      description: The official source, and a link to its terms of use or license (redistribution, attribution, commercial use), if you know them.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you help?
+      options:
+        - label: I'd like to help check the terms or write the importer.

@@ -1,0 +1,57 @@
+name: Wrong record
+description: A value in a dataset is wrong or out of date
+labels: [data]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for checking the data. Panorama never edits records by hand, so an official source is what lets us fix it. You can write in English or Portuguese.
+  - type: dropdown
+    id: dataset
+    attributes:
+      label: Dataset
+      options:
+        - global-countries
+        - global-cities
+        - bcb-ptax
+        - eurostat-nuts3-population
+    validations:
+      required: true
+  - type: input
+    id: record
+    attributes:
+      label: Record ID
+      description: The record's `id` (for example `panorama:global:place:geonames:3467865`) or its code.
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: Current value
+      description: The field and the value Panorama has now.
+    validations:
+      required: true
+  - type: input
+    id: correct
+    attributes:
+      label: Correct value
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source URL
+      description: A page from the source that confirms the correct value.
+    validations:
+      required: true
+  - type: input
+    id: checked
+    attributes:
+      label: Date checked
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: Output of `npm ls @getpanorama/data`, or the dataset version from `getDataset(id)`.

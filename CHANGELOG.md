@@ -1,10 +1,23 @@
 # Changelog
 
+## 0.7.2
+
+From this version on, Panorama's public docs, CLI help and release notes are in English only. No API, schema or data changes.
+
+- **Smaller bundles from `/all`.** The package declares `"sideEffects": false`, so a bundler keeps only what you import. `getCountry` from `@getpanorama/data/all` now costs the same as from `global/countries`: 216 KB instead of 2.1 MB with esbuild, 233 KB instead of 16 MB with Bun. Nothing changes on Node.
+- **README rewritten in English**, shorter, with the project mark. The main example loads cities on demand with `loadCities` from `global/cities/load`, and explains when `global/cities` (everything at once) is the better choice. It also covers the CLI, the spreadsheets attached to each GitHub release, sizes per import, and when another package fits better.
+- **Fewer, English-only docs.** `docs/public-api.md`, `docs/recipes.md` and `docs/data-trust.md` are now the English pages. The data sources page moved into `DATA-LICENSES.md` (with a new "Commercial use" section), the architecture notes into `CONTRIBUTING.md` and the schema notes into `docs/public-api.md`. Removed: `README.en.md`, `GETTING-STARTED.md`, `COMECE-AQUI.md`, `ROADMAP.en.md`, `docs/public-api.en.md`, `docs/recipes.en.md`, `docs/data-trust.en.md`, `docs/receitas.md`, `docs/data-sources.md`, `docs/ARCHITECTURE.md`, `docs/data-schema.md`.
+- **New recipe:** state, then city (a cascading select). The API page now shows one example record per dataset and documents `featureCode` (GeoNames includes sections of cities, `PPLX`), what `locale: "pt-BR"` changes, and the PTAX timestamp.
+- **CLI help in English.** Commands, flags and `--json` output are unchanged. The `LICENCAS.md` notice attached to releases is now in English (same file name).
+- **New `llms.txt`** with a factual summary of the package for AI assistants and other tools.
+- **Issue forms** for a wrong record, a dataset request and a bug; `CONTRIBUTING.md` explains how contributions reach a release and how to fix data at its source.
+- The GitHub release for each version is created by the publish workflow, with the spreadsheets and the changelog section, right after npm receives the package.
+
 ## 0.7.1
 
 - README mais curto e direto, em português e inglês, com badges minimalistas. Corrigidos dois dados: o pacote público tem mais de 120 testes (não 240), e os contornos ficam em `global/boundaries`.
 - Descrição e palavras-chave do pacote no npm mais curtas e fáceis de buscar.
-- Receitas para problemas comuns, em [português](docs/receitas.md) e [inglês](docs/recipes.en.md): lista de países para formulário, conversão de preço pela PTAX, estados de um país, hora local nas cidades, cidades sob demanda e contorno para mapa. Um teste roda todas.
+- Receitas para problemas comuns, em [português](https://github.com/getpanorama/panorama/blob/v0.7.1/docs/receitas.md) e [inglês](https://github.com/getpanorama/panorama/blob/v0.7.1/docs/recipes.en.md): lista de países para formulário, conversão de preço pela PTAX, estados de um país, hora local nas cidades, cidades sob demanda e contorno para mapa. Um teste roda todas.
 
 ## 0.7.0
 

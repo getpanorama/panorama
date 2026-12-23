@@ -3,16 +3,16 @@ import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 
-export const publicCliUsage = `Panorama — snapshots locais com fonte e proveniência
+export const publicCliUsage = `Panorama: offline public datasets, with sources
 
-Uso:
-  panorama datasets [--json]
-  panorama datasets <id> [--json]
-  panorama export <id> [--format json|csv] [--output arquivo]
+Usage:
+  panorama datasets [--json]          list the datasets in this package
+  panorama datasets <id> [--json]     show one dataset
+  panorama export <id> [--format json|csv] [--output file]
   panorama --version
   panorama --help
 
-As consultas usam somente os datasets incluídos neste pacote. Veja o catálogo para direitos e limitações.`;
+Only the datasets bundled in this package are used. Run "panorama datasets <id>" for sources, rights and limitations.`;
 
 const isObject = (value) => typeof value === "object" && value !== null;
 

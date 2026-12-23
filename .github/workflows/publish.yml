@@ -1,10 +1,12 @@
-# Publishes the package to npm. It never runs by itself: only a maintainer starts it, by hand, from a release tag, and the
-# `npm-publish` environment must approve it (configure required reviewers there). Publishing uses npm trusted publishing
+# Publishes the package to npm. It never runs by itself: a maintainer starts it from a release tag (by hand, or through the
+# private weekly release), and the `npm-publish` environment must approve it (configure required reviewers there).
+# After publishing, the `release` job creates the GitHub Release with the spreadsheets. Publishing uses npm trusted publishing
 # (OIDC) with provenance, so no npm token is stored anywhere. Configure the trusted publisher for this repository and
 # workflow on npmjs.com before the first run.
 #
-# Two jobs, so that the one holding the publishing identity runs no code of the project or of its dependencies: `build` has
-# a read-only token and produces the tarball; `publish` only compares its integrity and hands that file to npm.
+# Separate jobs, so that the one holding the publishing identity runs no code of the project or of its dependencies: `build`
+# has a read-only token and produces the tarball; `publish` only compares its integrity and hands that file to npm;
+# `release` only attaches the build's spreadsheets to the GitHub Release.
 #
 # npm records provenance only for a public repository.
 #
@@ -74,6 +76,25 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/package"
           npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/package"
+      # The spreadsheets are not in the npm package: the release job attaches them to the GitHub Release, with the
+      # changelog section of this version as its notes.
+      - name: Release assets
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/release"
+          cp dist-public/downloads/* "$RUNNER_TEMP/release/"
+          # Relative links in the changelog point to files of the repository: make them absolute for the Release page.
+          awk -v head="## $VERSION" '$0 == head { found = 1; next } found && /^## / { exit } found' CHANGELOG.md \
+            | sed -E "s#\]\(([^):#][^):]*)\)#](https://github.com/$GITHUB_REPOSITORY/blob/v$VERSION/\1)#g" > "$RUNNER_TEMP/release-notes.md"
+          printf '\n```sh\nnpm install @getpanorama/data@%s\n```\n' "$VERSION" >> "$RUNNER_TEMP/release-notes.md"
+          mv "$RUNNER_TEMP/release-notes.md" "$RUNNER_TEMP/release/NOTES.md"
+          test -s "$RUNNER_TEMP/release/LICENCAS.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
@@ -116,3 +137,23 @@ jobs:
           done
           echo "registry $registry"
           test "$registry" = "$EXPECTED_INTEGRITY"
+
+  release:
+    name: release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Create the GitHub Release with the spreadsheets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Release v$VERSION already exists."; exit 0; fi
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --latest --title "$VERSION" --notes-file NOTES.md ./*.csv LICENCAS.md

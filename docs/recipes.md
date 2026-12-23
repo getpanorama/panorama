@@ -1,0 +1,104 @@
+# Recipes
+
+Common problems, solved in a few lines. Each recipe runs as is in a `.mjs` file after `npm install @getpanorama/data`, and also type-checks as TypeScript with `strict` on. A project test runs all of them for every version.
+
+## Country list for a form
+
+English names, with flags, in alphabetical order.
+
+```js
+import { countries } from "@getpanorama/data/global/countries";
+
+const collator = new Intl.Collator("en");
+const options = countries
+  .map((country) => ({ value: country.codes.iso2, name: country.name, flag: country.flagEmoji }))
+  .toSorted((a, b) => collator.compare(a.name, b.name));
+
+console.log(options.length, options.find((option) => option.value === "DE"));
+```
+
+For Portuguese names, use `country.names.naturalEarthPortuguese ?? country.names.cldrPortuguese ?? country.name`, the same fallback as `locale: "pt-BR"`, and `new Intl.Collator("pt-BR")`.
+
+## Convert a price from Brazilian reais to dollars
+
+Uses the latest PTAX closing rate in the package. Always show the date: it is that day's rate, not today's.
+
+```js
+import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
+
+const [usd] = getCurrencyQuotes("USD");
+if (!usd) throw new Error("No USD quote in this snapshot");
+const price = 199.9;
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price / usd.rateSell);
+
+console.log(`R$ ${price} ≈ ${dollars} (PTAX of ${usd.referenceDate})`);
+```
+
+## State, then city: a cascading select
+
+The user picks a state, then a city in it. Divisions and cities are linked by code: a city's `administrativeCodes.level1` is its division's `admin1Code`. `PPLX` places are neighborhoods or districts of a larger city, so leave them out of a city list.
+
+```js
+import { getAdministrativeDivisions, getCitiesByCountry } from "@getpanorama/data/global/cities";
+
+const states = getAdministrativeDivisions("BR").toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+const state = states.find((division) => division.code === "BR.29"); // the value the user picked
+if (!state) throw new Error("Unknown state");
+
+const cities = getCitiesByCountry("BR")
+  .filter((city) => city.featureCode !== "PPLX" && city.administrativeCodes.level1 === state.admin1Code)
+  .toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+console.log(states.length, state.name, cities.length, cities.slice(0, 3).map((city) => city.name));
+```
+
+## What time it is in a country's largest cities
+
+Every place carries its IANA time zone, ready for `Intl`.
+
+```js
+import { getCitiesByCountry } from "@getpanorama/data/global/cities";
+
+const largest = getCitiesByCountry("US")
+  .filter((city) => city.featureCode !== "PPLX")
+  .toSorted((a, b) => (b.population ?? 0) - (a.population ?? 0))
+  .slice(0, 3);
+for (const city of largest) {
+  const timeZone = city.timezone ?? "UTC";
+  const time = new Intl.DateTimeFormat("en-US", { timeZone, timeStyle: "short" }).format(new Date());
+  console.log(`${city.name}: ${time} (${timeZone})`);
+}
+```
+
+## A country's cities only when the user picks it
+
+In a web app, load the chosen country's cities without bundling the whole world's.
+
+```js
+import { loadCities } from "@getpanorama/data/global/cities/load";
+
+const cities = await loadCities("JP");
+const names = cities
+  .filter((city) => city.featureCode !== "PPLX")
+  .toSorted((a, b) => (b.population ?? 0) - (a.population ?? 0))
+  .slice(0, 5)
+  .map((city) => city.name);
+
+console.log(names);
+```
+
+## A country's outline for a map
+
+GeoJSON ready for Leaflet, MapLibre or D3. The scale is 1:110m, made for world maps.
+
+```js
+import { getCountry } from "@getpanorama/data/global/countries";
+import { getCountryBoundary } from "@getpanorama/data/global/boundaries";
+
+const country = getCountry("JP");
+const boundary = getCountryBoundary("JP");
+if (!country || !boundary) throw new Error("No outline for this code");
+const feature = { type: "Feature", properties: { name: country.name, iso3: country.codes.iso3 }, geometry: boundary.geometry };
+
+console.log(feature.geometry.type, feature.properties);
+```

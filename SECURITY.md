@@ -1,39 +1,39 @@
-# Segurança
+# Security
 
-O Panorama é uma biblioteca local de snapshots e ferramentas. Não recebe credenciais, não oferece serviço hospedado e seus comandos de consulta não fazem chamadas à internet. Os scripts `data:update:*` acessam as fontes declaradas nos manifests.
+Panorama is a local library of snapshots and tools. It takes no credentials, offers no hosted service, and its query commands make no internet calls. The `data:update:*` scripts reach the sources declared in the manifests.
 
-## Versões suportadas
+## Supported versions
 
-Recebe correções de segurança a última versão minor publicada no npm.
+The latest minor version published on npm receives security fixes.
 
-## Relatar uma vulnerabilidade
+## Reporting a vulnerability
 
-Não publique detalhes exploráveis em issue pública. Use o relato privado do GitHub: [Security → Report a vulnerability](https://github.com/getpanorama/panorama/security/advisories/new). Não inclua segredos, dados pessoais ou amostras de credenciais no relato.
+Don't post exploitable details in a public issue. Use GitHub private reporting: [Security → Report a vulnerability](https://github.com/getpanorama/panorama/security/advisories/new). Don't include secrets, personal data or sample credentials in the report.
 
-Inclua versão ou commit, ambiente, passos mínimos de reprodução, impacto e mitigação conhecida.
+Include the version or commit, your environment, minimal steps to reproduce, the impact, and any known mitigation.
 
-## O que está no escopo
+## In scope
 
-- Código, importadores, CLI e scripts de build e de verificação.
-- Integridade dos dados: manifestos, hashes e proveniência.
-- Atribuição ou licença incorretas de um dataset (podem exigir suspender o pacote afetado). Identifique o dataset, o hash e a fonte.
-- Fluxos de CI que possam vazar segredos ou publicar sem a revisão prevista.
+- Code, importers, the CLI, and the build and check scripts.
+- Data integrity: manifests, hashes and provenance.
+- Wrong attribution or license for a dataset (this may require suspending the affected package). Name the dataset, the hash and the source.
+- CI workflows that could leak secrets or publish without the intended review.
 
-Fora do escopo: dados desatualizados em relação à fonte, indisponibilidade de fontes de terceiros e comportamento de dependências de desenvolvimento sem impacto no pacote publicado.
+Out of scope: data that is out of date compared with the source, outages of third-party sources, and behavior of development dependencies with no impact on the published package.
 
-## O que esperar
+## What to expect
 
-Estas são metas, não garantias contratuais.
+These are targets, not contractual guarantees.
 
-| Etapa | Meta |
+| Step | Target |
 |---|---|
-| Confirmação de recebimento | 5 dias úteis |
-| Triagem e classificação | 14 dias |
-| Correção coordenada | até 90 dias, conforme a gravidade |
-| Aviso público | depois que uma versão corrigida estiver disponível |
+| Acknowledgement | 5 business days |
+| Triage and classification | 14 days |
+| Coordinated fix | up to 90 days, depending on severity |
+| Public advisory | after a fixed version is available |
 
-A divulgação é coordenada: o aviso sai como GitHub Security Advisory, a versão afetada recebe `npm deprecate` e a correção é registrada no [CHANGELOG.md](CHANGELOG.md). Quem relatou é creditado se quiser.
+Disclosure is coordinated: the advisory is published as a GitHub Security Advisory, the affected version gets `npm deprecate`, and the fix is recorded in the [CHANGELOG.md](CHANGELOG.md). Reporters are credited if they wish.
 
-## Pesquisa de boa-fé
+## Good-faith research
 
-Testes de boa-fé feitos de acordo com esta política não serão tratados como violação. Teste só no seu próprio ambiente e não acesse dados de terceiros nem degrade serviços.
+Good-faith testing done in line with this policy will not be treated as a violation. Test only in your own environment, and don't access other people's data or degrade services.

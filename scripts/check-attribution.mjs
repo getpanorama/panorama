@@ -13,7 +13,7 @@ export const requiredCredits = {
   },
   "global-cities": { licenses: ["GeoNames", "CC BY 4.0"], notice: ["GeoNames", "CC BY 4.0"] },
   "bcb-ptax": { licenses: ["ODbL", "Banco Central do Brasil"], notice: ["ODbL", "Banco Central do Brasil", "share-alike"] },
-  "eurostat-nuts3-population": { licenses: ["Eurostat", "EFTA", "atribuição"], notice: ["Eurostat", "EFTA"] },
+  "eurostat-nuts3-population": { licenses: ["Eurostat", "EFTA", "attribution"], notice: ["Eurostat", "EFTA"] },
 };
 
 async function datasetManifests(root) {

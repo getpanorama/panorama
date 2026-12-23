@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Perguntas, ideias e projetos · Questions, ideas and projects
-    url: https://github.com/getpanorama/panorama/discussions
-    about: Converse com a comunidade e mostre o que você construiu · Talk with the community and show what you built
-  - name: Vulnerabilidade de segurança · Security vulnerability
+  - name: Questions and ideas
+    url: https://github.com/getpanorama/panorama/discussions/categories/q-a
+    about: Ask a question or show what you built
+  - name: Security vulnerability
     url: https://github.com/getpanorama/panorama/security/advisories/new
-    about: Use o relato privado; não abra uma issue pública · Use private reporting; do not open a public issue
+    about: Use private reporting; don't open a public issue

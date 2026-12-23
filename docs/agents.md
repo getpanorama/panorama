@@ -1,24 +1,24 @@
-# Panorama para agentes de IA
+# Panorama for AI agents
 
-O Panorama fornece snapshots locais de dados públicos, com fontes, datas de referência e condições de uso. Ele não é um serviço hospedado, não tem endpoints HTTP nem servidor MCP e não garante dados em tempo real. A aplicação que integra o agente decide quais funções expor como ferramentas.
+Panorama provides local snapshots of public data, with sources, reference dates and conditions of use. It is not a hosted service: it has no HTTP endpoints, no MCP server, and no real-time data. The application that integrates the agent decides which functions to expose as tools.
 
-## Como consultar
+## How to query
 
 ```ts
 import { getCountry } from "@getpanorama/data/global/countries";
 import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
 
 const country = getCountry("BR");
-// Confira o país antes: um identificador `undefined` significaria "todos os países".
+// Check the country first: an `undefined` identifier would mean "all countries".
 const europeanRegions = country ? getEuropeanRegionalPopulation(country.id) : [];
 ```
 
-Câmbio está em `@getpanorama/data/economics/ptax` (o fechamento mais recente com `getCurrencyQuotes`, o último ano com `getCurrencyQuoteHistory`) e cidades, com os estados e províncias de cada país (`getAdministrativeDivisions`, `getCityAdministrativeDivision`), em `@getpanorama/data/global/cities` (carregue só quando necessário). Contratos completos na [API](public-api.md). Sem código, use a [CLI](cli.md) ou os CSVs do pacote.
+Exchange rates are in `@getpanorama/data/economics/ptax` (the latest closing with `getCurrencyQuotes`, the last year with `getCurrencyQuoteHistory`). Cities, with each country's states and provinces (`getAdministrativeDivisions`, `getCityAdministrativeDivision`), are in `@getpanorama/data/global/cities` (load it only when needed). Full contracts are in the [API reference](public-api.md). Without code, use the [CLI](cli.md) or the spreadsheets attached to each GitHub Release.
 
-## Regras para respostas confiáveis
+## Rules for reliable answers
 
-1. Devolva o resultado junto da fonte, do período de referência e das limitações do manifesto.
-2. Não apresente um snapshot como dado em tempo real.
-3. Campo ausente não é zero. Relacione registros por ID, nunca por nomes parecidos.
-4. O recorte Eurostat tem só população NUTS3 de 2025: não é série, mapa nem cobertura global.
-5. Não invente valores nem permissões de redistribuição; confira [DATA-LICENSES.md](../DATA-LICENSES.md).
+1. Return the result together with the source, the reference period and the limitations from the manifest.
+2. Don't present a snapshot as real-time data.
+3. A missing field is not zero. Relate records by ID, never by similar names.
+4. The Eurostat subset only has NUTS 3 population for 2025: it is not a time series, a map, or global coverage.
+5. Don't invent values or redistribution permissions; check [DATA-LICENSES.md](../DATA-LICENSES.md).

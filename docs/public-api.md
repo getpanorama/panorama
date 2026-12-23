@@ -1,49 +1,74 @@
-# API pública
+# Public API
 
-**Português** · [English](public-api.en.md)
+The exports are offline and deterministic for the same local files. The root `@getpanorama/data` holds only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`); each dataset has its own subpath, so you load only what you import.
 
-Os exports são offline e determinísticos para os mesmos arquivos locais.
+## Entry points
 
-## Entradas
-
-| Import | Funções/dados | Dataset |
+| Import | Functions/data | Dataset |
 |---|---|---|
-| `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` e tipo `PublicDataset`; não carrega snapshots de registros | catálogo dos quatro conjuntos incluídos |
-| `@getpanorama/data/all` | Agrega os exports públicos mantidos antes da raiz leve | todos os domínios públicos |
-| `@getpanorama/data/global/countries` | `getCountry(id, options?)` por ID Panorama, ISO-2 ou ISO-3; `searchCountries(nome, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
-| `@getpanorama/data/global` | os mesmos exports de `global/countries` | Natural Earth + GeoNames |
-| `@getpanorama/data/global/data` | só os dados: `countries`, `countriesManifest` | Natural Earth + GeoNames |
-| `@getpanorama/data/global/cities/load` | `loadCities(país)` devolve uma promessa com os lugares de um país, e só carrega esse país; `cityCountryCodes` | GeoNames |
-| `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` devolve o contorno do país em GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
-| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest`; divisões de primeiro nível: `getAdministrativeDivisions(país)`, `getAdministrativeDivision("BR.27")`, `getCityAdministrativeDivision(cidade)`, `administrativeDivisions` | GeoNames `cities15000` e `admin1CodesASCII` |
-| `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Banco Central PTAX |
+| `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` and the `PublicDataset` type; loads no record snapshots | catalog of the four included datasets |
+| `@getpanorama/data/all` | Gathers the public exports kept from before the light root | every public domain |
+| `@getpanorama/data/global/countries` | `getCountry(id, options?)` by Panorama ID, ISO-2 or ISO-3; `searchCountries(name, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
+| `@getpanorama/data/global` | the same exports as `global/countries` | Natural Earth + GeoNames |
+| `@getpanorama/data/global/data` | data only: `countries`, `countriesManifest` | Natural Earth + GeoNames |
+| `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `cityCountryCodes` | GeoNames |
+| `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
+| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest`; first-level divisions: `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR.27")`, `getCityAdministrativeDivision(city)`, `administrativeDivisions` | GeoNames `cities15000` and `admin1CodesASCII` |
+| `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Central Bank of Brazil PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
-| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadados só dos quatro conjuntos incluídos |
+| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadata of the four included datasets only |
 
-`@getpanorama/data/global/cities` e `@getpanorama/data/europe` consultam o catálogo de países para resolver `countryId`/códigos. Essas dependências carregam também o snapshot de países; não carregam os registros de PTAX ou de outros domínios. `global/countries` e `economics/ptax` são isolados de outros snapshots de registros. Os contornos dos países ficam só em `global/boundaries`, e `global/cities/load` carrega os lugares de um país sob demanda: num bundle para navegador (Bun, minificado, com gzip), `global/countries` ocupa 57 KB; `global/cities/load`, 64 KB, mais 7 KB para os lugares de Portugal ou 99 KB para os do Brasil; e `global/cities`, com todos os lugares, 1,5 MB.
+What each import loads: `global/cities` brings every place and division at once; in the browser, prefer `global/cities/load`, which loads one country per call. On Node, `@getpanorama/data/all` loads every dataset. In a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included; the domain subpath still makes the dependency explicit.
 
-Os subpaths também exportam os tipos relacionados às suas funções e registros. Use `CountryOrArea`/`GlobalDatasetManifest` em `global/countries`, `CountryBoundary` em `global/boundaries`, `GlobalCity` e `AdministrativeDivision` em `global/cities`, `CurrencyQuote` em `economics/ptax` e os tipos regionais em `europe`. O pacote é ESM; não declara uma condição CommonJS `require`.
+`@getpanorama/data/global/cities` and `@getpanorama/data/europe` use the country catalog to resolve `countryId`/codes. Those dependencies also load the country snapshot; they do not load PTAX records or other domains. `global/countries` and `economics/ptax` are isolated from other record snapshots. Country outlines live only in `global/boundaries`, and `global/cities/load` loads one country's places on demand: in a browser bundle (Bun, minified, gzipped), `global/countries` takes 57 KB; `global/cities/load`, 64 KB, plus 7 KB for Portugal's places or 99 KB for Brazil's; and `global/cities`, with every place, 1.5 MB.
 
-## Retornos e filtros
+The subpaths also export the types of their functions and records. Use `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax` and the regional types from `europe`. The package is ESM; it declares no CommonJS `require` condition.
 
-- `locale: "pt-BR"` usa o nome em português do Natural Earth 1:110m (174 países e territórios) e, onde ele não existe, o nome do Unicode CLDR em português do Brasil (`names.cldrPortuguese`, mais 76): `SG` vira "Singapura". Só os códigos extintos `AN` e `CS`, que o GeoNames ainda lista, ficam com o nome em inglês da fonte. Quando as duas fontes divergem, vale o Natural Earth, que às vezes usa a grafia europeia ("Arménia"). Sem `locale`, `name` é o nome em inglês.
-- `searchCountries` ignora maiúsculas e acentos e procura também nos nomes do CLDR: "singapura", "SINGAPURA" e "Armênia" encontram o país, assim como "singapore".
-- `timeZones` lista os fusos IANA do país (tzdata 2026f, `zone.tab`), como `"America/Sao_Paulo"`; use-os direto em `Intl.DateTimeFormat`. Um fuso mais novo que o tzdata do runtime é recusado pelo `Intl` dele: `America/Coyhaique` (tzdata 2025b) dá `RangeError` no Node 22.12.0 (verificado no CI) e funciona com um tzdata 2025b ou mais novo (`process.versions.tz`). Fica vazio onde o `zone.tab` não lista o código (por exemplo, `XK`).
-- `languageNamesPortuguese` traz o nome em português de cada código de `languages`, na mesma ordem (CLDR; `null` onde não há nome).
+## What the records look like
 
-- Buscas por identificador retornam `undefined` quando não há país; funções de lista retornam `[]` para filtro sem resultados.
-- `getCurrencyQuotes` aceita código ISO de moeda como `USD` e retorna o fechamento mais recente, em reais; sem argumento, o mais recente de cada moeda.
-- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` retorna os fechamentos diários do período, do mais antigo ao mais novo, com datas inclusivas em `AAAA-MM-DD`. Sem `from` e `to`, retorna o último ano inteiro. Datas em outro formato, ou que não existem (`2026-02-30`), lançam `RangeError`; com `from` depois de `to`, o resultado é `[]`; dias sem expediente simplesmente não aparecem.
-- `getEuropeanRegionalPopulation` aceita código NUTS3 ou o país-pai por ID Panorama, código ISO ou prefixo NUTS (`EL` equivale a `GR`). A consulta por país retorna regiões NUTS3 observadas para 2025.
-- Listas filtradas retornam `[]` para identificadores desconhecidos ou filtros sem correspondências. Moeda desconhecida e país não reconhecido retornam `[]`. A API não distingue esses casos de um filtro válido sem dados. As funções de busca singular retornam `undefined` quando não encontram registro; não lançam erro para ausência comum.
-- Argumentos de texto obrigatórios ausentes ou de outro tipo lançam `TypeError` com o nome do parâmetro. Em filtros opcionais, somente `undefined` significa “sem filtro” (confira o resultado de `getCountry(...)?.id` antes de repassá-lo, ou a consulta retornará tudo); texto vazio é tratado como valor desconhecido e retorna `[]`.
-- Snapshots, manifestos e coleções retornadas são profundamente congelados em runtime e tipados como somente leitura. Consultas criam uma nova lista de resultados, mas reutilizam registros congelados em vez de copiar grandes objetos.
-- `getCitiesByCountry()` monta um índice por país sob demanda na primeira consulta; chamadas seguintes reutilizam o índice, ainda devolvendo arrays novos e registros congelados.
-- `listDatasets()`, `getDataset()` e `getSchemaCatalog()` devolvem cópias mutáveis de metadados. Alterá-las não afeta os metadados internos nem os snapshots.
+Trimmed examples; the TypeScript types list every field.
 
-### Se precisar editar um registro
+```jsonc
+// getCountry("BR")
+{ "id": "panorama:global:country:cef00b15-…", "name": "Brazil", "codes": { "iso2": "BR", "iso3": "BRA", "isoNumeric": "076" },
+  "names": { "geoNames": "Brazil", "naturalEarthPortuguese": "Brasil", "cldrPortuguese": "Brasil", … },
+  "capital": "Brasilia", "currencies": [{ "code": "BRL", "name": "Real" }], "flagEmoji": "🇧🇷", "timeZones": ["America/Sao_Paulo", …] }
 
-Os registros e arrays públicos são congelados profundamente. Tentativas de atribuir propriedades, alterar arrays aninhados ou editar manifests falham em runtime; os tipos TypeScript também são somente leitura. Para trabalhar numa cópia editável, clone os registros primeiro:
+// getAdministrativeDivision("BR.29")
+{ "code": "BR.29", "countryCode": "BR", "admin1Code": "29", "name": "Goiás", "asciiName": "Goias", "geoNamesId": "3462372" }
+
+// a place from getCitiesByCountry("BR")
+{ "id": "panorama:global:place:geonames:3467865", "name": "Campinas", "countryCode": "BR",
+  "administrativeCodes": { "level1": "27", "level2": "3509502" }, "featureCode": "PPL", "population": 1031554,
+  "latitude": -22.90556, "longitude": -47.06083, "timezone": "America/Sao_Paulo" }
+
+// getCurrencyQuotes("USD")[0]
+{ "baseCurrency": "USD", "quoteCurrency": "BRL", "referenceDate": "2026-12-21", "rateBuy": 5.6753, "rateSell": 5.6759,
+  "observationAt": "2026-12-21 13:03:25.727464", "bulletinType": "Fechamento" }
+```
+
+## Results and filters
+
+- `locale: "pt-BR"` uses the Portuguese name from Natural Earth 1:110m (174 countries and territories) and, where there is none, the Brazilian Portuguese name from Unicode CLDR (`names.cldrPortuguese`, 76 more): `SG` becomes "Singapura". Only the retired codes `AN` and `CS`, still listed by GeoNames, keep the source's English name. When the two sources differ, Natural Earth wins; it sometimes uses the European spelling ("Arménia"). Without `locale`, `name` is the English name. `locale` changes only `name`: other fields stay as the source has them (`capital` is still "Brasilia"). To localize a whole list yourself, use the same fallback: `country.names.naturalEarthPortuguese ?? country.names.cldrPortuguese ?? country.name`.
+- `searchCountries` ignores case and accents and also searches the CLDR names: "singapura", "SINGAPURA" and "Armênia" find the country, and so does "singapore".
+- `timeZones` lists the country's IANA time zones (tzdata 2026f, `zone.tab`), such as `"America/Sao_Paulo"`; use them directly with `Intl.DateTimeFormat`. A zone newer than the runtime's tzdata is refused by its `Intl`: `America/Coyhaique` (tzdata 2025b) throws `RangeError` on Node 22.12.0 (checked in CI) and works with tzdata 2025b or newer (`process.versions.tz`). It is empty where `zone.tab` does not list the code (for example, `XK`).
+- `languageNamesPortuguese` holds the Portuguese name of each code in `languages`, in the same order (CLDR; `null` where there is no name).
+
+- Places come from GeoNames as they are. `featureCode` is the [GeoNames feature code](https://www.geonames.org/export/codes.html): mostly `PPLC` (capital), `PPLA` to `PPLA5` (seat of an administrative division), `PPL` (populated place) and `PPLX` (a section of a larger place, such as a district of São Paulo). Leave out `PPLX` in a city list: `.filter((city) => city.featureCode !== "PPLX")`. Some names have no accents (`"Agua Rasa"`), as GeoNames records them, and `population` can be `null`.
+- PTAX `observationAt` is the time of the bulletin as the Central Bank publishes it: `YYYY-MM-DD HH:mm:ss` with fractional seconds, Brasília local time, with no offset (not ISO 8601). Use `referenceDate` for the day. `bulletinType` keeps the source's Portuguese term; the package ships only closing bulletins, `"Fechamento"`.
+- Lookups by identifier return `undefined` when there is no country; list functions return `[]` for a filter without results.
+- `getCurrencyQuotes` takes an ISO currency code such as `USD` and returns the latest closing rate, in Brazilian reais; without an argument, the latest of each currency.
+- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` returns the daily closing rates of the period, oldest first, with inclusive `YYYY-MM-DD` dates. Without `from` and `to`, it returns the whole last year. Dates in another format, or that do not exist (`2026-02-30`), throw `RangeError`; with `from` after `to`, the result is `[]`; days without a bulletin simply do not appear.
+- `getEuropeanRegionalPopulation` takes a NUTS3 code or the parent country by Panorama ID, ISO code or NUTS prefix (`EL` is the same as `GR`). A country query returns the NUTS3 regions observed for 2025.
+- Filtered lists return `[]` for unknown identifiers or filters without matches. An unknown currency and an unrecognized country return `[]`. The API does not tell these cases apart from a valid filter without data. Single lookups return `undefined` when they find no record; they do not throw for an ordinary absence.
+- Missing required text arguments, or ones of another type, throw `TypeError` naming the parameter. In optional filters, only `undefined` means "no filter" (check the result of `getCountry(...)?.id` before passing it on, or the query returns everything); empty text is treated as an unknown value and returns `[]`.
+- Snapshots, manifests and returned collections are deeply frozen at runtime and typed read-only. Queries build a new result list but reuse frozen records instead of copying large objects.
+- `getCitiesByCountry()` builds a per-country index on demand on the first query; later calls reuse the index, still returning new arrays and frozen records.
+- `listDatasets()`, `getDataset()` and `getSchemaCatalog()` return mutable copies of the metadata. Changing them affects neither the internal metadata nor the snapshots.
+
+### If you need to edit a record
+
+Public records and arrays are deeply frozen. Assigning properties, changing nested arrays or editing manifests fails at runtime; the TypeScript types are read-only too. To work on an editable copy, clone the records first:
 
 ```ts
 import { getCountry } from "@getpanorama/data/global/countries";
@@ -57,30 +82,53 @@ type Mutable<T> = T extends readonly (infer Item)[]
     : T;
 
 const country = getCountry("BR");
-if (!country) throw new Error("País não encontrado");
+if (!country) throw new Error("Country not found");
 const editableCountry = structuredClone(country) as Mutable<CountryOrArea>;
-editableCountry.names.geoNames = "Nome local da aplicação";
+editableCountry.names.geoNames = "The application's local name";
 
 const editableCities = getCitiesByCountry("BR")
   .map((city) => structuredClone(city) as Mutable<GlobalCity>);
-editableCities[0].name = "Nome local da aplicação";
+editableCities[0].name = "The application's local name";
 ```
 
-O clone é uma cópia da aplicação, não uma atualização do snapshot. Para fazer apenas uma projeção, prefira selecionar os campos necessários em vez de clonar objetos completos.
+The clone is the application's copy, not an update to the snapshot. For a projection only, prefer picking the fields you need over cloning whole objects.
 
-## Proveniência
+## Provenance
 
-Use `listDatasets()` para versão, data de importação, período, hash, fonte, links de licença, atribuição, limitações e revisão de direitos. Os registros carregam códigos de fonte/status onde a fonte os fornece. Atribuição deve permanecer junto ao dado exportado, veja a [política de atribuição e licenças](../DATA-LICENSES.md). A página [Transparência dos dados](data-trust.md) mostra os mesmos metadados de cada conjunto.
+Use `listDatasets()` for version, import date, period, hash, source, license links, attribution, limitations and rights review. Records carry source and status codes where the source provides them. Attribution must stay with the exported data; see [DATA-LICENSES.md](../DATA-LICENSES.md). The [Data transparency](data-trust.md) page shows the same metadata for each dataset.
 
-O catálogo também informa campos, tipos observados, nulabilidade, chaves primárias, chaves estrangeiras, regras de relação e o caminho do JSON Schema. `getSchemaCatalog()` retorna o catálogo portátil de schemas; arquivos individuais estão em `dist-public/schemas/` no pacote. O caminho `schema.path` é relativo a `dist-public/`. `downloads` traz os nomes das planilhas, que não vão no pacote: baixe-as da Release da versão instalada, em `https://github.com/getpanorama/panorama/releases/download/v<versão>/<arquivo>`.
+`downloads` holds the spreadsheet names, which are not in the package: download them from the Release of the installed version, at `https://github.com/getpanorama/panorama/releases/download/v<version>/<file>`.
 
-## Termos
+## Schemas
 
-- **País ou território:** um registro de `global-countries`. Segue a lista do GeoNames (252 códigos), que inclui territórios e dois códigos extintos (`AN`, `CS`). Não é uma lista de Estados reconhecidos.
-- **Lugar:** um registro de `global-cities`. É um lugar povoado do recorte `cities15000` do GeoNames (acima de 15 mil habitantes, ou capital), não um município oficial nem a lista completa de cidades.
-- **ID Panorama:** identificador estável de um registro (`panorama:global:country:…`). Relacione registros por ele ou por código, nunca por nome.
-- **Dataset:** um conjunto de dados com o seu `manifest.json`: fonte, licença, versão (`datasetVersion`), hash e limitações.
-- **Snapshot:** a cópia de um dataset gravada no pacote. O pacote não acessa a rede; os dados mudam quando sai uma versão nova.
-- **Data de referência** (`referenceDate`, `referencePeriod`): a data a que o dado se refere, como o dia do boletim PTAX.
-- **Data de importação** (`importedAt`): quando o Panorama baixou a fonte. É diferente da data de referência e da data de atualização na fonte (`sourceUpdatedAt`).
-- **Fonte:** quem publica o dado original (GeoNames, Banco Central, Eurostat…). Cada fonte mantém a própria licença, e as atribuições estão no manifesto e em `DATA-LICENSES.md`.
+The package includes `dist-public/schemas/catalog.json` and a JSON Schema 2020-12 for each dataset. You can read the catalog without loading any records:
+
+```ts
+import { getDataset, getSchemaCatalog } from "@getpanorama/data";
+
+const catalog = getSchemaCatalog();
+const countries = getDataset("global-countries");
+console.log(catalog.resources.length, countries?.schema.path, countries?.fields);
+```
+
+`schema.path` is relative to `dist-public/`. Each catalog resource gives its path (relative to the catalog), format (JSON, UTF-8), schema, `primaryKey`, `fields` and `foreignKeys`. `fields` shows each field's observed type, nullability and presence, plus the unit when the manifest declares one. Foreign keys were checked against the IDs in the shipped snapshot; the country catalog also describes neighbors by Panorama ID. Python, SQL and other tools can read the catalog and schemas directly, without the TypeScript package. The catalog has its own `schemaVersion`, separate from `datasetVersion` and the package version.
+
+What a schema does and doesn't promise:
+
+- **Inferred from the snapshot:** types, nullability and fields describe the records it was generated from (`npm run schemas:build`), not every future snapshot. `npm run schemas:check` compares them byte for byte.
+- **Checked by the validators:** hashes, counts, unique keys, and the relations and constraints implemented in `validators/` and the tests. Don't assume a constraint that isn't there.
+- **Documented by the source:** units, periods, definitions, status codes and methodological limits, as described in the manifests. This is provenance, not an automatic check of every value.
+- **Not promised:** completeness against the source, semantic validity, undeclared formats, comparability between concepts, or the future validity of codes. Nothing is inferred from a field's type alone.
+
+A change of shape may need a new schema version; a change of meaning needs a contract review and a new dataset version. Schemas do not decide redistribution rights.
+
+## Terms
+
+- **Country or territory:** a `global-countries` record. It follows the GeoNames list (252 codes), which includes territories and two retired codes (`AN`, `CS`). It is not a list of recognized states.
+- **Place:** a `global-cities` record. It is a populated place from the GeoNames `cities15000` extract (over 15,000 inhabitants, or a capital), not an official municipality nor the complete list of cities.
+- **Panorama ID:** the stable identifier of a record (`panorama:global:country:…`). Relate records by it or by code, never by name.
+- **Dataset:** a set of data with its `manifest.json`: source, license, version (`datasetVersion`), hash and limitations.
+- **Snapshot:** the copy of a dataset stored in the package. The package never goes to the network; the data changes when a new version is released.
+- **Reference date** (`referenceDate`, `referencePeriod`): the date the data refers to, such as the day of a PTAX bulletin.
+- **Import date** (`importedAt`): when Panorama downloaded the source. It differs from the reference date and from the date of the update at the source (`sourceUpdatedAt`).
+- **Source:** who publishes the original data (GeoNames, Central Bank of Brazil, Eurostat…). Each source keeps its own license, and the attributions are in the manifest and in `DATA-LICENSES.md`.

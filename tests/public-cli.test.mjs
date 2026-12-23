@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = resolve(root, "dist-public/panorama.mjs");
-const invoke = (args, cwd = root) => spawnSync(process.execPath, ["--no-warnings", cli, ...args], { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const invoke = (args, cwd = root) => spawnSync(process.execPath, ["--no-warnings", cli, ...args], { cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
 
 async function inTemporaryDirectory(run) {
   const directory = await mkdtemp(join(tmpdir(), "panorama-public-cli-"));
@@ -118,8 +118,8 @@ test("CSV exports are flat and preserve every nested value of every dataset", ()
     // Cities hold no nested arrays of objects; comparing a sample keeps the test fast.
     records.slice(0, 2000).forEach((record, index) => {
       for (const [column, value] of Object.entries(flatten(record, "", {}))) {
-        // An empty list of records leaves its parallel columns empty.
-        if (Array.isArray(value) && !value.length && !columns.includes(column)) {
+        // An empty list of records, or a missing nested object, leaves its child columns empty.
+        if ((value === null || (Array.isArray(value) && !value.length)) && !columns.includes(column)) {
           for (const list of columns.filter((name) => name.startsWith(`${column}.`))) assert.equal(rows[index][list], "", `${id}.${list}`);
           continue;
         }

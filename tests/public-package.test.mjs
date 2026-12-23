@@ -339,7 +339,9 @@ test("schema catalog and JSON Schemas describe every packaged record and declare
     const schema = JSON.parse(await readFile(resolve(output, "schemas", resource.schema), "utf8"));
     // A resource split in parts (the places, one file per country) is the concatenation of its parts.
     const parts = await Promise.all([resource.path].flat().map(async (part) => JSON.parse(await readFile(resolve(output, "schemas", part), "utf8"))));
-    const records = parts.flat();
+    // Place files are compact ("panorama-places/1"); the schema describes the records they expand to.
+    const { expandPlaces } = await import("../sources/shared/city-files.mjs");
+    const records = parts.flatMap((part) => (part?.format === "panorama-places/1" ? expandPlaces(part) : part));
     assertMatchesSchema(records, schema, resource.name);
     assert.ok(resource.primaryKey.every((field) => resource.fields.some((entry) => entry.name === field)));
     for (const foreignKey of resource.foreignKeys) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { cityFiles } from "./city-files.js";
+import { expandPlaces } from "./place-format.js";
 import citiesManifestJson from "../../datasets/geography/global-cities/manifest.json" with { type: "json" };
 import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
 import { countries } from "./country-data.js";
@@ -7,7 +8,7 @@ import type { AdministrativeDivision, GlobalCity, GlobalDatasetManifest } from "
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
-export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flat() as GlobalCity[]);
+export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flatMap(expandPlaces));
 export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
 /** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
 export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
@@ -30,7 +31,7 @@ function getCountryIndex(): Map<string, readonly DeepReadonly<GlobalCity>[]> {
 }
 
 /**
- * Returns the GeoNames cities15000 places of a country: places over 15,000 inhabitants and capitals, not every city.
+ * Returns the GeoNames cities1000 places of a country: places over 1,000 inhabitants and division seats, not every place.
  * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code of the country.
  * @returns Frozen places sorted by name; `[]` for an unknown country.
  * @throws {TypeError} When `identifier` is not a string.
@@ -50,9 +51,9 @@ function findCountry(identifier: string) {
 
 let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined;
 
-/** Returns a first-level division by its GeoNames code, such as "BR.27" (case-insensitive). Not an ISO 3166-2 code. */
+/** Returns a first-level division by its GeoNames code ("BR.27") or its ISO 3166-2 code ("BR-SP"), case-insensitive. */
 export function getAdministrativeDivision(code: string): DeepReadonly<AdministrativeDivision> | undefined {
-  divisionIndex ??= new Map(administrativeDivisions.map((division) => [division.code, division]));
+  divisionIndex ??= new Map(administrativeDivisions.flatMap((division) => [[division.code, division], ...(division.isoCode ? [[division.isoCode, division] as const] : [])]));
   return divisionIndex.get(requireText(code, "code").toUpperCase());
 }
 

@@ -109,6 +109,14 @@ function recordCount({ counts }) {
   return count;
 }
 
+/** Records a dataset holds besides the ones "export" writes, such as the PTAX history and the states of global-cities. */
+function extraCounts({ counts }) {
+  const lines = [];
+  if (Number.isInteger(counts.history)) lines.push(`History: ${counts.history} daily closings over the last year, in getCurrencyQuoteHistory`);
+  if (Number.isInteger(counts.administrativeDivisions)) lines.push(`States and provinces: ${counts.administrativeDivisions}, in getAdministrativeDivisions`);
+  return lines.map((line) => `${line}\n`).join("");
+}
+
 /** Exit codes: 0 success, 1 read/write or integrity failure, 2 invalid usage. */
 export async function runPublicCli(context) {
   const stderr = context.stderr ?? process.stderr;
@@ -137,7 +145,7 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
     if (!result) throw new UsageError(`Dataset not found in this package: ${id}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row.rightsReview.status)}`).join("\n")}\n`);
-    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result.rightsReview.status)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n`);
+    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result.rightsReview.status)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
     return 0;
   }
   if (args[0] === "export") {

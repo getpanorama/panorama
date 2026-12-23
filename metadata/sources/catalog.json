@@ -23,7 +23,19 @@
         "global-countries",
         "global-cities"
       ],
-      "notes": "The countryInfo resource, the cities15000 extract and admin1CodesASCII (first-level divisions) are attributed separately in their manifests. The city extract is limited to populated places above 15,000 population or capitals; division codes are GeoNames codes, not ISO 3166-2."
+      "notes": "The countryInfo resource, the cities1000 extract, admin1CodesASCII (first-level divisions) and admin2Codes (second-level division names) are attributed separately in their manifests. The city extract is limited to populated places above 1,000 population or seats of divisions down to the third level; division codes are GeoNames codes, and ISO 3166-2 codes come from Wikidata."
+    },
+    {
+      "id": "wikidata",
+      "name": "Wikidata",
+      "scope": "global",
+      "status": "integrated",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "datasets": [
+        "global-cities"
+      ],
+      "notes": "ISO 3166-2 codes (P300) of first-level divisions, matched to GeoNames divisions by GeoNames ID (P1566)."
     },
     {
       "id": "twemoji",

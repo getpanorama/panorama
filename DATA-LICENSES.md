@@ -9,7 +9,7 @@ This page says where each dataset comes from and what you may do with it. The cu
 Yes: you can use all four datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits.
 
 - **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country and language names in Portuguese from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
-- **`global-cities`:** GeoNames, CC BY 4.0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
+- **`global-cities`:** GeoNames, CC BY 4.0, and Wikidata ISO 3166-2 codes, CC0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
 - **`bcb-ptax`:** Banco Central do Brasil, ODbL 1.0. Attribution: "Banco Central do Brasil — PTAX", with a notice that the data is under the ODbL 1.0. **Share-alike applies:** a database you redistribute or adapt from it must stay under the ODbL; charts, reports and software built with it don't (details below).
 - **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
 
@@ -20,7 +20,7 @@ This matrix is a documentary review of public terms, done on 2026-12-12 for the 
 | Dataset | Redistribution | Commercial use | Main attribution and restrictions | Decision |
 |---|---|---|---|---|
 | `global-countries` | Conditional on the files and the scope stated in the manifest | Yes under the terms consulted, if the conditions are met | Natural Earth, GeoNames and Twemoji; credits and the graphics license ship with the SVGs | Included with conditions |
-| `global-cities` | Conditional, for the GeoNames `cities15000` extract | Yes under CC BY 4.0 | Credit GeoNames, link to the source and state the adaptation; not a complete official registry | Included with conditions |
+| `global-cities` | Conditional, for the GeoNames `cities1000` extract and Wikidata ISO codes | Yes under CC BY 4.0 | Credit GeoNames, link to the source and state the adaptation; not a complete official registry | Included with conditions |
 | `bcb-ptax` | Conditional under the ODbL | Yes, if the applicable ODbL and share-alike conditions are met | Attribution to the Banco Central do Brasil; ODbL notices with the adapted database | Included with conditions |
 | `eurostat-nuts3-population` | Conditional, subject to specific exceptions | Yes with attribution, subject to exceptions | Credit Eurostat, state the adaptation and do not suggest endorsement | Included with conditions |
 
@@ -42,9 +42,10 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 
 ## `global-cities`
 
-- **GeoNames `cities15000.zip`:** 34,301 places in 244 countries and areas: places with more than 15,000 inhabitants, and capitals. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
-- **GeoNames `admin1CodesASCII.txt`:** 3,803 first-level divisions (states, provinces, regions), linked to cities through `administrativeCodes.level1`. The codes are GeoNames codes (`BR.27` is São Paulo), not ISO 3166-2, and some cities have a code with no matching division.
-- **License:** Creative Commons Attribution 4.0, for both files. The attribution "GeoNames geographical database" and the link to GeoNames are kept in the manifest, with the hash of the original file and the transformations. [Terms](https://www.geonames.org/export/)
+- **GeoNames `cities1000.zip`:** 172,366 places in 246 countries and areas: places with more than 1,000 inhabitants, and seats of divisions down to the third level. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
+- **GeoNames `admin1CodesASCII.txt` and `admin2Codes.txt`:** 3,803 first-level divisions (states, provinces, regions), linked to cities through `administrativeCodes.level1`, and the name of each place's second-level division (`administrativeLevel2Name`, the municipality in Brazil). The codes are GeoNames codes (`BR.27` is São Paulo), and some cities have a code with no matching division.
+- **Wikidata:** the ISO 3166-2 code of 3,295 divisions (`isoCode`, `BR-SP`), under CC0 1.0 (public domain dedication; no attribution required, Wikidata is still named in the manifest). [Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
+- **License:** Creative Commons Attribution 4.0, for the GeoNames files. The attribution "GeoNames geographical database" and the link to GeoNames are kept in the manifest, with the hash of the original file and the transformations. [Terms](https://www.geonames.org/export/)
 
 ## `bcb-ptax`
 

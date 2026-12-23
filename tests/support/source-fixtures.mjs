@@ -122,8 +122,14 @@ export function citiesRoutes(cities, divisions = []) {
     return row.join("\t");
   });
   const divisionLines = divisions.map((division) => [division.code, division.name, division.asciiName, division.geoNamesId].join("\t"));
-  return [{ match: ["cities15000.zip"], body: zip("cities15000.txt", `${lines.join("\n")}\n`) },
-    { match: ["admin1CodesASCII.txt"], body: `${divisionLines.join("\n")}\n` }];
+  const level2 = new Map(cities.filter((city) => city.administrativeLevel2Name && city.administrativeCodes.level1 && city.administrativeCodes.level2)
+    .map((city) => [`${city.countryCode}.${city.administrativeCodes.level1}.${city.administrativeCodes.level2}`, city.administrativeLevel2Name]));
+  const level2Lines = [...level2].map(([code, name]) => [code, name, name, "1"].join("\t"));
+  const isoLines = divisions.filter((division) => division.isoCode).map((division) => `${division.geoNamesId},${division.isoCode}`);
+  return [{ match: ["cities1000.zip"], body: zip("cities1000.txt", `${lines.join("\n")}\n`) },
+    { match: ["admin1CodesASCII.txt"], body: `${divisionLines.join("\n")}\n` },
+    { match: ["admin2Codes.txt"], body: `${level2Lines.length ? level2Lines.join("\n") : "XX.1.1\tNone\tNone\t1"}\n` },
+    { match: ["query.wikidata.org"], body: `gn,iso\n${isoLines.join("\n")}\n` }];
 }
 
 export function globalRoutes(countries, observations, boundaries = []) {
@@ -132,7 +138,8 @@ export function globalRoutes(countries, observations, boundaries = []) {
     const [currency] = country.currencies;
     Object.assign(row, { 0: country.codes.iso2, 1: country.codes.iso3, 2: country.codes.isoNumeric ?? "", 4: country.names.geoNames, 5: country.capital ?? "",
       6: country.areaKm2 ?? "", 8: country.continent ?? "", 10: currency?.code ?? "", 11: currency?.name ?? "", 15: country.languages.join(","),
-      16: country.geoNamesId ?? "", 17: country.neighbourCodes.join(",") });
+      16: country.geoNamesId ?? "", 17: country.neighbourCodes.join(","), 9: country.topLevelDomain ?? "", 12: (country.callingCodes ?? []).join(" and "),
+      13: country.postalCode?.format ?? "", 14: country.postalCode?.pattern?.slice(4, -2) ?? "" });
     return row.join("\t");
   });
   const boundaryById = new Map(boundaries.map((boundary) => [boundary.countryId, boundary]));

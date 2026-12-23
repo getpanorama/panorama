@@ -22,13 +22,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | | |
 |---|---|
 | Dataset | `global-countries` |
-| Dataset version | 0.4.0 |
-| Imported on | 2026-12-22 |
+| Dataset version | 0.5.0 |
+| Imported on | 2026-12-23 |
 | Reference period | not applicable |
 | Records | `countriesOrAreas` 252, `withBoundary` 174, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/global` |
-| Content SHA-256 | `ec7cb909273e21a7157bab2354f616ecb17b5c6153f0f1e10234239f42cba061` |
+| Content SHA-256 | `c01bf194ae2655367c62d0db9a2c64fe6cd4a131ae9cdfb34e541afde1ee349f` |
 | To recompute | `countries` from `@getpanorama/data/global/countries` |
 
 **Sources**
@@ -44,36 +44,39 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.
 - Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.
 - A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.
+- postalCode is GeoNames' format and pattern: it checks the shape of a code, not that the code exists, and it can be stricter than what people type (the Brazilian pattern requires the hyphen); it is null where GeoNames lists no postal system.
 - Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.
 - names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.
 - languageNamesPortuguese holds null for language codes CLDR does not name.
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
 
-## GeoNames populated places: cities15000 extract
+## GeoNames populated places: cities1000 extract
 
 | | |
 |---|---|
 | Dataset | `global-cities` |
-| Dataset version | 0.2.0 |
-| Imported on | 2026-12-22 |
+| Dataset version | 0.3.0 |
+| Imported on | 2026-12-23 |
 | Reference period | not applicable |
-| Records | `places` 34,301, `countries` 244, `administrativeDivisions` 3,803 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
+| Records | `places` 172,366, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295 |
+| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/global/cities` |
-| Content SHA-256 | `6c8fe369972d85ed39f3f74b93253daeae7acd9c63893357f2df534860ef59b8` |
+| Content SHA-256 | `200389ef1ac3c6412705f4f5f133b084279c96206d565cc668d0470052c414a4` |
 | To recompute | `cities` from `@getpanorama/data/global/cities` |
 
 **Sources**
 
 - [GeoNames](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [GeoNames first-level administrative divisions](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- [GeoNames second-level administrative divisions](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- [Wikidata ISO 3166-2 subdivision codes](https://www.wikidata.org/): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
 
 **Known limitations**
 
-- This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.
+- This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.
 - Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.
 - Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.
-- Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division.
+- Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.
 
 ## Banco Central do Brasil PTAX: daily closing rates over the last year
 

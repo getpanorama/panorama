@@ -31,6 +31,7 @@ async function downloadsNotice(stage) {
   const files = [
     ["paises-e-territorios.csv", "geography/global-countries"],
     ["lugares-povoados-do-mundo.csv", "geography/global-cities"],
+    ["estados-e-provincias.csv", "geography/global-cities"],
     ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax"],
     ["cotacoes-ptax-historico.csv", "economics/bcb-ptax"],
     ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population"],
@@ -90,6 +91,7 @@ await buildPublicArtifacts(output, {
 
   for (const file of [
     "lugares-povoados-do-mundo.csv",
+    "estados-e-provincias.csv",
     "cotacoes-ptax-banco-central.csv",
     "cotacoes-ptax-historico.csv",
     "populacao-regional-europeia.csv",

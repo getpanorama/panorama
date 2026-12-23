@@ -7,7 +7,7 @@ Install: `npm install @getpanorama/data`. ESM-only, Node.js 22.12 or later (also
 ## Datasets
 
 - `global-countries`: 252 countries and territories with ISO codes, capital, currencies, languages, time zones and flag. Import `@getpanorama/data/global/countries` (`getCountry`, `searchCountries`; `locale: "pt-BR"` gives Portuguese names). Outlines for 174 at 1:110m in `@getpanorama/data/global/boundaries` (`getCountryBoundary`). Sources: Natural Earth, GeoNames, Unicode CLDR, IANA, Twemoji.
-- `global-cities`: 34,301 places (over 15,000 inhabitants, plus capitals) and 3,803 states, provinces and regions, from GeoNames. Import `@getpanorama/data/global/cities/load` (`await loadCities("BR")`, one country at a time) or `@getpanorama/data/global/cities` (`getCitiesByCountry`, `getAdministrativeDivisions`, `getAdministrativeDivision`, `getCityAdministrativeDivision`; loads everything at once).
+- `global-cities`: 172,366 places (over 1,000 inhabitants, plus division seats; 99% of Brazilian municipalities) and 3,803 states, provinces and regions with ISO 3166-2 codes where Wikidata has one, from GeoNames and Wikidata. Import `@getpanorama/data/global/cities/load` (`await loadCities("BR")`, one country at a time) or `@getpanorama/data/global/cities` (`getCitiesByCountry`, `getAdministrativeDivisions`, `getAdministrativeDivision`, `getCityAdministrativeDivision`; loads everything at once).
 - `bcb-ptax`: daily PTAX closing rates for 10 currencies over the last year, from the Central Bank of Brazil. Import `@getpanorama/data/economics/ptax` (`getCurrencyQuotes`, `getCurrencyQuoteHistory`).
 - `eurostat-nuts3-population`: population of 1,338 NUTS3 regions in 2025, from Eurostat. Import `@getpanorama/data/europe` (`getEuropeanRegionalPopulation`).
 

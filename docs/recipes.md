@@ -19,6 +19,22 @@ console.log(options.length, options.find((option) => option.value === "DE"));
 
 For Portuguese names, use `country.names.naturalEarthPortuguese ?? country.names.cldrPortuguese ?? country.name`, the same fallback as `locale: "pt-BR"`, and `new Intl.Collator("pt-BR")`.
 
+## Phone prefix and postal code in an address form
+
+Each country has its calling codes and the shape of its postal code. The pattern checks the shape, not that the code exists.
+
+```js
+import { getCountry } from "@getpanorama/data/global/countries";
+
+const brazil = getCountry("BR");
+const pattern = brazil?.postalCode?.pattern;
+const isValidShape = (code) => (pattern ? new RegExp(pattern).test(code.trim()) : true);
+
+console.log(brazil?.callingCodes[0], brazil?.postalCode?.format, isValidShape("01310-100"), isValidShape("1310-100"));
+```
+
+Some countries have no postal system (`postalCode` is `null`), and the source pattern can be strict: Brazil's requires the hyphen, so normalize what people type (`"01310100"` to `"01310-100"`) before testing.
+
 ## Convert a price from Brazilian reais to dollars
 
 Uses the latest PTAX closing rate in the package. Always show the date: it is that day's rate, not today's.

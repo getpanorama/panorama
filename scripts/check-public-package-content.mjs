@@ -125,6 +125,7 @@ if (countryHeader.includes("populacao") || countryHeader.includes("world bank") 
 // These spreadsheets are copied, not built, so an import that forgets to regenerate them would ship old rows beside new JSON.
 for (const [file, dataset, count] of [
   ["lugares-povoados-do-mundo.csv", "geography/global-cities", "places"],
+  ["estados-e-provincias.csv", "geography/global-cities", "administrativeDivisions"],
   ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax", "observations"],
   ["cotacoes-ptax-historico.csv", "economics/bcb-ptax", "history"],
   ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population", "observations"],

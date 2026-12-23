@@ -2,7 +2,7 @@
 
 ## Code and data have separate versions
 
-- The package version follows Semantic Versioning (`MAJOR.MINOR.PATCH`). Before `1.0.0`, breaking changes bump the MINOR version and are announced in the changelog.
+- The package version follows Semantic Versioning (`MAJOR.MINOR.PATCH`). Since `1.0.0` the API is stable: a breaking change only comes in a new MAJOR version, with a migration note in the changelog. (Before `1.0.0`, breaking changes bumped the MINOR version.)
 - Each dataset has its own `datasetVersion`, `contentSha256`, reference period and import date. Updating data does not mean changing the code.
 - Record both versions. The hash identifies the normalized content; it does not certify the source or the permission to use it.
 
@@ -16,7 +16,7 @@
 
 ## Compatibility
 
-Release candidates use pre-release suffixes (`-alpha.N`, `-rc.N`). Removed IDs go through deprecation and a migration table, unless the law or a license requires removal. The API surface may still change before `1.0.0`; see the [changelog](../CHANGELOG.md).
+Release candidates use pre-release suffixes (`-alpha.N`, `-rc.N`). Removed IDs go through deprecation and a migration table, unless the law or a license requires removal. Since `1.0.0`, deprecated functions and fields keep working until the next major version; see the [changelog](../CHANGELOG.md).
 
 ## Withdrawing a dataset over unresolved rights
 

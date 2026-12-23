@@ -1,23 +1,23 @@
 {
   "id": "global-cities",
-  "name": "GeoNames populated places: cities15000 extract",
-  "datasetVersion": "0.2.0",
+  "name": "GeoNames populated places: cities1000 extract",
+  "datasetVersion": "0.3.0",
   "createdAt": "2026-12-11T03:23:44.141Z",
-  "importedAt": "2026-12-22T01:28:00.841Z",
-  "sourceUpdatedAt": "Mon, 21 Dec 2026 02:52:26 GMT",
+  "importedAt": "2026-12-23T04:10:55.478Z",
+  "sourceUpdatedAt": "Wed, 23 Dec 2026 02:57:47 GMT",
   "referencePeriod": null,
   "sources": [
     {
       "name": "GeoNames",
       "url": "https://www.geonames.org/",
-      "datasetUrl": "https://download.geonames.org/export/dump/cities15000.zip",
+      "datasetUrl": "https://download.geonames.org/export/dump/cities1000.zip",
       "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
-      "sourceArchiveSha256": "b2640b2b66ca8c7e7852cab91c91f3baccce0f6bc5fe74a4446757f65a6dd86f",
-      "lastModified": "Mon, 21 Dec 2026 02:52:26 GMT",
-      "etag": "\"3376f9-6631bf2a647b3\""
+      "sourceArchiveSha256": "605801ab52c8e9e5d3e3af34bfe104e00d2f522231ffd423c1b6ba382b61568b",
+      "lastModified": "Wed, 23 Dec 2026 02:57:47 GMT",
+      "etag": "\"a9bd4f-6634441748487\""
     },
     {
       "name": "GeoNames first-level administrative divisions",
@@ -28,29 +28,109 @@
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
       "sourceSha256": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813",
-      "lastModified": "Mon, 21 Dec 2026 02:52:26 GMT",
-      "etag": "\"247d0-6631bf2a64b9b\""
+      "lastModified": "Wed, 23 Dec 2026 02:57:47 GMT",
+      "etag": "\"247d0-663444174886f\""
+    },
+    {
+      "name": "GeoNames second-level administrative divisions",
+      "url": "https://www.geonames.org/",
+      "datasetUrl": "https://download.geonames.org/export/dump/admin2Codes.txt",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "termsUrl": "https://www.geonames.org/export/",
+      "attribution": "GeoNames geographical database, https://www.geonames.org/",
+      "sourceSha256": "7e45fee0f342680b98a43f86c2b23ca3d4e6ffab9c16c145341820f247031f5d",
+      "lastModified": "Wed, 23 Dec 2026 02:57:47 GMT",
+      "etag": "\"243654-663444174886f\""
+    },
+    {
+      "name": "Wikidata ISO 3166-2 subdivision codes",
+      "url": "https://www.wikidata.org/",
+      "datasetUrl": "https://query.wikidata.org/sparql",
+      "query": "SELECT ?gn ?iso WHERE { ?item wdt:P300 ?iso ; wdt:P1566 ?gn . }",
+      "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "attribution": "Wikidata, https://www.wikidata.org/",
+      "sourceSha256": "2a44599c193596aa2e64eee8a7c96cd7ab2059cf40175c54cd972691104dfcae"
     }
   ],
   "transformations": [
     "Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.",
     "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1.",
+    "Left out places GeoNames marks as abandoned, historical or destroyed (PPLQ, PPLH, PPLW, PPLCH).",
+    "Removed GeoNames duplicates: places with the same name, country, first-level division and population under two IDs keep only the higher-ranked feature (capital, division seat, plain place), then the lower ID; removedDuplicateSourceIds lists the IDs left out.",
+    "Added administrativeLevel2Name from GeoNames admin2Codes: the name of the second-level division (municipality, county or district, depending on the country).",
+    "Added isoCode to divisions: the ISO 3166-2 code (Wikidata P300) of the Wikidata item whose GeoNames ID (P1566) matches the division, when exactly one code of that item belongs to the division's country.",
     "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."
   ],
   "limitations": [
-    "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
+    "This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.",
     "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
     "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
-    "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."
+    "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division."
+  ],
+  "removedDuplicateSourceIds": [
+    "7987",
+    "8729",
+    "110060",
+    "300258",
+    "305460",
+    "311308",
+    "322557",
+    "404592",
+    "580994",
+    "624805",
+    "691876",
+    "699430",
+    "713652",
+    "1332083",
+    "1335232",
+    "1688035",
+    "1807104",
+    "1810671",
+    "1906153",
+    "2032051",
+    "2241372",
+    "2287981",
+    "2409215",
+    "2517349",
+    "2525725",
+    "2612022",
+    "2617176",
+    "2619221",
+    "2623628",
+    "2636826",
+    "2645411",
+    "2807214",
+    "3059436",
+    "3314017",
+    "4592487",
+    "4970940",
+    "5048493",
+    "5098086",
+    "5214810",
+    "5475668",
+    "6244896",
+    "7261646",
+    "7262464",
+    "7315235",
+    "7900710",
+    "8629790",
+    "10630881",
+    "11258566",
+    "11980175",
+    "13732293"
   ],
   "counts": {
-    "places": 34301,
-    "countries": 244,
-    "administrativeDivisions": 3803
+    "places": 172366,
+    "countries": 246,
+    "administrativeDivisions": 3803,
+    "divisionsWithIsoCode": 3295
   },
-  "contentSha256": "6c8fe369972d85ed39f3f74b93253daeae7acd9c63893357f2df534860ef59b8",
-  "divisionsSha256": "4e74d9dc5ee051e608881518a22e6b2b3e9d43858cb873f06366515c8989af72",
-  "versionHash": "db05992532aadab5996afaf634a03cb59de772faf31f8024890de39c3ec92d10",
+  "contentSha256": "200389ef1ac3c6412705f4f5f133b084279c96206d565cc668d0470052c414a4",
+  "divisionsSha256": "a25c33cf98d532141e380f780db53910aca91f81f0cbf3ba6dd6eef2995c5759",
+  "versionHash": "81bb841eb81bd128cb0e9bd400a9c9fa729a1ead25e7ecf4842adc4b1822fc2a",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",
@@ -62,16 +142,17 @@
     "shareAlike": "not-required",
     "fieldRestrictions": [],
     "termsUrl": "https://www.geonames.org/export/",
-    "assessmentNote": "O recorte cities15000 é distribuído por GeoNames sob CC BY 4.0. Preservar atribuição, link à fonte e avisos; população pode estar incompleta."
+    "assessmentNote": "O recorte cities1000 e os nomes das divisões são distribuídos por GeoNames sob CC BY 4.0; os códigos ISO 3166-2 vêm do Wikidata (CC0). Preservar atribuição, link à fonte e avisos; população pode estar incompleta."
   },
   "rightsReview": {
     "status": "conditional",
     "evidence": [
       "https://www.geonames.org/export/",
-      "https://creativecommons.org/licenses/by/4.0/"
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://www.wikidata.org/wiki/Wikidata:Licensing"
     ],
-    "note": "GeoNames cities15000 extract is declared CC BY 4.0. Preserve attribution, source link and modification notice; underlying source coverage and record accuracy are not guaranteed.",
-    "reviewedAt": "2026-12-12",
+    "note": "GeoNames cities1000 extract, admin1 and admin2 names are declared CC BY 4.0; Wikidata ISO 3166-2 codes are CC0. Preserve the GeoNames attribution, source link and modification notice; underlying source coverage and record accuracy are not guaranteed.",
+    "reviewedAt": "2026-12-23",
     "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
     "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
   },

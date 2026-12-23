@@ -31,7 +31,7 @@ function getCountryIndex(): Map<string, readonly DeepReadonly<GlobalCity>[]> {
 
 /**
  * Returns the GeoNames cities15000 places of a country: places over 15,000 inhabitants and capitals, not every city.
- * @param identifier Panorama ID, ISO alpha-2 or ISO alpha-3 code of the country.
+ * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code of the country.
  * @returns Frozen places sorted by name; `[]` for an unknown country.
  * @throws {TypeError} When `identifier` is not a string.
  * @example getCitiesByCountry("PT").find((city) => city.name === "Porto")?.population
@@ -45,7 +45,7 @@ export function getCitiesByCountry(identifier: string): DeepReadonly<GlobalCity[
 function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code);
+  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
 }
 
 let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined;

@@ -14,7 +14,7 @@ const loaded = new Map<string, Promise<DeepReadonly<GlobalCity[]>>>();
 /**
  * Loads the GeoNames cities15000 places of one country, without loading the other countries' places.
  * The places are the same, in the same order, as `getCitiesByCountry` from `@getpanorama/data/global/cities` returns.
- * @param identifier Panorama ID, ISO alpha-2 or ISO alpha-3 code of the country (codes are case-insensitive).
+ * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code of the country (codes are case-insensitive).
  * @returns A promise of frozen places sorted by name; `[]` for an unknown country or one without places.
  * @throws {TypeError} When `identifier` is not a string.
  * @example (await loadCities("PT")).find((city) => city.name === "Porto")?.population
@@ -22,7 +22,7 @@ const loaded = new Map<string, Promise<DeepReadonly<GlobalCity[]>>>();
 export function loadCities(identifier: string): Promise<DeepReadonly<GlobalCity[]>> {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code);
+  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
   const load = country ? cityLoaders[country.codes.iso2] : undefined;
   if (!country || !load) return Promise.resolve(freezeSnapshot([]) as DeepReadonly<GlobalCity[]>);
   let pending = loaded.get(country.codes.iso2);

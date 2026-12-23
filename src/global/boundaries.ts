@@ -16,7 +16,7 @@ let boundaryIndex: Map<string, DeepReadonly<CountryBoundary>> | undefined;
 /**
  * Returns the boundary of a country or area: a GeoJSON Polygon or MultiPolygon in `geometry`, with the Natural Earth name,
  * sovereign entity and notes. Boundaries follow Natural Earth's cartographic conventions, not a legal position.
- * @param identifier Panorama ID, ISO alpha-2 or ISO alpha-3 code (codes are case-insensitive).
+ * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code (codes are case-insensitive).
  * @returns The frozen boundary, or `undefined` for an unknown country or one without a boundary (78 of 252 have none).
  * @throws {TypeError} When `identifier` is not a string.
  * @example getCountryBoundary("BR")?.geometry.type // "Polygon"
@@ -24,7 +24,7 @@ let boundaryIndex: Map<string, DeepReadonly<CountryBoundary>> | undefined;
 export function getCountryBoundary(identifier: string): DeepReadonly<CountryBoundary> | undefined {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code);
+  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
   if (!country) return undefined;
   boundaryIndex ??= new Map(countryBoundaries.map((boundary) => [boundary.countryId, boundary]));
   return boundaryIndex.get(country.id);

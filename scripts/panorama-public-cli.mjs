@@ -73,6 +73,9 @@ function csvFor(rows, { columns, jsonColumns, lists }) {
 
 class UsageError extends Error {}
 
+/** Plain words for the rights review status; the raw status stays in --json and in the sidecar. */
+const rightsLabel = (status) => ({ conditional: "attribution required", open: "open" })[status] ?? status;
+
 /** Reject anything not declared, so a typo never silently changes the output. */
 function parseArguments(args, { flags = [], options = [], maxPositionals }) {
   const values = {};
@@ -131,17 +134,17 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
   if (args[0] === "datasets") {
     const { values, positionals: [id] } = parseArguments(args.slice(1), { flags: ["--json"], maxPositionals: 1 });
     const result = id === undefined ? api.listDatasets() : api.getDataset(id);
-    if (!result) throw new UsageError(`Dataset not found in this package: ${id}`);
+    if (!result) throw new UsageError(`Dataset not found in this package: ${id}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-    else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${row.rightsReview.status}`).join("\n")}\n`);
-    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${result.rightsReview.status} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n`);
+    else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row.rightsReview.status)}`).join("\n")}\n`);
+    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result.rightsReview.status)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n`);
     return 0;
   }
   if (args[0] === "export") {
     const { values: options, positionals: [requestedId] } = parseArguments(args.slice(1), { options: ["--format", "--output"], maxPositionals: 1 });
     if (requestedId === undefined) throw new UsageError("Missing dataset ID for export.");
     const dataset = api.getDataset(requestedId);
-    if (!dataset) throw new UsageError(`Dataset not found in this package: ${requestedId}`);
+    if (!dataset) throw new UsageError(`Dataset not found in this package: ${requestedId}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     const { id } = dataset;
     const format = options["--format"] ?? "json";
     if (format !== "json" && format !== "csv") throw new UsageError(`Unsupported format: ${format}. Choose json or csv.`);

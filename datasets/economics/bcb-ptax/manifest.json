@@ -1,13 +1,13 @@
 {
   "id": "bcb-ptax",
   "name": "Banco Central do Brasil PTAX: daily closing rates over the last year",
-  "datasetVersion": "0.2.0",
+  "datasetVersion": "0.2.1",
   "createdAt": "2026-12-11T03:23:30.642Z",
-  "importedAt": "2026-12-21T21:38:06.293Z",
+  "importedAt": "2026-12-23T19:29:18.892Z",
   "sourceUpdatedAt": null,
   "referencePeriod": {
-    "from": "2025-12-22",
-    "to": "2026-12-21"
+    "from": "2025-12-23",
+    "to": "2026-12-23"
   },
   "sources": [
     {
@@ -19,44 +19,44 @@
       "attribution": "Banco Central do Brasil — PTAX",
       "responses": {
         "USD": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27USD%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "97bf3e15f14a47359b824964a1be8a4f307e0edd01bdc1618f2c57682403682f"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27USD%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "f217291e031b74f458b7d7cbfe3a142a3ff745ac714bb2cde7a75ec6b1b79123"
         },
         "EUR": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27EUR%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "ff5f57d9594a38302d7e6a32472414a66069b84c6b0b7d943b2466a6a7b18a7f"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27EUR%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "dac091dabadfc674cf53a46f81cdf7a62d3baab20483a9be6fbc224b66289359"
         },
         "GBP": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27GBP%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "37117278e0637cbff0407e03ca20b2dbc99b6c6ddf76472440af664b5bd9ccca"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27GBP%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "d1c0aa8452f6ead8f1efc292b7cc52c5f381cad8396ff946f0b8e98774a0d6b1"
         },
         "JPY": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27JPY%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "11285e53013d319a506a5562559f178df9a0a580dd244f2c46f95b71b2e07667"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27JPY%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "a8b37e22a26f6cb8f1bc40767de777bcfc47724901a25d639e52da058cf9bd32"
         },
         "AUD": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27AUD%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "21786327244910fa446c80e6161988f788926e9151029d13a4959a63f8d7565c"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27AUD%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "61fb61efb432202f3f57b1338fb52236a1934d7c78b0bc956de4267feb45a2dc"
         },
         "CAD": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CAD%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "d476f59ffc3a8a27b71362e7e12d030702f3a8c430b0c26d8d946cb66bea8d66"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CAD%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "d5e3161b1174cd6e27389bd474e501cbb2a180306c466ce7104906cde40f50ac"
         },
         "CHF": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CHF%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "728ef7e9baf3954d4834b7d966a630204e5ec1fa32e2f660b5742ad2e33e7371"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27CHF%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "1438777fb6cdec928f127e5d46d69de9833a079f58a1f4b6dc3263cfe37be38f"
         },
         "DKK": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27DKK%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "9ed13d5c3c1d20379a69762afb7a75c90e0cd78d3225e3800ed0d0fba6bc92b0"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27DKK%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "687edafc6dc19609878e73ca474489a92eb2d5afa92f9c735ae6f1baa2a3eca4"
         },
         "NOK": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27NOK%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "454ce95f74a7a1e02c808d353866cb8f62cc0f60e7ddf3a99b852627db8c7ba5"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27NOK%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "f6324adefcd807da6bc8ee5a666127a0af565b6aa14e94f36ceb68a0c0c6e055"
         },
         "SEK": {
-          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27SEK%27&%40dataInicial=%2712-21-2025%27&%40dataFinalCotacao=%2712-21-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
-          "sha256": "222676dd804bdc384060da2d0741adcc0f4aeb682cdb2cb1267a7a78ff97ab38"
+          "url": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?%40moeda=%27SEK%27&%40dataInicial=%2712-23-2025%27&%40dataFinalCotacao=%2712-23-2026%27&%24filter=tipoBoletim%20eq%20%27Fechamento%27&%24top=2000&%24format=json",
+          "sha256": "9f1951ad20c0fffc9b62337738ae6d06245a410913ddbf48a01054c6a73d9a92"
         }
       }
     }
@@ -85,11 +85,11 @@
   "counts": {
     "currencies": 10,
     "observations": 10,
-    "history": 2490
+    "history": 2500
   },
-  "contentSha256": "5af8fa9193b2ed8a53bb04f184a6a32739b5821ad0a69a6a1b1626dca0858fd4",
-  "historySha256": "070697fb96878d574368e90ed43a0995d10cf661b0423f3c4617318825d1894a",
-  "versionHash": "74dff412af283ab5a91957789b2991dd22bd6490ba25bd73cabb70d124c02269",
+  "contentSha256": "5607b5886bdd16f02e9a07b3196822b5e9a6ec7e4ac1e6828bb62d566e75b11b",
+  "historySha256": "01dd2308a41d3df61081e13a58366c1ab720f0e87b3624e7acbafc2aa18ff6cc",
+  "versionHash": "d3921ec77a3360565f8950c7b211fff4b8469a45c1f7c648bcb1c97c616906c6",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

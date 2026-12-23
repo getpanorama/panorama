@@ -3,11 +3,13 @@
  * Compatibility entry point containing the complete public API.
  * Prefer domain subpaths when an application only needs one dataset.
  */
-export { getCountry, searchCountries, countries, countriesManifest } from "./global/countries.js";
+export { getCountry, searchCountries, getCountriesByCallingCode, getCountriesByCurrency, countries, countriesManifest } from "./global/countries.js";
 export type { CountryQueryOptions, PanoramaLocale, CountryOrArea } from "./global/countries.js";
 export type { DeepReadonly } from "./shared/immutable.js";
 export { getCountryBoundary, countryBoundaries } from "./global/boundaries.js";
 export { loadCities, cityCountryCodes } from "./global/city-loader.js";
+export { countryNameLocales, resolveCountryNameLocale, loadCountryNames, getCountryName, findCountryCodeByName, loadCurrencyNames, getCurrencyName, loadLanguageNames, getLanguageName } from "./global/country-names.js";
+export type { CountryNames, CurrencyNames, LanguageNames } from "./global/country-names.js";
 export type { CountryBoundary } from "./global/types.js";
 export { getCitiesByCountry, cities, citiesManifest, administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision } from "./global/cities.js";
 export type { AdministrativeDivision, GlobalCity } from "./global/types.js";
@@ -16,5 +18,7 @@ export type { CurrencyQuote } from "./global/types.js";
 export type { CurrencyQuoteHistoryOptions } from "./economics/ptax.js";
 export { getEuropeanRegionalPopulation, europeanRegionalPopulation, europeanRegionalPopulationManifest } from "./europe/index.js";
 export type { EuropeanRegionalPopulationManifest, EuropeanRegionalPopulationObservation } from "./europe/index.js";
+export { getWikipediaTrends, getCountryWikipediaTrends, getNewsAttention, wikipediaTrendLanguages, wikipediaTrends, newsAttention, weeklyTrendsManifest } from "./trends/index.js";
+export type { NewsAttention, WeeklyTrendsManifest, WikipediaTrend } from "./trends/index.js";
 export { getDataset, getSchemaCatalog, listDatasets } from "./public-catalog.js";
 export type { PublicDatasetId, PublicDataset, PublicSchemaCatalog, PublicSchemaField, PublicForeignKey, PublicSchemaResource } from "./public-catalog.js";

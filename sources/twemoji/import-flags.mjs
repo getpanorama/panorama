@@ -61,7 +61,7 @@ const importedAt = new Date().toISOString();
 const contentSha256 = createHash("sha256").update(JSON.stringify(countries)).digest("hex");
 const orderedImageHashes = Object.fromEntries(countries.filter((country) => imageHashes[country.codes.iso2]).map((country) => [country.codes.iso2, imageHashes[country.codes.iso2]]));
 const flagImageAssetsSha256 = createHash("sha256").update(JSON.stringify(orderedImageHashes)).digest("hex");
-const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256, boundariesSha256: oldManifest.boundariesSha256 ?? null });
+const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256, boundariesSha256: oldManifest.boundariesSha256 ?? null, namesSha256: oldManifest.namesSha256 ?? null });
 const oldVersionManifest = { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 };
 const flagsSource = {
   name: "Twemoji flag graphics", version,
@@ -100,7 +100,7 @@ for (const country of checkedCountries.filter((item) => item.flagImage)) {
 }
 const checkedAssetHashes = checkedManifest.sources.find((source) => source.name === "Twemoji flag graphics")?.assetSha256 ?? {};
 const checkedAssetsSha256 = createHash("sha256").update(JSON.stringify(checkedAssetHashes)).digest("hex");
-const checkedVersionHash = countryVersionHash({ contentSha256: checkedManifest.contentSha256, flagImageAssetsSha256: checkedAssetsSha256, boundariesSha256: checkedManifest.boundariesSha256 ?? null });
+const checkedVersionHash = countryVersionHash({ contentSha256: checkedManifest.contentSha256, flagImageAssetsSha256: checkedAssetsSha256, boundariesSha256: checkedManifest.boundariesSha256 ?? null, namesSha256: checkedManifest.namesSha256 ?? null });
 if (checkedManifest.flagImageAssetsSha256 !== checkedAssetsSha256 || checkedManifest.versionHash !== checkedVersionHash) {
   throw new Error("Staged flag asset collection hashes do not match the manifest version hash.");
 }

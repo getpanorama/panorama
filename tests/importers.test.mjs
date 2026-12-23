@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import zlibSync from "node:zlib";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readCities, writeCityFiles } from "../sources/shared/city-files.mjs";
@@ -33,7 +34,8 @@ before(async () => {
   temporary = await mkdtemp(join(tmpdir(), "panorama-importers-"));
   template = join(temporary, "template");
   await mkdir(join(template, "scripts"), { recursive: true });
-  for (const path of ["sources", "validators", "metadata", "datasets", "scripts/update-global-datasets.mjs"]) {
+  await mkdir(join(template, "src/global"), { recursive: true });
+  for (const path of ["sources", "validators", "metadata", "datasets", "scripts/update-global-datasets.mjs", "src/global/country-name-loaders.ts"]) {
     if (!existsSync(resolve(root, path))) continue;
     await cp(resolve(root, path), join(template, path), { recursive: true });
   }
@@ -59,7 +61,7 @@ async function workspace(run) {
     });
   };
   const validate = (name) => spawnSync(process.execPath, [join(directory, "validators", name)], { encoding: "utf8" });
-  try { await run({ json, save, importFrom, validate }); }
+  try { await run({ json, save, importFrom, validate, directory }); }
   finally { await rm(directory, { recursive: true, force: true }); }
 }
 
@@ -356,5 +358,70 @@ test("PTAX: a closing bulletin that buys above its sell rate is refused and the 
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /buy above sell/);
     assert.deepEqual(await json(`${paths.ptax}/manifest.json`), before);
+  });
+});
+
+// A stored (uncompressed) zip with one file, as GDELT publishes its daily events.
+function storedZip(name, content) {
+  const { crc32 } = zlibSync;
+  const data = Buffer.from(content);
+  const fileName = Buffer.from(name);
+  const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt32LE(crc32(data), 14);
+  local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(fileName.length, 26);
+  const central = Buffer.alloc(46); central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt32LE(crc32(data), 16);
+  central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24); central.writeUInt16LE(fileName.length, 28);
+  const centralOffset = local.length + fileName.length + data.length;
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + fileName.length, 12); end.writeUInt32LE(centralOffset, 16);
+  return Buffer.concat([local, fileName, data, central, fileName, end]);
+}
+
+test("weekly trends: sums the week, drops non-articles, maps GDELT FIPS codes and is stable on a rerun", available("sources/trends/import-weekly-trends.mjs"), async () => {
+  await workspace(async ({ json, importFrom, validate, directory }) => {
+    const path = "datasets/trends/weekly-trends";
+    // A first import: the committed snapshot would refuse a fixture this small as a shrunken source.
+    await rm(join(directory, path), { recursive: true, force: true });
+    const siteinfo = { query: { general: { mainpage: "Main Page" }, namespaces: { 0: { id: 0, name: "" }, [-1]: { id: -1, name: "Special", canonical: "Special" }, 4: { id: 4, name: "Wikipedia", canonical: "Project" } }, namespacealiases: [{ id: 4, alias: "WP" }] } };
+    const top = { items: [{ articles: [{ article: "Main_Page", views: 9e6 }, { article: "Special:Search", views: 8e6 }, { article: "WP:About", views: 7e6 }, { article: "Rio_de_Janeiro", views: 300 }, { article: "São_Paulo", views: 200 }] }] };
+    const brazil = { items: [{ articles: [{ project: "pt.wikipedia", article: "Pelé", views_ceil: 1000 }, { project: "en.wiktionary", article: "word", views_ceil: 5000 }, { project: "en.wikipedia", article: "Brazil", views_ceil: 400 }] }] };
+    // GDELT columns used: 33 NumArticles, 34 AvgTone, 51 ActionGeo_CountryCode (FIPS: BR is Brazil, GM is Germany).
+    const event = (fips, articles, tone) => Object.assign(Array(58).fill(""), { 33: String(articles), 34: String(tone), 51: fips }).join("\t");
+    const events = [...Array(6000).fill(event("BR", 2, -1)), ...Array(4000).fill(event("GM", 1, 4)), event("XX", 50, 0)].join("\n");
+    const countryInfo = "#ISO\tISO3\tISO-Numeric\tfips\tCountry\nBR\tBRA\t076\tBR\tBrazil\nDE\tDEU\t276\tGM\tGermany\n";
+    const routes = [
+      { match: ["/w/api.php", "siteinfo"], body: JSON.stringify(siteinfo) },
+      { match: ["/top-per-country/BR/"], body: JSON.stringify(brazil) },
+      { match: ["/top-per-country/"], body: "{}", status: 404 },
+      { match: ["/pageviews/top/"], body: JSON.stringify(top) },
+      { match: ["countryInfo.txt"], body: countryInfo },
+      { match: ["data.gdeltproject.org/events/"], body: storedZip("events.CSV", events) },
+    ];
+    Object.assign(process.env, { PANORAMA_TRENDS_TODAY: "2026-12-23T10:00:00Z", PANORAMA_TRENDS_PACE_MS: "0" });
+    try {
+      succeeded(await importFrom("sources/trends/import-weekly-trends.mjs", routes));
+      const manifest = await json(`${path}/manifest.json`);
+      const observations = await json(`${path}/observations.json`);
+      assert.deepEqual(manifest.referencePeriod, { from: "2026-12-14", to: "2026-12-20" });
+      assert.deepEqual(observations.filter((row) => row.id.startsWith("language:pt:")).map(({ title, views, url }) => ({ title, views, url })), [
+        { title: "Rio de Janeiro", views: 2100, url: "https://pt.wikipedia.org/wiki/Rio_de_Janeiro" },
+        { title: "São Paulo", views: 1400, url: "https://pt.wikipedia.org/wiki/S%C3%A3o_Paulo" },
+      ]);
+      assert.deepEqual(observations.filter((row) => row.scope === "country").map(({ id, project, title, views }) => ({ id, project, title, views })), [
+        { id: "country:BR:1", project: "pt.wikipedia", title: "Pelé", views: 7000 },
+        { id: "country:BR:2", project: "en.wikipedia", title: "Brazil", views: 2800 },
+      ]);
+      assert.deepEqual(await json(`${path}/news.json`), [
+        { countryCode: "BR", countryId: observations.find((row) => row.countryCode === "BR").countryId, events: 42000, articles: 84000, averageTone: -1 },
+        { countryCode: "DE", countryId: (await json("datasets/geography/global-countries/countries.json")).find((country) => country.codes.iso2 === "DE").id, events: 28000, articles: 28000, averageTone: 4 },
+      ]);
+      succeeded(validate("weekly-trends.mjs"));
+      succeeded(validate("dataset-redistribution.mjs"));
+      succeeded(await importFrom("sources/trends/import-weekly-trends.mjs", routes));
+      const rerun = await json(`${path}/manifest.json`);
+      for (const field of ["datasetVersion", "contentSha256", "newsSha256", "versionHash", "createdAt", ...distributionFields]) assert.deepEqual(rerun[field], manifest[field], field);
+    } finally {
+      delete process.env.PANORAMA_TRENDS_TODAY;
+      delete process.env.PANORAMA_TRENDS_PACE_MS;
+    }
   });
 });

@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -35,7 +35,7 @@
   "sideEffects": false,
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=18.20.0"
   },
   "files": [
     "dist-public",
@@ -48,9 +48,9 @@
     "docs/recipes.md",
     "docs/data-trust.md",
     "docs/VERSIONING.md",
-    "docs/exemplos/python/README.md",
-    "docs/exemplos/python/consultar_paises.py",
-    "docs/exemplos/typescript/consultar.ts",
+    "docs/examples/python/README.md",
+    "docs/examples/python/query_countries.py",
+    "docs/examples/typescript/query.ts",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
@@ -70,47 +70,68 @@
   "exports": {
     ".": {
       "types": "./dist-public/src/public.d.ts",
-      "import": "./dist-public/src/public.js"
+      "import": "./dist-public/src/public.js",
+      "default": "./dist-public/src/public.js"
     },
     "./all": {
       "types": "./dist-public/src/all.d.ts",
-      "import": "./dist-public/src/all.js"
+      "import": "./dist-public/src/all.js",
+      "default": "./dist-public/src/all.js"
     },
     "./global": {
       "types": "./dist-public/src/global/countries.d.ts",
-      "import": "./dist-public/src/global/countries.js"
+      "import": "./dist-public/src/global/countries.js",
+      "default": "./dist-public/src/global/countries.js"
     },
     "./global/countries": {
       "types": "./dist-public/src/global/countries.d.ts",
-      "import": "./dist-public/src/global/countries.js"
+      "import": "./dist-public/src/global/countries.js",
+      "default": "./dist-public/src/global/countries.js"
     },
     "./global/cities": {
       "types": "./dist-public/src/global/cities.d.ts",
-      "import": "./dist-public/src/global/cities.js"
+      "import": "./dist-public/src/global/cities.js",
+      "default": "./dist-public/src/global/cities.js"
     },
     "./global/cities/load": {
       "types": "./dist-public/src/global/city-loader.d.ts",
-      "import": "./dist-public/src/global/city-loader.js"
+      "import": "./dist-public/src/global/city-loader.js",
+      "default": "./dist-public/src/global/city-loader.js"
+    },
+    "./global/names": {
+      "types": "./dist-public/src/global/country-names.d.ts",
+      "import": "./dist-public/src/global/country-names.js",
+      "default": "./dist-public/src/global/country-names.js"
     },
     "./global/boundaries": {
       "types": "./dist-public/src/global/boundaries.d.ts",
-      "import": "./dist-public/src/global/boundaries.js"
+      "import": "./dist-public/src/global/boundaries.js",
+      "default": "./dist-public/src/global/boundaries.js"
     },
     "./global/data": {
       "types": "./dist-public/src/global/country-data.d.ts",
-      "import": "./dist-public/src/global/country-data.js"
+      "import": "./dist-public/src/global/country-data.js",
+      "default": "./dist-public/src/global/country-data.js"
     },
     "./economics/ptax": {
       "types": "./dist-public/src/economics/ptax.d.ts",
-      "import": "./dist-public/src/economics/ptax.js"
+      "import": "./dist-public/src/economics/ptax.js",
+      "default": "./dist-public/src/economics/ptax.js"
     },
     "./catalog": {
       "types": "./dist-public/src/public-catalog.d.ts",
-      "import": "./dist-public/src/public-catalog.js"
+      "import": "./dist-public/src/public-catalog.js",
+      "default": "./dist-public/src/public-catalog.js"
     },
     "./europe": {
       "types": "./dist-public/src/europe/index.d.ts",
-      "import": "./dist-public/src/europe/index.js"
+      "import": "./dist-public/src/europe/index.js",
+      "default": "./dist-public/src/europe/index.js"
+    },
+    "./trends": {
+      "types": "./dist-public/src/trends/index.d.ts",
+      "import": "./dist-public/src/trends/index.js",
+      "default": "./dist-public/src/trends/index.js"
     }
   },
   "scripts": {
@@ -126,8 +147,9 @@
     "data:update:timezones": "node sources/iana/import-time-zones.mjs",
     "data:update:ptax": "node sources/bcb/import-ptax.mjs",
     "data:update:europe": "node sources/eurostat/import-nuts3-population.mjs",
+    "data:update:trends": "node sources/trends/import-weekly-trends.mjs",
     "test": "npm run build && node --test",
-    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/dataset-redistribution.mjs"
+    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/weekly-trends.mjs && node validators/dataset-redistribution.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

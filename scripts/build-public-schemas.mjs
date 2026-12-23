@@ -12,6 +12,7 @@ const datasets = [
   { id: "global-cities", file: "datasets/geography/global-cities/by-country", parts: true, key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
   { id: "bcb-ptax", file: "datasets/economics/bcb-ptax/observations.json", key: ["baseCurrency", "quoteCurrency", "referenceDate"] },
   { id: "eurostat-nuts3-population", file: "datasets/demography/eurostat-nuts3-population/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
+  { id: "weekly-trends", file: "datasets/trends/weekly-trends/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
 ];
 
 function schemaFor(values) {

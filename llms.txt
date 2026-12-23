@@ -2,24 +2,27 @@
 
 > Offline, typed reference data for JavaScript and TypeScript: countries, states, cities, time zones and exchange rates. Each dataset records its source, import date, license, SHA-256 hash and limitations. No runtime dependencies and no network calls.
 
-Install: `npm install @getpanorama/data`. ESM-only, Node.js 22.12 or later (also Bun, Deno and browsers through a bundler). Each dataset has its own import path; the root `@getpanorama/data` exports only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`).
+Install: `npm install @getpanorama/data`. ES modules: `import` on Node.js 18.20 or later, `require()` on Node.js 20.19 or later (also Bun, Deno and browsers through a bundler). Each dataset has its own import path; the root `@getpanorama/data` exports only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`).
+
+MCP server for AI assistants: `npx -y @getpanorama/data mcp` (stdio; tools get_country, search_countries, list_countries, translate_names, get_states, find_places, get_exchange_rates, get_trends, list_sources).
 
 ## Datasets
 
-- `global-countries`: 252 countries and territories with ISO codes, capital, currencies, languages, time zones and flag. Import `@getpanorama/data/global/countries` (`getCountry`, `searchCountries`; `locale: "pt-BR"` gives Portuguese names). Outlines for 174 at 1:110m in `@getpanorama/data/global/boundaries` (`getCountryBoundary`). Sources: Natural Earth, GeoNames, Unicode CLDR, IANA, Twemoji.
+- `global-countries`: 252 countries and territories with ISO codes, capital, currencies, languages, time zones and flag. Import `@getpanorama/data/global/countries` (`getCountry`, `searchCountries`; `locale: "pt-BR"` gives Brazilian Portuguese names). Find countries by calling code or currency with `getCountriesByCallingCode("+351")` and `getCountriesByCurrency("EUR")`. Country, currency and language names in 104 languages, one file loaded at a time, in `@getpanorama/data/global/names` (`getCountryName("DE", "ja")`, `findCountryCodeByName("alemanha", "pt-BR")`, `getCurrencyName("BRL", "ja")`, `getLanguageName("pt", "es")`). Outlines for 174 at 1:110m in `@getpanorama/data/global/boundaries` (`getCountryBoundary`). Sources: Natural Earth, GeoNames, Unicode CLDR, IANA, Twemoji.
 - `global-cities`: 172,366 places (over 1,000 inhabitants, plus division seats; 99% of Brazilian municipalities) and 3,803 states, provinces and regions with ISO 3166-2 codes where Wikidata has one, from GeoNames and Wikidata. Import `@getpanorama/data/global/cities/load` (`await loadCities("BR")`, one country at a time) or `@getpanorama/data/global/cities` (`getCitiesByCountry`, `getAdministrativeDivisions`, `getAdministrativeDivision`, `getCityAdministrativeDivision`; loads everything at once).
 - `bcb-ptax`: daily PTAX closing rates for 10 currencies over the last year, from the Central Bank of Brazil. Import `@getpanorama/data/economics/ptax` (`getCurrencyQuotes`, `getCurrencyQuoteHistory`).
+- `weekly-trends`: last week's most read Wikipedia articles (50 per edition in 30 languages, 20 per country for about 75 countries) and news attention by country (GDELT events, articles and tone). Import `@getpanorama/data/trends` (`getWikipediaTrends("pt")`, `getCountryWikipediaTrends("BR")`, `getNewsAttention()`). Weekly snapshot; cite the GDELT Project when using the news data.
 - `eurostat-nuts3-population`: population of 1,338 NUTS3 regions in 2025, from Eurostat. Import `@getpanorama/data/europe` (`getEuropeanRegionalPopulation`).
 
 ## Limitations
 
 - Dated snapshots, refreshed with each release; not real-time data.
 - Lookups that find nothing return `undefined` or `[]`. Records are frozen.
-- No CommonJS build.
+- No separate CommonJS build: `require()` needs Node.js 20.19 or later.
 
 ## Licenses
 
-Code: Apache-2.0. Data keeps each source's terms: Natural Earth and IANA are public domain, GeoNames and Twemoji CC BY 4.0, Unicode CLDR Unicode License v3, Eurostat reuse policy with attribution, and `bcb-ptax` ODbL 1.0 (share-alike). See DATA-LICENSES.md before redistributing data.
+Code: Apache-2.0. Data keeps each source's terms: Natural Earth and IANA are public domain, GeoNames and Twemoji CC BY 4.0, Unicode CLDR Unicode License v3, Eurostat reuse policy with attribution, Wikimedia pageviews CC0, GDELT free use with a citation and link, and `bcb-ptax` ODbL 1.0 (share-alike). See DATA-LICENSES.md before redistributing data.
 
 ## Docs
 

@@ -52,9 +52,25 @@ jobs:
         run: |
           rm -rf dist dist-public
           npm run build
+      # The build above is what `npm test` would repeat, so the tests run on it directly. In the private repository the
+      # release-tool tests (export gate, release record) take most of the run; a pull request that does not touch the
+      # release tools, their tests, licence dossiers, manifests or workflows skips them. The release gate runs the whole
+      # suite before every release.
       - name: Test suite
         if: env.FULL_RUN == 'true'
-        run: npm test
+        env:
+          PUBLIC_REPOSITORY: ${{ github.repository == 'getpanorama/panorama' }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          release_tests='tests/(export-gate|release-record)\.test\.mjs'
+          if [ "$PUBLIC_REPOSITORY" = true ] || [ "$EVENT_NAME" != pull_request ] \
+            || git diff --name-only "$PR_BASE...$GITHUB_SHA" | grep -qE '^(scripts/|tests/(support/|export-gate|release-record)|docs/[^/]+/(licenses|releases)/|\.github/|package(-lock)?\.json$|datasets/.*/manifest\.json$)'; then
+            node --test
+          else
+            echo "No release-tool change: skipping the export gate and release record tests (the release gate runs them)."
+            node --test $(ls tests/*.test.mjs | grep -vE "$release_tests")
+          fi
       - name: Validate snapshots, hashes, and provenance
         if: env.FULL_RUN == 'true'
         run: npm run data:validate
@@ -75,6 +91,21 @@ jobs:
       - name: Query the installed package under Bun, Deno, a browser bundle and a Bun bundle
         if: env.FULL_RUN == 'true' && matrix.node == '24.x'
         run: node scripts/verify-runtimes.mjs bun deno browser-bundle bun-build
+      # The package supports older Node.js than the build does: import from 18.20, require() from 20.19. Last, as it switches Node.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.FULL_RUN == 'true' && matrix.node == '24.x'
+        with:
+          node-version: 18.20.x
+      - name: Query the installed package under Node.js 18.20 (import and CLI)
+        if: env.FULL_RUN == 'true' && matrix.node == '24.x'
+        run: node scripts/verify-runtimes.mjs node
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.FULL_RUN == 'true' && matrix.node == '24.x'
+        with:
+          node-version: 20.19.x
+      - name: Query the installed package under Node.js 20.19 (import, require and CLI)
+        if: env.FULL_RUN == 'true' && matrix.node == '24.x'
+        run: node scripts/verify-runtimes.mjs node
       - name: Check patch whitespace
         if: env.FULL_RUN == 'true'
         env:
@@ -219,16 +250,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # In the private repository the Node 22.12.0 job builds the same package, and the build runs both checks; the job
+      # still reports there, so the required check resolves.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.repository == 'getpanorama/panorama'
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.repository == 'getpanorama/panorama'
         with:
           node-version: 22.x
           cache: npm
       - run: npm ci
+        if: github.repository == 'getpanorama/panorama'
       - run: npm run build
+        if: github.repository == 'getpanorama/panorama'
       - name: Public package contents, allowlist and dataset rights gate
+        if: github.repository == 'getpanorama/panorama'
         run: |
           node scripts/check-public-package-content.mjs
           node scripts/check-package-datasets.mjs dist-public

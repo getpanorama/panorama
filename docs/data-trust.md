@@ -22,10 +22,10 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | | |
 |---|---|
 | Dataset | `global-countries` |
-| Dataset version | 0.5.0 |
+| Dataset version | 0.6.0 |
 | Imported on | 2026-12-23 |
 | Reference period | not applicable |
-| Records | `countriesOrAreas` 252, `withBoundary` 174, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247 |
+| Records | `countriesOrAreas` 252, `withBoundary` 174, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 155, `languageNameCodes` 281 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/global` |
 | Content SHA-256 | `c01bf194ae2655367c62d0db9a2c64fe6cd4a131ae9cdfb34e541afde1ee349f` |
@@ -36,7 +36,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - [Natural Earth](https://www.naturalearthdata.com/): license [Public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 - [GeoNames](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [Twemoji flag graphics](https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-- [Unicode CLDR](https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main/pt): license [Unicode License v3](https://www.unicode.org/license.txt).
+- [Unicode CLDR](https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main): license [Unicode License v3](https://www.unicode.org/license.txt).
 - [IANA Time Zone Database](https://www.iana.org/time-zones): license [Public domain](https://data.iana.org/time-zones/tz-link.html).
 
 **Known limitations**
@@ -49,6 +49,8 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.
 - languageNamesPortuguese holds null for language codes CLDR does not name.
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
+- Name files leave out codes the locale does not name, such as the retired AN and CS; names are CLDR's, not official short or long forms.
+- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 153 of the 281 base codes GeoNames lists).
 
 ## GeoNames populated places: cities1000 extract
 
@@ -83,13 +85,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | | |
 |---|---|
 | Dataset | `bcb-ptax` |
-| Dataset version | 0.2.0 |
-| Imported on | 2026-12-21 |
-| Reference period | 2025-12-22 – 2026-12-21 |
-| Records | `currencies` 10, `observations` 10, `history` 2,490 |
+| Dataset version | 0.2.1 |
+| Imported on | 2026-12-23 |
+| Reference period | 2025-12-23 – 2026-12-23 |
+| Records | `currencies` 10, `observations` 10, `history` 2,500 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/economics/ptax` |
-| Content SHA-256 | `5af8fa9193b2ed8a53bb04f184a6a32739b5821ad0a69a6a1b1626dca0858fd4` |
+| Content SHA-256 | `5607b5886bdd16f02e9a07b3196822b5e9a6ec7e4ac1e6828bb62d566e75b11b` |
 | To recompute | `currencyQuotes` from `@getpanorama/data/economics/ptax` |
 
 **Sources**
@@ -128,3 +130,32 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - The source can revise observations and does not expose historical database versions through this API. Panorama preserves each committed snapshot separately.
 - NUTS region names, codes and boundaries can change; this dataset does not include geometry or a historical code crosswalk, and similarly named regions must not be assumed identical.
 - Population counts across years are not included here; this one-period snapshot cannot support a trend or growth calculation.
+
+## Weekly trends: most read Wikipedia articles and news attention by country
+
+| | |
+|---|---|
+| Dataset | `weekly-trends` |
+| Dataset version | 0.1.0 |
+| Imported on | 2026-12-23 |
+| Reference period | 2026-12-14 – 2026-12-20 |
+| Records | `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 234 |
+| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
+| Import | `@getpanorama/data/trends` |
+| Content SHA-256 | `546eb625de87366729c9c94e27624bd6f540b823a9dd6ed195195ce1b2135ccb` |
+| To recompute | `wikipediaTrends` from `@getpanorama/data/trends` |
+
+**Sources**
+
+- [Wikimedia pageviews](https://doc.wikimedia.org/analytics-api/): license [CC0 1.0 (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
+- [GDELT Project](https://www.gdeltproject.org/): license [GDELT terms of use: unlimited and unrestricted use, citation required](https://www.gdeltproject.org/about.html#termsofuse).
+- [GeoNames](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+
+**Known limitations**
+
+- A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).
+- Weekly views are the sum of the days an article was in the daily top list; an article read a lot on days it missed the list is undercounted.
+- Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.
+- Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.
+- GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).
+- Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out.

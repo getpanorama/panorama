@@ -1,0 +1,117 @@
+{
+  "id": "weekly-trends",
+  "name": "Weekly trends: most read Wikipedia articles and news attention by country",
+  "datasetVersion": "0.1.0",
+  "createdAt": "2026-12-23T17:45:42.845Z",
+  "importedAt": "2026-12-23T17:45:42.845Z",
+  "sourceUpdatedAt": null,
+  "referencePeriod": {
+    "from": "2026-12-14",
+    "to": "2026-12-20"
+  },
+  "sources": [
+    {
+      "name": "Wikimedia pageviews",
+      "url": "https://doc.wikimedia.org/analytics-api/",
+      "datasetUrl": "https://wikimedia.org/api/rest_v1/metrics/pageviews/",
+      "license": "CC0 1.0 (public domain dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsUrl": "https://dumps.wikimedia.org/legal.html",
+      "attribution": "Pageview data from the Wikimedia Foundation (CC0)."
+    },
+    {
+      "name": "GDELT Project",
+      "url": "https://www.gdeltproject.org/",
+      "datasetUrl": "https://data.gdeltproject.org/events/",
+      "license": "GDELT terms of use: unlimited and unrestricted use, citation required",
+      "licenseUrl": "https://www.gdeltproject.org/about.html#termsofuse",
+      "attribution": "News event data from the GDELT Project, https://www.gdeltproject.org/."
+    },
+    {
+      "name": "GeoNames",
+      "url": "https://www.geonames.org/",
+      "datasetUrl": "https://download.geonames.org/export/dump/countryInfo.txt",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "termsUrl": "https://www.geonames.org/export/",
+      "attribution": "FIPS to ISO country codes from the GeoNames geographical database, https://www.geonames.org/."
+    }
+  ],
+  "sourceResponses": {
+    "siteinfo": {
+      "requests": 62,
+      "sha256": "4e166397930ac5f1d9126633100d54863cf2f37e6d0d566f795fdeae5da69b2d"
+    },
+    "top": {
+      "requests": 210,
+      "sha256": "daa598f179aa60c44ca05d3a60b03ad9d91d95bfaa5723172ec89a60e6e96dd5"
+    },
+    "country": {
+      "requests": 1764,
+      "sha256": "8d80d24e4c530027b71dcad9bc7faa7fbf8caaacc6bf396b55251663c4961a2d"
+    },
+    "geonames": {
+      "requests": 1,
+      "sha256": "141cc2100ac58d16e991b9f4aed45a18c48490b5093dab60ec8c14d74d0c3d8d"
+    },
+    "gdelt": {
+      "requests": 7,
+      "sha256": "e446b7658cf1437d82e1b54a1b5c626c3dc6398b1475f0ec3e2d46d5a2782260"
+    }
+  },
+  "transformations": [
+    "observations.json, scope \"language\": for each of the listed Wikipedia language editions, the daily top-1000 lists (all access methods, user traffic) of the seven days are summed per article; the 50 articles with most views are kept.",
+    "observations.json, scope \"country\": for each country, the daily top lists by country of the seven days are summed per article (views_ceil), keeping Wikipedia editions only; the 20 articles with most views are kept.",
+    "Both lists leave out the main page and pages outside the main namespace (special pages, portals, talk and project pages), using each wiki's namespace names and aliases.",
+    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals."
+  ],
+  "limitations": [
+    "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",
+    "Weekly views are the sum of the days an article was in the daily top list; an article read a lot on days it missed the list is undercounted.",
+    "Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.",
+    "Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.",
+    "GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).",
+    "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out."
+  ],
+  "counts": {
+    "observations": 2460,
+    "wikipediaLanguageArticles": 1500,
+    "wikipediaCountryArticles": 960,
+    "wikipediaLanguages": 30,
+    "wikipediaCountries": 75,
+    "newsCountries": 234
+  },
+  "contentSha256": "546eb625de87366729c9c94e27624bd6f540b823a9dd6ed195195ce1b2135ccb",
+  "newsSha256": "aea289080ddcf7c5d4c737bf800b74e0fea23b39454e3fe61d67d069936474f5",
+  "versionHash": "682fa1bd480735d01010db6b0c4f3922e20eb0a86fa2c61ce8d639fd4e1a8201",
+  "redistribution": {
+    "status": "confirmed-with-conditions",
+    "localUse": "allowed",
+    "sourceAccess": "public-no-auth",
+    "redistributeOriginal": "allowed-with-conditions",
+    "redistributeAdapted": "allowed-with-conditions",
+    "commercialUse": "allowed-with-conditions",
+    "attribution": "required",
+    "shareAlike": "not-required",
+    "fieldRestrictions": [],
+    "termsUrl": "https://www.gdeltproject.org/about.html#termsofuse",
+    "assessmentNote": "Wikimedia pageviews are CC0. GDELT allows redistribution and commercial use with a citation and a link to gdeltproject.org. The FIPS mapping comes from GeoNames (CC BY 4.0)."
+  },
+  "rightsReview": {
+    "status": "conditional",
+    "reviewedAt": "2026-12-23",
+    "evidence": [
+      "https://dumps.wikimedia.org/legal.html",
+      "https://dumps.wikimedia.org/other/pageviews/readme.html",
+      "https://www.gdeltproject.org/about.html#termsofuse",
+      "https://www.geonames.org/export/"
+    ],
+    "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+    "scope": "observations.json (Wikimedia pageview rankings) and news.json (GDELT event counts and tone by country) as distributed.",
+    "note": "Pageview data are CC0. GDELT requires a citation and a link to https://www.gdeltproject.org/ with any use or redistribution; GeoNames requires credit."
+  },
+  "packageFiles": [
+    "observations.json",
+    "news.json"
+  ]
+}

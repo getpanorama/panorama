@@ -3,6 +3,7 @@ import countriesManifestJson from "../datasets/geography/global-countries/manife
 import citiesManifestJson from "../datasets/geography/global-cities/manifest.json" with { type: "json" };
 import quotesManifestJson from "../datasets/economics/bcb-ptax/manifest.json" with { type: "json" };
 import eurostatManifestJson from "../datasets/demography/eurostat-nuts3-population/manifest.json" with { type: "json" };
+import trendsManifestJson from "../datasets/trends/weekly-trends/manifest.json" with { type: "json" };
 import { requireText } from "./shared/input.js";
 import schemaCatalogJson from "../schemas/catalog.json" with { type: "json" };
 
@@ -13,7 +14,7 @@ type Manifest = {
   rightsReview: { status: "conditional"; reviewedAt: string; evidence: string[]; note: string };
 };
 /** IDs of the datasets in this package; `getDataset` also accepts any string and returns `undefined` for unknown ones. */
-export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population";
+export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population" | "weekly-trends";
 
 export interface PublicDataset {
   id: string; name: string; version: string; importedAt: string; contentSha256: string;
@@ -50,6 +51,7 @@ const rows: Array<[Manifest, string, string[]]> = [
   [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["lugares-povoados-do-mundo.csv", "estados-e-provincias.csv"]],
   [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["cotacoes-ptax-banco-central.csv", "cotacoes-ptax-historico.csv"]],
   [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["populacao-regional-europeia.csv"]],
+  [trendsManifestJson as Manifest, "@getpanorama/data/trends", []],
 ];
 function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): PublicDataset {
   const descriptor = schemasByDataset.get(manifest.id);

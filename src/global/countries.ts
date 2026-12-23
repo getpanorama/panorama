@@ -9,9 +9,19 @@ export interface CountryQueryOptions { locale?: PanoramaLocale; }
 function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("en");
 }
+/**
+ * The CLDR "pt" (Brazilian Portuguese) name first; Natural Earth's where CLDR has none or uses a disambiguation form
+ * ("Congo - Kinshasa", "Mianmar (Birmânia)"); then the English name.
+ */
+function brazilianPortugueseName(country: DeepReadonly<CountryOrArea>): string {
+  const cldr = country.names.cldrPortuguese;
+  const naturalEarth = country.names.naturalEarthPortuguese;
+  if (cldr && !(naturalEarth && /\s-\s|\(/.test(cldr))) return cldr;
+  return naturalEarth ?? cldr ?? country.name;
+}
 function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: PanoramaLocale): DeepReadonly<CountryOrArea> {
   if (!locale) return country;
-  const name = locale === "pt-BR" ? country.names.naturalEarthPortuguese ?? country.names.cldrPortuguese ?? country.name : country.names.naturalEarthEnglish ?? country.name;
+  const name = locale === "pt-BR" ? brazilianPortugueseName(country) : country.names.naturalEarthEnglish ?? country.name;
   return name === country.name ? country : freezeSnapshot({ ...country, name }) as DeepReadonly<CountryOrArea>;
 }
 /**
@@ -52,6 +62,34 @@ export function searchCountries(query: string, options: CountryQueryOptions = {}
     .filter(({ score }) => score < 4)
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map(({ country }) => localizedCountry(country, options.locale)));
+}
+/**
+ * Countries and areas that use a calling code. `"+1"` returns every country of the North American plan whose code is
+ * exactly `+1`; a longer code such as `"+1 684"` or `"1-684"` returns the country with that area code (American Samoa).
+ * @param code The calling code, with or without `+`, spaces or hyphens: `"+55"`, `"55"`, `"+1-684"`.
+ * @returns Frozen matches in snapshot order; `[]` when no country uses the code.
+ * @throws {TypeError} When `code` is not a string.
+ * @example getCountriesByCallingCode("+351").map((country) => country.codes.iso2) // ["PT"]
+ */
+export function getCountriesByCallingCode(code: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea[]> {
+  const digits = requireText(code, "code").replace(/\D/g, "");
+  if (!digits) return freezeSnapshot([]) as DeepReadonly<CountryOrArea[]>;
+  return freezeSnapshot(countries
+    .filter((country) => country.callingCodes.some((callingCode) => callingCode.replace(/\D/g, "") === digits))
+    .map((country) => localizedCountry(country, options.locale)));
+}
+/**
+ * Countries and areas that use a currency.
+ * @param code ISO 4217 code, case-insensitive: `"EUR"`.
+ * @returns Frozen matches in snapshot order; `[]` when no country uses the currency.
+ * @throws {TypeError} When `code` is not a string.
+ * @example getCountriesByCurrency("XOF").length // the eight countries of the West African CFA franc
+ */
+export function getCountriesByCurrency(code: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea[]> {
+  const wanted = requireText(code, "code").trim().toUpperCase();
+  return freezeSnapshot(countries
+    .filter((country) => country.currencies.some((currency) => currency.code === wanted))
+    .map((country) => localizedCountry(country, options.locale)));
 }
 export { countries, countriesManifest } from "./country-data.js";
 export type { CountryOrArea, GlobalDatasetManifest } from "./types.js";

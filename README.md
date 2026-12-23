@@ -21,7 +21,7 @@ Reference data you can cite: offline, typed and sourced.
 
 Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. No API, no scraping, no stale JSON: every dataset ships in the package with its source, date and license.
 
-**What's inside:** 252 countries and territories, 172,366 places around the world, a year of PTAX exchange rates for 10 currencies and the population of 1,338 European regions.
+**What's inside:** 252 countries and territories, 172,366 places around the world, a year of PTAX exchange rates for 10 currencies, the population of 1,338 European regions, and what the world read and what the news covered last week.
 
 ```sh
 npm install @getpanorama/data
@@ -31,13 +31,17 @@ npm install @getpanorama/data
 import { getCountry } from "@getpanorama/data/global/countries";
 import { loadCities } from "@getpanorama/data/global/cities/load";
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
+import { getCountryName } from "@getpanorama/data/global/names";
 
 const japan = getCountry("JP"); // name, capital, currencies, languages, time zones, flag
 const [usd] = getCurrencyQuotes("USD"); // the latest PTAX closing rate
 const cities = await loadCities("BR"); // Brazil only, loaded when you ask
+const nihon = await getCountryName("JP", "ja"); // "日本", in any of 104 languages
 
-console.log(japan?.capital, usd?.rateSell, cities.length);
+console.log(japan?.capital, usd?.rateSell, cities.length, nihon);
 ```
+
+Using an AI assistant? `npx @getpanorama/data mcp` gives it these datasets as tools, with sources ([setup](docs/cli.md#use-with-ai-assistants-mcp)).
 
 No code? Export any dataset from the terminal, offline:
 
@@ -49,18 +53,19 @@ npx @getpanorama/data export global-countries --format csv --output countries.cs
 
 | ID | Content | Source | Import |
 |---|---|---|---|
-| `global-countries` | 252 countries and territories, with outlines | Natural Earth, GeoNames, Unicode CLDR, IANA | `global/countries` |
+| `global-countries` | 252 countries and territories, with outlines; country, currency and language names in 104 languages | Natural Earth, GeoNames, Unicode CLDR, IANA | `global/countries`, `global/names` |
 | `global-cities` | 172,366 places and 3,803 states and provinces | GeoNames | `global/cities/load` |
 | `bcb-ptax` | daily closing rates, 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
 | `eurostat-nuts3-population` | population of 1,338 European regions | Eurostat | `europe` |
+| `weekly-trends` | last week's most read Wikipedia articles (30 languages, by country) and news attention by country | Wikimedia, GDELT | `trends` |
 
-Dated snapshots, not live data. Node.js 22.12+, ESM, zero dependencies, about 62 KB for countries in a bundle; cities load one country at a time. No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
+Dated snapshots, not live data. Node.js 18.20+ with `import`, 20.19+ with `require()`, zero dependencies. About 62 KB for countries in a bundle; cities load one country at a time, and names one language at a time (about 2.3 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
 
 ## Docs
 
-[API](docs/public-api.md) · [Recipes](docs/recipes.md) · [CLI](docs/cli.md) · [Data transparency](docs/data-trust.md) · [Data licenses](DATA-LICENSES.md) · [Spreadsheets](https://github.com/getpanorama/panorama/releases/latest) · [Python](docs/exemplos/python/README.md) · [llms.txt](llms.txt)
+[API](docs/public-api.md) · [Recipes](docs/recipes.md) · [CLI](docs/cli.md) · [Data transparency](docs/data-trust.md) · [Data licenses](DATA-LICENSES.md) · [Spreadsheets](https://github.com/getpanorama/panorama/releases/latest) · [Python](docs/examples/python/README.md) · [llms.txt](llms.txt)
 
-Need country names in many languages, far more cities or live rates? [Another package may fit better](docs/public-api.md#when-another-package-fits-better).
+Need far more cities or live rates? [Another package may fit better](docs/public-api.md#when-another-package-fits-better).
 
 ## Contributing
 

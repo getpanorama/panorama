@@ -63,7 +63,7 @@ test("relative links in packaged documents resolve inside the package", async ()
 });
 
 test("documented package imports and subpaths exist", async () => {
-  for (const document of [...documents, "docs/exemplos/typescript/consultar.ts"]) {
+  for (const document of [...documents, "docs/examples/typescript/query.ts"]) {
     const text = await read(document);
     for (const [, names, specifier] of text.matchAll(/import\s*\{([^}]+)\}\s*from\s*"(@getpanorama\/data[^"]*)"/g)) {
       const module = await import(specifier);

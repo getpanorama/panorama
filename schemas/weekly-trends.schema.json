@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Weekly trends: most read Wikipedia articles and news attention by country",
+  "description": "Record array schema inferred from the weekly-trends snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "countryCode": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "countryId": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "language": {
+        "type": [
+          "string"
+        ]
+      },
+      "project": {
+        "type": [
+          "string"
+        ]
+      },
+      "rank": {
+        "type": [
+          "integer"
+        ]
+      },
+      "scope": {
+        "type": [
+          "string"
+        ]
+      },
+      "title": {
+        "type": [
+          "string"
+        ]
+      },
+      "url": {
+        "type": [
+          "string"
+        ]
+      },
+      "views": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "required": [
+      "countryCode",
+      "countryId",
+      "id",
+      "language",
+      "project",
+      "rank",
+      "scope",
+      "title",
+      "url",
+      "views"
+    ],
+    "additionalProperties": false
+  }
+}

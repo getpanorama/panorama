@@ -1,6 +1,38 @@
 # Panorama CLI
 
-The `@getpanorama/data` package includes a command line tool (`panorama`; without installing, `npx @getpanorama/data`). It works only on the four snapshots in the package. It calls no provider, updates no file, fills in no missing values, and deploys nothing.
+The `@getpanorama/data` package includes a command line tool (`panorama`; without installing, `npx @getpanorama/data`). It works only on the snapshots in the package. It calls no provider, updates no file, fills in no missing values, and deploys nothing.
+
+## Use with AI assistants (MCP)
+
+`panorama mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio, so an AI assistant can answer with Panorama's data instead of guessing. It needs no API key and makes no network calls, and every answer carries the dataset version, import date and the attribution to keep when you publish.
+
+Claude Code:
+
+```sh
+claude mcp add panorama -- npx -y @getpanorama/data mcp
+```
+
+Claude Desktop, Cursor, VS Code and other clients take the same command in their MCP settings:
+
+```json
+{ "mcpServers": { "panorama": { "command": "npx", "args": ["-y", "@getpanorama/data", "mcp"] } } }
+```
+
+Tools, all read-only:
+
+| Tool | Answers |
+|---|---|
+| `get_country` | facts about one country: codes, capital, currencies, languages, calling codes, postal code format, time zones, neighbors, and its name in another language |
+| `search_countries` | countries by part of their name, in English or Portuguese |
+| `list_countries` | countries filtered by continent, currency, language or calling code ("which countries use the euro?") |
+| `translate_names` | country, currency or language names in 104 languages |
+| `get_states` | states and provinces with ISO 3166-2 codes |
+| `find_places` | cities and towns of a country, by name, state or minimum population |
+| `get_exchange_rates` | PTAX rates in reais: the latest closing or a date range |
+| `get_trends` | last week's most read Wikipedia articles, by language or by country, and how much the news covered each country |
+| `list_sources` | datasets, sources, licenses, versions and limitations |
+
+Ask, for example: "Which cities in São Paulo state have over a million people?", "What did Brazil read on Wikipedia last week, and how much was it in the news?" or "How did the dollar move in reais in January?".
 
 ## Find datasets
 

@@ -12,12 +12,26 @@ import { countries } from "@getpanorama/data/global/countries";
 const collator = new Intl.Collator("en");
 const options = countries
   .map((country) => ({ value: country.codes.iso2, name: country.name, flag: country.flagEmoji }))
-  .toSorted((a, b) => collator.compare(a.name, b.name));
+  .sort((a, b) => collator.compare(a.name, b.name));
 
 console.log(options.length, options.find((option) => option.value === "DE"));
 ```
 
-For Portuguese names, use `country.names.naturalEarthPortuguese ?? country.names.cldrPortuguese ?? country.name`, the same fallback as `locale: "pt-BR"`, and `new Intl.Collator("pt-BR")`.
+The same list in the visitor's language (104 languages, about 2.3 KB each):
+
+```js
+import { countries } from "@getpanorama/data/global/countries";
+import { loadCountryNames } from "@getpanorama/data/global/names";
+
+const locale = "pt-BR"; // navigator.language in the browser
+const names = (await loadCountryNames(locale)) ?? {};
+const collator = new Intl.Collator(locale);
+const localized = countries
+  .map((country) => ({ value: country.codes.iso2, name: names[country.codes.iso2] ?? country.name }))
+  .sort((a, b) => collator.compare(a.name, b.name));
+
+console.log(localized.find((option) => option.value === "DE")); // { value: "DE", name: "Alemanha" }
+```
 
 ## Phone prefix and postal code in an address form
 
@@ -57,13 +71,13 @@ The user picks a state, then a city in it. Divisions and cities are linked by co
 ```js
 import { getAdministrativeDivisions, getCitiesByCountry } from "@getpanorama/data/global/cities";
 
-const states = getAdministrativeDivisions("BR").toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+const states = [...getAdministrativeDivisions("BR")].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 const state = states.find((division) => division.code === "BR.29"); // the value the user picked
 if (!state) throw new Error("Unknown state");
 
 const cities = getCitiesByCountry("BR")
   .filter((city) => city.featureCode !== "PPLX" && city.administrativeCodes.level1 === state.admin1Code)
-  .toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
 console.log(states.length, state.name, cities.length, cities.slice(0, 3).map((city) => city.name));
 ```
@@ -77,7 +91,7 @@ import { getCitiesByCountry } from "@getpanorama/data/global/cities";
 
 const largest = getCitiesByCountry("US")
   .filter((city) => city.featureCode !== "PPLX")
-  .toSorted((a, b) => (b.population ?? 0) - (a.population ?? 0))
+  .sort((a, b) => (b.population ?? 0) - (a.population ?? 0))
   .slice(0, 3);
 for (const city of largest) {
   const timeZone = city.timezone ?? "UTC";
@@ -96,7 +110,7 @@ import { loadCities } from "@getpanorama/data/global/cities/load";
 const cities = await loadCities("JP");
 const names = cities
   .filter((city) => city.featureCode !== "PPLX")
-  .toSorted((a, b) => (b.population ?? 0) - (a.population ?? 0))
+  .sort((a, b) => (b.population ?? 0) - (a.population ?? 0))
   .slice(0, 5)
   .map((city) => city.name);
 

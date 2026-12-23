@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Rebuilds provider responses from the committed snapshots, so an importer run with them must reproduce the snapshot.
 import { crc32, gzipSync } from "node:zlib";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Minimal single-entry ZIP without compression. */
 function zip(name, text) {
@@ -84,9 +87,26 @@ export function cldrRoutes(countries, license) {
   const territories = Object.fromEntries(countries.filter((country) => country.names.cldrPortuguese).map((country) => [country.codes.iso2, country.names.cldrPortuguese]));
   return [
     { match: ["cldr-localenames-full/main/pt/territories.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { territories } } } }) },
-    { match: ["cldr-localenames-full/main/pt/languages.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { languages: Object.fromEntries(countries.flatMap((country) => country.languages.map((code, index) => [code, country.languageNamesPortuguese?.[index]])).filter(([, name]) => name)) } } } }) },
+    { match: ["cldr-localenames-full/main/pt/languages.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { languages: { ...committedNames("language-names").pt, ...Object.fromEntries(countries.flatMap((country) => country.languages.map((code, index) => [code, country.languageNamesPortuguese?.[index]])).filter(([, name]) => name)) } } } } }) },
     { match: ["cldr-json/", "/LICENSE"], body: license },
+    // The other locales' names, as the committed name files hold them.
+    ...Object.entries(committedNames("names")).filter(([locale]) => locale !== "pt").map(([locale, names]) => ({
+      match: [`cldr-localenames-full/main/${locale}/territories.json`], body: JSON.stringify({ main: { [locale]: { localeDisplayNames: { territories: names } } } }),
+    })),
+    ...Object.entries(committedNames("language-names")).filter(([locale]) => locale !== "pt").map(([locale, names]) => ({
+      match: [`cldr-localenames-full/main/${locale}/languages.json`], body: JSON.stringify({ main: { [locale]: { localeDisplayNames: { languages: names } } } }),
+    })),
+    ...Object.entries(committedNames("currency-names")).map(([locale, names]) => ({
+      match: [`cldr-numbers-full/main/${locale}/currencies.json`],
+      body: JSON.stringify({ main: { [locale]: { numbers: { currencies: Object.fromEntries(Object.entries(names).map(([code, displayName]) => [code, { displayName }])) } } } }),
+    })),
   ];
+}
+
+/** `{ locale: names }` from one committed name folder of the countries dataset. */
+function committedNames(folder) {
+  const directory = fileURLToPath(new URL(`../../datasets/geography/global-countries/${folder}/`, import.meta.url));
+  return Object.fromEntries(readdirSync(directory).filter((file) => file.endsWith(".json")).map((file) => [file.slice(0, -5), JSON.parse(readFileSync(join(directory, file), "utf8"))]));
 }
 
 /** A gzipped ustar archive holding the given text files, enough for `tar -xzOf`. */

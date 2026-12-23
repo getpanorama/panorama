@@ -14,6 +14,8 @@ export const requiredCredits = {
   "global-cities": { licenses: ["GeoNames", "CC BY 4.0"], notice: ["GeoNames", "CC BY 4.0"] },
   "bcb-ptax": { licenses: ["ODbL", "Banco Central do Brasil"], notice: ["ODbL", "Banco Central do Brasil", "share-alike"] },
   "eurostat-nuts3-population": { licenses: ["Eurostat", "EFTA", "attribution"], notice: ["Eurostat", "EFTA"] },
+  // No spreadsheet download, so no section in the CSVs' LICENCAS.md.
+  "weekly-trends": { licenses: ["Wikimedia", "CC0", "GDELT", "gdeltproject.org"], notice: ["Wikimedia", "GDELT", "gdeltproject.org"], csv: false },
 };
 
 async function datasetManifests(root) {
@@ -49,7 +51,7 @@ export async function attributionProblems(root, { unlisted = "refuse" } = {}) {
     for (const source of sources) {
       if (!source.attribution?.trim()) problems.push(`${manifest.id}: source ${source.name ?? source.id} has no attribution in the manifest`);
     }
-    if (generated !== undefined && !generated.includes(manifest.id)) problems.push(`${manifest.id}: not named in the generated downloads/LICENCAS.md`);
+    if (generated !== undefined && credits.csv !== false && !generated.includes(manifest.id)) problems.push(`${manifest.id}: not named in the generated downloads/LICENCAS.md`);
   }
   return problems;
 }

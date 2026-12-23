@@ -55,9 +55,10 @@ try {
     }
   `;
   execFileSync(process.execPath, ["--input-type=module", "-e", runtimeSubpathCheck], { cwd: consumer, stdio: "inherit" });
-  const commonJs = spawnSync(process.execPath, ["-e", "require('@getpanorama/data')"], { cwd: consumer, encoding: "utf8" });
-  assert.notEqual(commonJs.status, 0, "CommonJS require is not a supported module format");
-  assert.match(commonJs.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/);
+  // require() loads the same ES modules through each subpath's "default" condition (Node.js 20.19+ and 22.12+).
+  const requireCheck = `for (const key of ${JSON.stringify(Object.keys(packageManifest.exports))}) require(key === "." ? "@getpanorama/data" : "@getpanorama/data" + key.slice(1));`;
+  const commonJs = spawnSync(process.execPath, ["--no-warnings", "-e", requireCheck], { cwd: consumer, encoding: "utf8" });
+  assert.equal(commonJs.status, 0, `require() of every subpath must work: ${commonJs.stderr}`);
 
   const typecheck = `
     import type { PublicDataset, PublicSchemaCatalog } from "@getpanorama/data";

@@ -15,6 +15,7 @@ const hashedRecords = {
   "global-cities": ["@getpanorama/data/global/cities", "cities"],
   "bcb-ptax": ["@getpanorama/data/economics/ptax", "currencyQuotes"],
   "eurostat-nuts3-population": ["@getpanorama/data/europe", "europeanRegionalPopulation"],
+  "weekly-trends": ["@getpanorama/data/trends", "wikipediaTrends"],
 };
 
 const t = {

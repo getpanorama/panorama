@@ -9,10 +9,10 @@ const temporary = await mkdtemp(join(root, ".panorama-example-run-"));
 try {
   execFileSync(process.execPath, [resolve(root, "node_modules/typescript/bin/tsc"),
     "--ignoreConfig", "--target", "ES2022", "--module", "NodeNext", "--moduleResolution", "NodeNext", "--skipLibCheck",
-    "--rootDir", resolve(root, "docs/exemplos/typescript"), "--outDir", temporary,
-    resolve(root, "docs/exemplos/typescript/consultar.ts")], { cwd: root, stdio: "inherit" });
-  execFileSync(process.execPath, [resolve(temporary, "consultar.js")], { cwd: root, stdio: "inherit" });
-  execFileSync(process.env.PYTHON ?? "python3", [resolve(root, "docs/exemplos/python/consultar_paises.py"),
+    "--rootDir", resolve(root, "docs/examples/typescript"), "--outDir", temporary,
+    resolve(root, "docs/examples/typescript/query.ts")], { cwd: root, stdio: "inherit" });
+  execFileSync(process.execPath, [resolve(temporary, "query.js")], { cwd: root, stdio: "inherit" });
+  execFileSync(process.env.PYTHON ?? "python3", [resolve(root, "docs/examples/python/query_countries.py"),
     "--csv", resolve(root, "dist-public/downloads/paises-e-territorios.csv"), "--code", "BR"], { cwd: root, stdio: "inherit" });
 } finally {
   await rm(temporary, { recursive: true, force: true });

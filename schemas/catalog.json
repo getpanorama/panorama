@@ -140,8 +140,8 @@
         }
       ],
       "referencePeriod": null,
-      "datasetVersion": "0.5.0",
-      "importedAt": "2026-12-23T03:33:23.942Z",
+      "datasetVersion": "0.6.0",
+      "importedAt": "2026-12-23T16:52:47.147Z",
       "contentSha256": "c01bf194ae2655367c62d0db9a2c64fe6cd4a131ae9cdfb34e541afde1ee349f",
       "sources": [
         {
@@ -168,10 +168,10 @@
         },
         {
           "name": "Unicode CLDR",
-          "url": "https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main/pt",
+          "url": "https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main",
           "license": "Unicode License v3",
           "licenseUrl": "https://www.unicode.org/license.txt",
-          "attribution": "Country and language names in Portuguese from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3."
+          "attribution": "Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3."
         },
         {
           "name": "IANA Time Zone Database",
@@ -201,7 +201,9 @@
         "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.",
         "names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.",
         "languageNamesPortuguese holds null for language codes CLDR does not name.",
-        "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list."
+        "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.",
+        "Name files leave out codes the locale does not name, such as the retired AN and CS; names are CLDR's, not official short or long forms.",
+        "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 153 of the 281 base codes GeoNames lists)."
       ]
     },
     {
@@ -684,12 +686,12 @@
       "foreignKeys": [],
       "relationships": [],
       "referencePeriod": {
-        "from": "2025-12-22",
-        "to": "2026-12-21"
+        "from": "2025-12-23",
+        "to": "2026-12-23"
       },
-      "datasetVersion": "0.2.0",
-      "importedAt": "2026-12-21T21:38:06.293Z",
-      "contentSha256": "5af8fa9193b2ed8a53bb04f184a6a32739b5821ad0a69a6a1b1626dca0858fd4",
+      "datasetVersion": "0.2.1",
+      "importedAt": "2026-12-23T19:29:18.892Z",
+      "contentSha256": "5607b5886bdd16f02e9a07b3196822b5e9a6ec7e4ac1e6828bb62d566e75b11b",
       "sources": [
         {
           "name": "Banco Central do Brasil, PTAX",
@@ -854,6 +856,151 @@
         "The source can revise observations and does not expose historical database versions through this API. Panorama preserves each committed snapshot separately.",
         "NUTS region names, codes and boundaries can change; this dataset does not include geometry or a historical code crosswalk, and similarly named regions must not be assumed identical.",
         "Population counts across years are not included here; this one-period snapshot cannot support a trend or growth calculation."
+      ]
+    },
+    {
+      "name": "weekly-trends",
+      "title": "Weekly trends: most read Wikipedia articles and news attention by country",
+      "path": "../datasets/trends/weekly-trends/observations.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "weekly-trends.schema.json",
+      "primaryKey": [
+        "id"
+      ],
+      "fields": [
+        {
+          "name": "countryCode",
+          "type": "string",
+          "nullable": true,
+          "required": true
+        },
+        {
+          "name": "countryId",
+          "type": "string",
+          "nullable": true,
+          "required": true,
+          "references": {
+            "resource": "global-countries",
+            "field": "id"
+          }
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "project",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "rank",
+          "type": "integer",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "views",
+          "type": "integer",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "fields": [
+            "countryId"
+          ],
+          "reference": {
+            "resource": "global-countries",
+            "fields": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "relationships": [],
+      "referencePeriod": {
+        "from": "2026-12-14",
+        "to": "2026-12-20"
+      },
+      "datasetVersion": "0.1.0",
+      "importedAt": "2026-12-23T17:45:42.845Z",
+      "contentSha256": "546eb625de87366729c9c94e27624bd6f540b823a9dd6ed195195ce1b2135ccb",
+      "sources": [
+        {
+          "name": "Wikimedia pageviews",
+          "url": "https://doc.wikimedia.org/analytics-api/",
+          "license": "CC0 1.0 (public domain dedication)",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "termsUrl": "https://dumps.wikimedia.org/legal.html",
+          "attribution": "Pageview data from the Wikimedia Foundation (CC0)."
+        },
+        {
+          "name": "GDELT Project",
+          "url": "https://www.gdeltproject.org/",
+          "license": "GDELT terms of use: unlimited and unrestricted use, citation required",
+          "licenseUrl": "https://www.gdeltproject.org/about.html#termsofuse",
+          "attribution": "News event data from the GDELT Project, https://www.gdeltproject.org/."
+        },
+        {
+          "name": "GeoNames",
+          "url": "https://www.geonames.org/",
+          "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "termsUrl": "https://www.geonames.org/export/",
+          "attribution": "FIPS to ISO country codes from the GeoNames geographical database, https://www.geonames.org/."
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "reviewedAt": "2026-12-23",
+        "evidence": [
+          "https://dumps.wikimedia.org/legal.html",
+          "https://dumps.wikimedia.org/other/pageviews/readme.html",
+          "https://www.gdeltproject.org/about.html#termsofuse",
+          "https://www.geonames.org/export/"
+        ],
+        "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+        "scope": "observations.json (Wikimedia pageview rankings) and news.json (GDELT event counts and tone by country) as distributed.",
+        "note": "Pageview data are CC0. GDELT requires a citation and a link to https://www.gdeltproject.org/ with any use or redistribution; GeoNames requires credit."
+      },
+      "limitations": [
+        "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",
+        "Weekly views are the sum of the days an article was in the daily top list; an article read a lot on days it missed the list is undercounted.",
+        "Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.",
+        "Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.",
+        "GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).",
+        "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out."
       ]
     }
   ]

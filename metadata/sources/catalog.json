@@ -20,8 +20,9 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://www.geonames.org/export/",
       "datasets": [
+        "global-cities",
         "global-countries",
-        "global-cities"
+        "weekly-trends"
       ],
       "notes": "The countryInfo resource, the cities1000 extract, admin1CodesASCII (first-level divisions) and admin2Codes (second-level division names) are attributed separately in their manifests. The city extract is limited to populated places above 1,000 population or seats of divisions down to the third level; division codes are GeoNames codes, and ISO 3166-2 codes come from Wikidata."
     },
@@ -53,7 +54,7 @@
       "id": "unicode-cldr",
       "name": "Unicode CLDR",
       "scope": "global",
-      "status": "integrated-portuguese-names",
+      "status": "integrated-names-in-104-languages",
       "license": "Unicode License v3",
       "licenseUrl": "https://www.unicode.org/license.txt",
       "url": "https://github.com/unicode-org/cldr-json",
@@ -101,6 +102,31 @@
         "global-countries"
       ],
       "notes": "Pinned tzdata release (2026f); only zone.tab country-to-zone names are bundled (timeZones). No transition rules are bundled: conversions use the runtime's Intl, whose tzdata may be older."
+    },
+    {
+      "id": "wikimedia-pageviews",
+      "name": "Wikimedia pageviews (Analytics API)",
+      "scope": "global",
+      "status": "integrated-weekly-top-articles",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://dumps.wikimedia.org/legal.html",
+      "url": "https://doc.wikimedia.org/analytics-api/",
+      "datasets": [
+        "weekly-trends"
+      ],
+      "notes": "Weekly most read articles per Wikipedia edition and per country, approved by the maintainer on 2026-12-23. Requests need an identifying User-Agent (project URL, never a personal email) and must respect rate limits."
+    },
+    {
+      "id": "gdelt",
+      "name": "GDELT Project",
+      "scope": "global",
+      "status": "integrated-weekly-news-attention",
+      "license": "GDELT terms of use: unlimited and unrestricted use, including commercial; citation and link required",
+      "licenseUrl": "https://www.gdeltproject.org/about.html#termsofuse",
+      "datasets": [
+        "weekly-trends"
+      ],
+      "notes": "Weekly GDELT 1.0 event counts and tone by country (ActionGeo), approved by the maintainer on 2026-12-23. Cite the GDELT Project with a link."
     }
   ]
 }

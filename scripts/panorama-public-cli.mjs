@@ -9,6 +9,7 @@ Usage:
   panorama datasets [--json]          list the datasets in this package
   panorama datasets <id> [--json]     show one dataset
   panorama export <id> [--format json|csv] [--output file]
+  panorama mcp                        run an MCP server on stdio for AI assistants
   panorama --version
   panorama --help
 

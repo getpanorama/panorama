@@ -14,6 +14,7 @@ body:
         - global-cities
         - bcb-ptax
         - eurostat-nuts3-population
+        - weekly-trends
     validations:
       required: true
   - type: input

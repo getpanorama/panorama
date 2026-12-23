@@ -3,9 +3,12 @@ import { createHash } from "node:crypto";
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
-/** The countries dataset ships three files; its version follows all of them: records, flag images and boundaries. */
-export function countryVersionHash({ contentSha256, flagImageAssetsSha256 = null, boundariesSha256 = null }) {
-  return sha256(JSON.stringify({ contentSha256, flagImageAssetsSha256, boundariesSha256 }));
+/**
+ * The countries dataset ships several files; its version follows all of them: records, flag images, boundaries and,
+ * once present, the names in other languages (left out when null, so versions from before the name files keep their hash).
+ */
+export function countryVersionHash({ contentSha256, flagImageAssetsSha256 = null, boundariesSha256 = null, namesSha256 = null }) {
+  return sha256(JSON.stringify({ contentSha256, flagImageAssetsSha256, boundariesSha256, ...(namesSha256 ? { namesSha256 } : {}) }));
 }
 
 /** SHA-256 of a snapshot as the manifests record it: of its JSON text without the trailing newline. */

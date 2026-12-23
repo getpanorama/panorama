@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readCities } from "../sources/shared/city-files.mjs";
+import { nameKinds, nameLoaderModule, nameLocales, namesSha256, readNameFiles } from "../sources/shared/country-name-files.mjs";
 import { missingCurrencies, missingCurrencyNote, queriedCurrencies } from "../sources/bcb/ptax-coverage.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -113,8 +114,31 @@ for (const boundary of boundaries) {
   seenBoundaries.add(boundary.countryId);
 }
 if (countryManifest.boundariesSha256 !== createHash("sha256").update(JSON.stringify(boundaries)).digest("hex")) fail("boundary hash does not match manifest");
-const countryVersion = createHash("sha256").update(JSON.stringify({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256 })).digest("hex");
-if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images and the boundaries");
+// Names in other languages: one file per kind and listed locale, keyed by codes the records use, covered by the hash and the version.
+const namesByKind = await readNameFiles(resolve(root, geography));
+if (Object.keys(namesByKind).length) {
+  const sortedLocales = JSON.stringify([...nameLocales].sort());
+  const knownCodes = {
+    country: new Set(countries.map((country) => country.codes.iso2)),
+    currency: new Set(countries.flatMap((country) => country.currencies.map((currency) => currency.code))),
+    language: new Set(countries.flatMap((country) => country.languages.map((tag) => tag.split("-")[0].toLowerCase()))),
+  };
+  const minimumShare = { country: 0.98, currency: 0.98, language: 0.4 };
+  for (const kind of Object.keys(nameKinds)) {
+    const byLocale = namesByKind[kind];
+    if (!byLocale || JSON.stringify(Object.keys(byLocale)) !== sortedLocales) fail(`${kind} name files do not match the locale list`);
+    for (const [locale, names] of Object.entries(byLocale)) {
+      for (const [code, name] of Object.entries(names)) if (!knownCodes[kind].has(code) || typeof name !== "string" || !name.trim()) fail(`${kind} names ${locale}: invalid name for ${code}`);
+      if (Object.keys(names).length < knownCodes[kind].size * minimumShare[kind]) fail(`${kind} names ${locale}: too few names`);
+    }
+  }
+  if (countryManifest.counts.nameLocales !== nameLocales.length) fail("name locale count does not match manifest");
+  if (countryManifest.namesSha256 !== namesSha256(namesByKind)) fail("name files hash does not match manifest");
+  const loaders = await readFile(resolve(root, "src/global/country-name-loaders.ts"), "utf8").catch(() => null);
+  if (loaders !== nameLoaderModule(nameLocales)) fail("src/global/country-name-loaders.ts is out of date; run npm run data:update:names");
+} else if (countryManifest.namesSha256) fail("manifest lists name files that are missing");
+const countryVersion = createHash("sha256").update(JSON.stringify({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256, ...(countryManifest.namesSha256 ? { namesSha256: countryManifest.namesSha256 } : {}) })).digest("hex");
+if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images, the boundaries and the names");
 
 const cityIds = new Set();
 for (const city of cities) {

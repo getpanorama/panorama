@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.0
+
+Weekly trends from Wikipedia and the news, an MCP server for AI assistants, country, currency and language names in 104 languages, lookups by calling code and currency, and the package now runs on older Node.js versions and with `require()`.
+
+- **Country names in 104 languages:** the new `@getpanorama/data/global/names` subpath has the names of 252 countries and territories in every language Unicode CLDR maintains with modern coverage. `getCountryName("DE", "ja")` returns "ドイツ", `findCountryCodeByName("alemanha", "pt-BR")` returns "DE", and `loadCountryNames(locale)` returns a whole language for a form. Regional tags follow CLDR (`"pt-AO"` uses European Portuguese, `"es-MX"` Latin American Spanish, `"zh-TW"` Traditional Chinese). Importing the subpath loads no data: about 4 KB, plus about 2.3 KB gzipped per language you load.
+- **Weekly trends (new dataset `weekly-trends`, subpath `@getpanorama/data/trends`):** what the world read and what the news covered last week. The 50 most read Wikipedia articles in each of 30 language editions and the 20 most read in each country Wikimedia publishes (about 75), from Wikimedia pageviews (CC0), and news attention by country (events, articles and average tone) from the GDELT Project. A weekly snapshot, about 110 KB; the MCP server answers it with `get_trends`. Cite the GDELT Project when you use the news data.
+- **MCP server for AI assistants:** `npx @getpanorama/data mcp` lets Claude, Cursor and other MCP clients answer with Panorama's data, offline and with no API key. Read-only tools cover country facts, searches and filters (by continent, currency, language or calling code), names in 104 languages, states with ISO codes, cities and PTAX rates, and every answer carries the attribution to keep. No new dependency. See the [CLI docs](docs/cli.md#use-with-ai-assistants-mcp).
+- **Currency and language names in the same 104 languages:** `getCurrencyName("BRL", "ja")` returns "ブラジル レアル" and `getLanguageName("pt-BR", "es")` returns "portugués"; `loadCurrencyNames` and `loadLanguageNames` return a whole language. About 2 KB gzipped per kind and language, loaded on demand.
+- **Find countries by calling code or currency:** `getCountriesByCallingCode("+351")` returns Portugal, `getCountriesByCallingCode("+1 684")` American Samoa, and `getCountriesByCurrency("EUR")` the countries that use the euro.
+- **Older Node.js and `require()`:** the package now supports Node.js 18.20 or later with `import`, and `require()` on Node.js 20.19 and 22.12 or later, which load ES modules natively. Before, it needed Node.js 22.12 and refused `require()`. CI now runs the installed package on Node.js 18.20 and 20.19, CLI included.
+- **Fix, Brazilian spellings for `locale: "pt-BR"`:** the name now comes from CLDR's Brazilian Portuguese first, so 24 names change from European to Brazilian spelling, such as "Arménia" to "Armênia", "Irão" to "Irã" and "Vietname" to "Vietnã". Natural Earth's name is still used where CLDR has none or uses a disambiguation form ("República Democrática do Congo", "Myanmar"). `names.naturalEarthPortuguese` and `names.cldrPortuguese` are unchanged.
+- The examples folder is now `docs/examples` (`query_countries.py`, `query.ts`), in English like the rest of the docs. The recipes no longer use `toSorted`, so they run on Node.js 18.
+- PTAX exchange rates updated through 2026-12-23 (`bcb-ptax` 0.2.1).
+- The `global-countries` dataset is now version 0.6.0: it adds the name files (`names/*.json`, `currency-names/*.json`, `language-names/*.json`), covered by `namesSha256` and the version hash.
+
 ## 1.0.0
 
 The first stable version. From here on, a breaking change to the API, the record fields or the CLI output only comes in a new major version, with a migration note. Data keeps being refreshed in minor and patch releases.

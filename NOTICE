@@ -30,3 +30,6 @@ Data licences, by dataset:
 - eurostat-nuts3-population: Eurostat reuse policy (source acknowledgement;
   adaptation stated; commercial reuse limited to EU, EFTA and candidate
   countries).
+- weekly-trends: Wikimedia pageviews (CC0 1.0); news event data from the
+  GDELT Project, https://www.gdeltproject.org/ (citation and link required);
+  FIPS to ISO codes from GeoNames (CC BY 4.0).

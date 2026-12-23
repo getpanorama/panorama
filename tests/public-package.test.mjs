@@ -31,7 +31,7 @@ test("package public subpaths load local data and expose expected queries", () =
 test("public catalog contains only included datasets with conditional rights and evidence", () => {
   const datasets = panorama.listDatasets();
   const ids = datasets.map((dataset) => dataset.id).sort();
-  assert.deepEqual(ids, ["bcb-ptax", "eurostat-nuts3-population", "global-cities", "global-countries"]);
+  assert.deepEqual(ids, ["bcb-ptax", "eurostat-nuts3-population", "global-cities", "global-countries", "weekly-trends"]);
   assert.ok(datasets.every((dataset) => dataset.rightsReview.status === "conditional" && dataset.rightsReview.evidence.length > 0));
   assert.ok(datasets.every((dataset) => dataset.schema.path.startsWith("schemas/") && dataset.primaryKey.length > 0 && dataset.fields.length > 0));
 });
@@ -100,10 +100,13 @@ test("the package check refuses a spreadsheet that is older than its snapshot", 
   }
 });
 
-test("CommonJS require is intentionally unsupported and ESM import paths resolve", () => {
-  const result = spawnSync(process.execPath, ["-e", "require('@getpanorama/data')"], { cwd: root, encoding: "utf8" });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/);
+test("CommonJS require loads the ES modules (require(esm), Node 20.19+ and 22.12+)", () => {
+  const script = `const { getCountry } = require("@getpanorama/data/global/countries"); const { listDatasets } = require("@getpanorama/data");
+    if (getCountry("BR")?.codes.iso3 !== "BRA" || listDatasets().length < 4) process.exit(1);`;
+  const result = spawnSync(process.execPath, ["-e", script], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const exports = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).exports;
+  for (const [subpath, conditions] of Object.entries(exports)) assert.equal(conditions.default, conditions.import, `${subpath}: default must be the ES module`);
 });
 
 test("public CLI lists the included catalog and exports real snapshot data", async () => {
@@ -120,7 +123,7 @@ test("public CLI lists the included catalog and exports real snapshot data", asy
   });
   assert.equal(await runPublicCli({ args: ["datasets", "--json"], api, stdout, stderr, cwd: root }), 0);
   const listed = JSON.parse(listing);
-  assert.equal(listed.length, 4);
+  assert.equal(listed.length, 5);
   assert.equal(await runPublicCli({ args: ["export", "bcb-ptax", "--format", "json"], api, loadDataset, stdout, stderr, cwd: root }), 0);
   const exported = JSON.parse(exportedText);
   assert.ok(exported.some((row) => row.baseCurrency === "USD"));
@@ -190,6 +193,57 @@ test("loadCities loads only the requested country's places, the same places getC
   await assert.rejects(async () => loadCities(1), TypeError);
 });
 
+test("country names load one language at a time and resolve regional tags", async () => {
+  const loaded = observedDataImports("", `const n = await import("@getpanorama/data/global/names"); await n.getCountryName("DE", "pt-BR"); await n.loadCountryNames("pt");`, { collapse: false });
+  assert.deepEqual(loaded.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-countries/names/pt.json"]);
+  const names = await import("@getpanorama/data/global/names");
+  assert.ok(names.countryNameLocales.length >= 100 && names.countryNameLocales.includes("pt-PT") && names.countryNameLocales.includes("zh-Hant"));
+  assert.equal(await names.getCountryName("DE", "pt-BR"), "Alemanha");
+  assert.equal(await names.getCountryName("de", "de"), "Deutschland");
+  assert.equal(await names.getCountryName("DEU", "de"), undefined, "ISO alpha-2 only");
+  assert.equal(await names.getCountryName("constructor", "de"), undefined);
+  assert.equal(await names.getCountryName("AM", "pt-BR"), "Armênia");
+  assert.equal(await names.getCountryName("AM", "pt-PT"), "Arménia");
+  assert.equal(await names.getCountryName("JP", "ja"), "日本");
+  for (const [tag, locale] of [["pt-BR", "pt"], ["pt-AO", "pt-PT"], ["es-MX", "es-419"], ["es-ES", "es"], ["zh-TW", "zh-Hant"], ["zh-CN", "zh"], ["sr-Latn-RS", "sr-Latn"], ["en_US", "en"], ["EN-gb", "en-GB"]]) {
+    assert.equal(names.resolveCountryNameLocale(tag), locale, tag);
+  }
+  assert.equal(names.resolveCountryNameLocale("tlh"), undefined);
+  assert.equal(await names.loadCountryNames("tlh"), undefined);
+  assert.equal(await names.getCountryName("XX", "de"), undefined);
+  assert.equal(await names.findCountryCodeByName("alemanha", "pt-BR"), "DE");
+  assert.equal(await names.findCountryCodeByName("ÖSTERREICH", "de"), "AT");
+  assert.equal(await names.findCountryCodeByName("Atlantis", "de"), undefined);
+  const german = await names.loadCountryNames("de");
+  assert.ok(Object.isFrozen(german));
+  assert.equal(await names.loadCountryNames("de-AT"), german, "a regional tag reuses its language's file");
+  await assert.rejects(async () => names.getCountryName(1, "de"), TypeError);
+  await assert.rejects(async () => names.loadCountryNames(null), TypeError);
+});
+
+test("currency and language names load one file at a time, and countries can be found by calling code and currency", async () => {
+  const loaded = observedDataImports("", `const n = await import("@getpanorama/data/global/names"); await n.getCurrencyName("BRL", "ja"); await n.getLanguageName("pt-BR", "es");`, { collapse: false });
+  assert.deepEqual(loaded.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-countries/currency-names/ja.json", "geography/global-countries/language-names/es.json"]);
+  const names = await import("@getpanorama/data/global/names");
+  assert.equal(await names.getCurrencyName("eur", "pt-BR"), "Euro");
+  assert.equal(await names.getCurrencyName("BRL", "en"), "Brazilian Real");
+  assert.equal(await names.getLanguageName("pt-BR", "es"), "portugués");
+  assert.equal(await names.getLanguageName("ja", "pt"), "japonês");
+  assert.equal(await names.getCurrencyName("XXX", "de"), undefined);
+  assert.equal(await names.getLanguageName("ja", "tlh"), undefined);
+  assert.ok(Object.isFrozen(await names.loadCurrencyNames("fr")));
+  assert.ok(Object.keys(await names.loadLanguageNames("en")).length > 200);
+  const { getCountriesByCallingCode, getCountriesByCurrency } = await import("@getpanorama/data/global/countries");
+  assert.deepEqual(getCountriesByCallingCode("+351").map((country) => country.codes.iso2), ["PT"]);
+  assert.deepEqual(getCountriesByCallingCode("1 684").map((country) => country.codes.iso2), ["AS"]);
+  assert.ok(getCountriesByCallingCode("+1").some((country) => country.codes.iso2 === "US"));
+  assert.deepEqual(getCountriesByCallingCode("+0"), []);
+  assert.ok(getCountriesByCurrency("eur").length >= 20 && getCountriesByCurrency("EUR").some((country) => country.codes.iso2 === "PT"));
+  assert.equal(getCountriesByCurrency("BRL", { locale: "pt-BR" })[0]?.name, "Brasil");
+  assert.deepEqual(getCountriesByCurrency("XXX"), []);
+  assert.throws(() => getCountriesByCallingCode(55), TypeError);
+});
+
 test("light subpaths load a small share of the packaged data", () => {
   // The isolation test below names the exact files; this one catches a light subpath growing heavy.
   // The limit is a share of all packaged data rather than a byte count, so data updates do not need to touch it.
@@ -199,8 +253,8 @@ test("light subpaths load a small share of the packaged data", () => {
   const size = (path) => readFileSync(path.startsWith("file:") ? new URL(path) : path).length;
   const packaged = listJson(datasetRoot).reduce((sum, path) => sum + size(path), 0);
   for (const specifier of ["@getpanorama/data", "@getpanorama/data/catalog", "@getpanorama/data/global/countries",
-    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
-    "@getpanorama/data/europe"]) {
+    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/names", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
+    "@getpanorama/data/europe", "@getpanorama/data/trends"]) {
     const loaded = observedDataImports(specifier, undefined, { collapse: false }).reduce((sum, path) => sum + size(path), 0);
     assert.ok(loaded <= packaged * 0.1, `${specifier} loads ${loaded} of ${packaged} packaged data bytes`);
   }
@@ -214,9 +268,11 @@ test("root import loads no record snapshots; domain imports load only their own 
   const domainRecords = {
     "@getpanorama/data/global/cities": ["geography/global-cities/by-country/*", "geography/global-cities/divisions.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/global/cities/load": ["geography/global-countries/countries.json"],
+    "@getpanorama/data/global/names": [],
     "@getpanorama/data/global/boundaries": ["geography/global-countries/boundaries.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/economics/ptax": ["economics/bcb-ptax/history.json", "economics/bcb-ptax/observations.json"],
     "@getpanorama/data/europe": ["demography/eurostat-nuts3-population/observations.json", "geography/global-countries/countries.json"],
+    "@getpanorama/data/trends": ["trends/weekly-trends/news.json", "trends/weekly-trends/observations.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/catalog": [],
   };
   for (const [specifier, expected] of Object.entries(domainRecords)) {
@@ -232,6 +288,8 @@ test("root import loads no record snapshots; domain imports load only their own 
     "geography/global-cities/divisions.json",
     "geography/global-countries/boundaries.json",
     "geography/global-countries/countries.json",
+    "trends/weekly-trends/news.json",
+    "trends/weekly-trends/observations.json",
   ]);
 });
 
@@ -263,12 +321,15 @@ test("the ILOSTAT dataset is withheld from the public package until its terms ar
   assert.ok(!Object.keys(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).exports).some((key) => key.startsWith("./labor")));
 });
 
-test("/all retains the complete pre-1.0 root export names", () => {
+test("/all retains the complete pre-1.0 root export names, plus the country names API", () => {
   const expected = [
     "countries", "countriesManifest", "cities", "citiesManifest", "currencyQuotes", "currencyQuotesManifest",
     "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "getCountry", "searchCountries",
     "getCitiesByCountry", "loadCities", "cityCountryCodes", "countryBoundaries", "getCountryBoundary", "administrativeDivisions", "getAdministrativeDivision", "getAdministrativeDivisions", "getCityAdministrativeDivision", "getCurrencyQuotes", "getCurrencyQuoteHistory", "currencyQuoteHistory",
     "getEuropeanRegionalPopulation", "getDataset", "getSchemaCatalog", "listDatasets",
+    "countryNameLocales", "resolveCountryNameLocale", "loadCountryNames", "getCountryName", "findCountryCodeByName",
+    "loadCurrencyNames", "getCurrencyName", "loadLanguageNames", "getLanguageName", "getCountriesByCallingCode", "getCountriesByCurrency",
+    "getWikipediaTrends", "getCountryWikipediaTrends", "getNewsAttention", "wikipediaTrendLanguages", "wikipediaTrends", "newsAttention", "weeklyTrendsManifest",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());
   assert.equal(all.getCountry("BR")?.codes.iso3, "BRA");
@@ -332,7 +393,7 @@ function assertMatchesSchema(value, schema, path) {
 
 test("schema catalog and JSON Schemas describe every packaged record and declared join", async () => {
   const catalog = panorama.getSchemaCatalog();
-  assert.equal(catalog.resources.length, 4);
+  assert.equal(catalog.resources.length, 5);
   const countryRecords = JSON.parse(await readFile(resolve(output, "datasets/geography/global-countries/countries.json"), "utf8"));
   const countryIds = new Set(countryRecords.map((row) => row.id));
   for (const resource of catalog.resources) {
@@ -347,7 +408,8 @@ test("schema catalog and JSON Schemas describe every packaged record and declare
     for (const foreignKey of resource.foreignKeys) {
       assert.ok(foreignKey.fields.every((field) => resource.fields.some((entry) => entry.name === field)));
       if (foreignKey.reference.resource === "global-countries") {
-        for (const row of records) assert.ok(countryIds.has(row[foreignKey.fields[0]]), `${resource.name}: unresolved countryId ${row[foreignKey.fields[0]]}`);
+        // A nullable key (weekly-trends: lists by language have no country) joins only where it is set.
+        for (const row of records) assert.ok(row[foreignKey.fields[0]] === null || countryIds.has(row[foreignKey.fields[0]]), `${resource.name}: unresolved countryId ${row[foreignKey.fields[0]]}`);
       }
     }
   }

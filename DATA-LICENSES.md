@@ -1,50 +1,74 @@
-# Licenças dos dados
+# Data sources and licenses
 
-A licença Apache-2.0 do [LICENSE](LICENSE) cobre o **código** do Panorama. Ela **não** cobre os dados nem as ilustrações: cada conjunto mantém os termos das suas fontes, resumidos abaixo e registrados no manifesto que acompanha os dados. Ao redistribuir dados, mantenha a atribuição e cumpra os termos de cada fonte. A PTAX é ODbL: bases derivadas redistribuídas devem permanecer sob a mesma licença.
+The Apache-2.0 license in [LICENSE](LICENSE) covers Panorama's **code**. It does **not** cover the data or the illustrations: each dataset keeps the terms of its sources, summarized below and recorded in the manifest that ships with the data. When you redistribute data, keep the attribution and follow each source's terms. PTAX is under the ODbL: redistributed derivative databases must stay under the same license.
 
-Esta matriz é uma revisão documental de termos públicos, feita em 12/12/2026 sobre o recorte distribuído. Não é parecer jurídico nem garantia para usos fora desse recorte.
+This page says where each dataset comes from and what you may do with it. The current version, counts, hash and known limitations of each dataset are on the [Data transparency](docs/data-trust.md) page, generated from the manifests. All data is a snapshot: it shows what the source published on the import date.
 
-| Dataset | Redistribuição | Comercial | Atribuição/restrições principais | Decisão |
+## Commercial use
+
+Yes: you can use all four datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits.
+
+- **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country and language names in Portuguese from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
+- **`global-cities`:** GeoNames, CC BY 4.0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
+- **`bcb-ptax`:** Banco Central do Brasil, ODbL 1.0. Attribution: "Banco Central do Brasil — PTAX", with a notice that the data is under the ODbL 1.0. **Share-alike applies:** a database you redistribute or adapt from it must stay under the ODbL; charts, reports and software built with it don't (details below).
+- **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
+
+## Summary
+
+This matrix is a documentary review of public terms, done on 2026-12-12 for the distributed subset. It is not legal advice, and it gives no assurance for uses outside that subset.
+
+| Dataset | Redistribution | Commercial use | Main attribution and restrictions | Decision |
 |---|---|---|---|---|
-| `global-countries` | Condicional aos arquivos e ao escopo manifestado | Sim sob termos consultados, cumpridas condições | Natural Earth, GeoNames e Twemoji; créditos e licença gráfica acompanham SVGs | Incluído com condições |
-| `global-cities` | Condicional para o recorte GeoNames `cities15000` | Sim sob CC BY 4.0 | Creditar GeoNames, linkar a fonte e indicar adaptação; não é cadastro oficial completo | Incluído com condições |
-| `bcb-ptax` | Condicional sob ODbL | Sim, cumpridas ODbL/share-alike aplicáveis | Atribuição ao Banco Central; avisos ODbL junto da base adaptada | Incluído com condições |
-| `eurostat-nuts3-population` | Condicional, sujeita a exceções específicas | Sim com atribuição, sujeita a exceções | Creditar Eurostat, declarar adaptação e não sugerir endosso | Incluído com condições |
+| `global-countries` | Conditional on the files and the scope stated in the manifest | Yes under the terms consulted, if the conditions are met | Natural Earth, GeoNames and Twemoji; credits and the graphics license ship with the SVGs | Included with conditions |
+| `global-cities` | Conditional, for the GeoNames `cities15000` extract | Yes under CC BY 4.0 | Credit GeoNames, link to the source and state the adaptation; not a complete official registry | Included with conditions |
+| `bcb-ptax` | Conditional under the ODbL | Yes, if the applicable ODbL and share-alike conditions are met | Attribution to the Banco Central do Brasil; ODbL notices with the adapted database | Included with conditions |
+| `eurostat-nuts3-population` | Conditional, subject to specific exceptions | Yes with attribution, subject to exceptions | Credit Eurostat, state the adaptation and do not suggest endorsement | Included with conditions |
 
-Os arquivos CSV do pacote acompanham `downloads/LICENCAS.md` com a atribuição de cada um.
+The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which gives the attribution for each one.
 
-### `global-countries`
+## `global-countries`
 
-- **Natural Earth:** domínio público para os dados geográficos deste projeto. Crédito recomendado: “Made with Natural Earth”. [Termos](https://www.naturalearthdata.com/about/terms-of-use/)
-- **GeoNames:** CC BY 4.0; atribuir a GeoNames com link ou referência. [Termos de dados](https://www.geonames.org/export/)
-- O dataset combina e normaliza dados destas fontes. O manifesto mantém atribuição, URL e hash por fonte. A geometria adota as convenções cartográficas do Natural Earth, sem declarar soberania jurídica.
+- **Natural Earth:** world administrative boundaries at 1:110m scale, used for the country outlines. Public domain for the geographic data used in this project. Suggested credit: "Made with Natural Earth". The geometry follows Natural Earth's cartographic conventions for disputed areas and makes no legal claim about sovereignty. [Terms](https://www.naturalearthdata.com/about/terms-of-use/)
+- **GeoNames `countryInfo.txt`:** countries and areas, with codes, capitals, continents, languages, currencies and neighbors. CC BY 4.0; attribute GeoNames with a link or a reference. [Data terms](https://www.geonames.org/export/)
+- **Unicode CLDR 49.0.0:** Brazilian Portuguese country names (`names.cldrPortuguese`), under the Unicode License v3, which allows use, copying, modification and redistribution as long as the copyright and permission notice accompanies the data. The notice is in [LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt). [CLDR](https://cldr.unicode.org/)
+- **IANA Time Zone Database (tzdata 2026f):** time zones by country (`timeZones`), from `zone.tab`. The data is in the public domain, according to the `LICENSE` file in the distribution. [tz](https://www.iana.org/time-zones)
+- The dataset combines and normalizes data from these sources. The manifest keeps the attribution, URL and response hash for each source.
 
-- **Unicode CLDR 49.0.0:** nomes dos países em português do Brasil (`names.cldrPortuguese`), sob a Unicode License v3, que permite usar, copiar, modificar e redistribuir desde que o aviso de copyright e permissão acompanhe os dados. O aviso está em [LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt); a versão, as URLs e os hashes das respostas estão no manifesto. [CLDR](https://cldr.unicode.org/)
+### Flag images
 
-- **IANA Time Zone Database (tzdata 2026f):** fusos horários por país (`timeZones`), de `zone.tab`. Os dados estão em domínio público, segundo o arquivo `LICENSE` da distribuição. [tz](https://www.iana.org/time-zones)
+- **Twemoji v17.0.3:** 250 SVG flag illustrations, licensed under CC BY 4.0. Each country can use the Unicode `flagEmoji` field or the local `flagImage` path. The original license sits next to the files in `datasets/geography/global-countries/flags/LICENSE-GRAPHICS`; the credits and the hash of each image are in the manifest of the global dataset.
+- The images are illustrations, not official reproductions supplied by governments. Two codes in the current geographic list have no matching image in the pinned version. For all the others, the Unicode emoji is still available as a separate alternative.
+- The required attribution is "Twemoji graphics © Twitter, Inc. and other contributors", with a reference to the CC BY 4.0 license.
 
-### `global-cities`
+## `global-cities`
 
-- **GeoNames:** Creative Commons Attribution 4.0. A atribuição “GeoNames geographical database” e o link para GeoNames são preservados no manifesto. A extração contém lugares acima de 15 mil habitantes ou capitais e seus dados podem ser incompletos. As divisões de primeiro nível (`admin1CodesASCII.txt`) vêm do mesmo serviço, sob a mesma licença e atribuição. [Termos](https://www.geonames.org/export/)
+- **GeoNames `cities15000.zip`:** 34,301 places in 244 countries and areas: places with more than 15,000 inhabitants, and capitals. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
+- **GeoNames `admin1CodesASCII.txt`:** 3,803 first-level divisions (states, provinces, regions), linked to cities through `administrativeCodes.level1`. The codes are GeoNames codes (`BR.27` is São Paulo), not ISO 3166-2, and some cities have a code with no matching division.
+- **License:** Creative Commons Attribution 4.0, for both files. The attribution "GeoNames geographical database" and the link to GeoNames are kept in the manifest, with the hash of the original file and the transformations. [Terms](https://www.geonames.org/export/)
 
-### `bcb-ptax`
+## `bcb-ptax`
 
-- **Banco Central do Brasil, PTAX:** a página oficial do conjunto no Portal de Dados Abertos do BCB indica a Open Database License (ODbL) 1.0. [Catálogo PTAX](https://dadosabertos.bcb.gov.br/dataset/taxas-de-cambio-todos-os-boletins-diarios) · [Texto da ODbL 1.0 neste pacote](LICENSES/ODbL-1.0.txt) · [ODbL 1.0 (opendatacommons.org)](https://opendatacommons.org/licenses/odbl/1-0/). O manifesto inclui a fonte, o endpoint, os hashes das respostas e os limites do uso da taxa.
-- **O que a ODbL exige, separado da licença do código:**
-  1. **Atribuição:** creditar o Banco Central do Brasil como fonte.
-  2. **Aviso de licença:** ao redistribuir os arquivos do PTAX (JSON, CSV), informar que estão sob ODbL 1.0 e incluir o texto da licença ou seu endereço. Este pacote traz o texto em `LICENSES/ODbL-1.0.txt`.
-  3. **Share-alike:** os arquivos `datasets/economics/bcb-ptax/*` e `cotacoes-ptax-banco-central.csv` são uma **base derivada** (seleção, normalização e renomeação de campos). Se você os redistribuir ou publicar uma base adaptada a partir deles, ela deve permanecer sob a ODbL.
-  4. **Obras produzidas** (gráficos, relatórios, análises) feitas com esses dados não precisam estar sob a ODbL, mas devem indicar a origem.
-  5. **Software que consulta a base** não se torna ODbL. O código do Panorama continua sob Apache-2.0.
-  6. **Não misture o PTAX em um mesmo arquivo com outros dados**: isso poderia estender o share-alike ao conjunto.
-- A licença Apache-2.0 **não** se aplica aos dados do PTAX, e a ODbL **não** se aplica ao código do Panorama.
+- **Banco Central do Brasil, PTAX:** the closing bulletins for every business day of the 365 days before the import, and the latest closing rate for each of the ten currencies the Central Bank publishes (USD, EUR, GBP, JPY, AUD, CAD, CHF, DKK, NOK, SEK). Buy and sell rates are kept separate, each currency has its own date, and days without trading have no bulletin. The data comes from the source's OData API. These are market reference rates, not a retail exchange offer.
+- **License:** the dataset's official page on the BCB Open Data Portal states the Open Database License (ODbL) 1.0. [PTAX catalog](https://dadosabertos.bcb.gov.br/dataset/taxas-de-cambio-todos-os-boletins-diarios) · [ODbL 1.0 text in this package](LICENSES/ODbL-1.0.txt) · [ODbL 1.0 (opendatacommons.org)](https://opendatacommons.org/licenses/odbl/1-0/). The manifest includes the source, the endpoint, the response hashes and the limits on how the rate can be used.
+- **What the ODbL requires, separately from the code license:**
+  1. **Attribution:** credit the Banco Central do Brasil as the source.
+  2. **License notice:** when you redistribute the PTAX files (JSON, CSV), state that they are under the ODbL 1.0 and include the license text or its address. This package includes the text in `LICENSES/ODbL-1.0.txt`.
+  3. **Share-alike:** the files `datasets/economics/bcb-ptax/*` and `cotacoes-ptax-banco-central.csv` are a **derivative database** (selection, normalization and renaming of fields). If you redistribute them, or publish a database adapted from them, it must stay under the ODbL.
+  4. **Produced works** (charts, reports, analyses) made with this data do not need to be under the ODbL, but must state where the data comes from.
+  5. **Software that queries the database** does not become ODbL. Panorama's code stays under Apache-2.0.
+  6. **Don't mix PTAX with other data in the same file**: that could extend share-alike to the whole.
+- The Apache-2.0 license does **not** apply to the PTAX data, and the ODbL does **not** apply to Panorama's code.
 
-### Imagens de bandeira
+## `eurostat-nuts3-population`
 
-- **Twemoji v17.0.3:** 250 ilustrações SVG de bandeiras, licenciadas sob CC BY 4.0. A licença original está junto dos arquivos em `datasets/geography/global-countries/flags/LICENSE-GRAPHICS`; os créditos e o hash de cada imagem estão no manifesto do conjunto global.
-- As imagens são ilustrações, não reproduções oficiais fornecidas por governos. Dois códigos da lista geográfica atual não têm imagem correspondente na versão fixada. Para todos os demais, o emoji em Unicode continua disponível como alternativa separada.
-- A atribuição exigida é “Twemoji graphics © Twitter, Inc. and other contributors”, com referência à licença CC BY 4.0.
+- **Eurostat, table `demo_r_pjanaggr3`:** total population on 1 January 2025 by NUTS 3 region: 1,338 regions in 36 countries and areas. It keeps the name, the code, an explicit link to the country, the value, and the original status (`e`, `p` or none), without interpreting it.
+- The public Statistics API returns JSON-stat 2.0, is free and needs no authentication. The database can be updated up to twice a day, but the API only serves the current version, with no history of earlier snapshots. The pinned importer requests only 2025 and records the source's update time and the hash of the response. [Dataset and coverage](https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en), [official API](https://ec.europa.eu/eurostat/en/web/user-guides/data-browser/api-data-access/api-introduction).
+- **License: confirmed, with conditions, for the subset used.** The Eurostat notice allows commercial and non-commercial reuse of statistical data with attribution; individual conditions and third-party data are exceptions. The table's metadata names Eurostat as the source. The manifest and the CSV record the source, date, changes, attribution, hashes and a notice that the adaptation is Panorama's responsibility. **The notice allows commercial reuse only for data on EU Member States, EFTA countries and official candidate countries;** for other countries, only non-commercial reuse is allowed. All 36 countries in this dataset belong to those groups, and `validators/eurostat-regional-population.mjs` prevents a country outside them from entering the snapshot without a review. Do not suggest endorsement by the European Commission or Eurostat. This decision does not apply to other tables or assets on the portal. [General conditions and exceptions](https://ec.europa.eu/eurostat/help/copyright-notice).
 
-### `eurostat-nuts3-population`
+## Manifests, hashes and rights records
 
-- **Eurostat, tabela `demo_r_pjanaggr3`: `confirmada, com condições` para o recorte usado.** O aviso do Eurostat autoriza reutilização comercial e não comercial de dados estatísticos mediante atribuição; condições individuais e dados de terceiros são exceções. A ficha desta tabela identifica Eurostat como fonte. Manifesto e CSV registram fonte, data, alterações, atribuição, hashes e o aviso de que a adaptação é responsabilidade do Panorama. **O aviso permite o reuso comercial apenas para dados dos Estados-Membros da UE, dos países da EFTA e dos países candidatos oficiais;** para os demais países só há reuso não comercial. Todos os 36 países deste conjunto estão nesses grupos, e `validators/eurostat-regional-population.mjs` impede que um país de fora deles entre no snapshot sem uma revisão. Não sugerir endosso da Comissão Europeia/Eurostat. Esta decisão não vale para outras tabelas ou ativos do portal. [Condições gerais e exceções](https://ec.europa.eu/eurostat/help/copyright-notice), [ficha da tabela](https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en).
+Each dataset has a manifest in `datasets/` with its source, import date, reference period, content hash, transformations and limitations. `getDataset(id)` exposes this metadata, and the CLI writes a `<file>.meta.json` sidecar with every export. The maintainer updates a dataset with its importer (for example `npm run data:update:europe`) and checks it with `npm run data:validate`.
+
+`contentSha256` is the SHA-256 of `JSON.stringify` of the records. For PTAX, it covers the latest rates; `historySha256` covers the history, and `versionHash` combines the two. A hash detects changes to the content, but it does not prove the source was right, does not identify who published it, and is not a signature.
+
+The manifests also carry `rightsReview` and `redistribution`: use, redistribution, commercial use, attribution, share-alike, restrictions and the URL of the terms. `conditional` means a documentary review allows use within the subset and conditions described. It is not legal advice, and missing metadata does not mean approval.

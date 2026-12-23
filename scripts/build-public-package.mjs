@@ -26,7 +26,7 @@ try {
   if (error?.code !== "ENOENT") throw error;
 }
 
-/** Attribution, licence and change notice for each CSV, taken from the manifests so they cannot drift. */
+/** Attribution, license and change notice for each CSV, taken from the manifests so they cannot drift. */
 async function downloadsNotice(stage) {
   const files = [
     ["paises-e-territorios.csv", "geography/global-countries"],
@@ -38,23 +38,23 @@ async function downloadsNotice(stage) {
   const sections = await Promise.all(files.map(async ([file, dataset]) => {
     const manifest = JSON.parse(await readFile(resolve(stage, "datasets", dataset, "manifest.json"), "utf8"));
     const sources = (manifest.sources ?? [manifest.source]).map((source) => [
-      `- Fonte: ${source.attribution ?? source.name}`,
-      `  - Licença: ${source.license}${source.licenseUrl ? ` — ${source.licenseUrl}` : ""}`,
-      ...(source.datasetUrl ? [`  - Dados de origem: ${source.datasetUrl}`] : []),
+      `- Source: ${source.attribution ?? source.name}`,
+      `  - License: ${source.license}${source.licenseUrl ? ` — ${source.licenseUrl}` : ""}`,
+      ...(source.datasetUrl ? [`  - Source data: ${source.datasetUrl}`] : []),
     ].join("\n"));
-    return `## ${file}\n\nDataset \`${manifest.id}\` ${manifest.datasetVersion}, importado em ${manifest.importedAt}.\n\n${sources.join("\n")}`;
+    return `## ${file}\n\nDataset \`${manifest.id}\` ${manifest.datasetVersion}, imported on ${manifest.importedAt}.\n\n${sources.join("\n")}`;
   }));
   // The Unicode License requires its notice with the data or in associated documentation; the CSVs travel with this file.
   const usesCldr = await Promise.all([...new Set(files.map(([, dataset]) => dataset))].map(async (dataset) =>
     (JSON.parse(await readFile(resolve(stage, "datasets", dataset, "manifest.json"), "utf8")).sources ?? []).some((source) => source.name === "Unicode CLDR")));
   const unicodeNotice = usesCldr.some(Boolean)
-    ? `\n\n## Aviso da Unicode License v3\n\nOs nomes de países e idiomas em português de \`paises-e-territorios.csv\` vêm do Unicode CLDR. Aviso de copyright e permissão:\n\n\`\`\`text\n${(await readFile(resolve(root, "LICENSES/Unicode-3.0.txt"), "utf8")).trimEnd()}\n\`\`\`\n`
+    ? `\n\n## Unicode License v3 notice\n\nThe Portuguese country and language names in \`paises-e-territorios.csv\` come from Unicode CLDR. Copyright and permission notice:\n\n\`\`\`text\n${(await readFile(resolve(root, "LICENSES/Unicode-3.0.txt"), "utf8")).trimEnd()}\n\`\`\`\n`
     : "";
-  return `# Licenças e atribuições dos arquivos CSV
+  return `# Licenses and attribution for the CSV files
 
-Os dados pertencem às fontes abaixo e não são cobertos pela licença do código do Panorama. Estes arquivos são adaptações feitas pelo Panorama: seleção de registros, normalização e renomeação de colunas. Nenhuma fonte endossa o Panorama. Ao redistribuir, mantenha este aviso.
+The data belongs to the sources below and is not covered by the license of the Panorama code. These files are adaptations made by Panorama: record selection, normalization and renamed columns. No source endorses Panorama. Keep this notice when you redistribute them.
 
-A base PTAX (\`cotacoes-ptax-banco-central.csv\`, \`cotacoes-ptax-historico.csv\` e \`datasets/economics/bcb-ptax/\`) é disponibilizada sob a Open Database License (ODbL) 1.0, cujo texto está em \`LICENSES/ODbL-1.0.txt\`. Estes arquivos são uma base derivada: ao redistribuí-los, mantenha a atribuição ao Banco Central do Brasil e o aviso da licença, e mantenha a base derivada sob a ODbL (share-alike). A ODbL não se aplica ao código do Panorama, que é Apache-2.0.
+The PTAX database (\`cotacoes-ptax-banco-central.csv\`, \`cotacoes-ptax-historico.csv\` and \`datasets/economics/bcb-ptax/\`) is made available under the Open Database License (ODbL) 1.0, whose text is in \`LICENSES/ODbL-1.0.txt\`. These files are a derivative database: when you redistribute them, keep the attribution to Banco Central do Brasil and the license notice, and keep the derivative database under the ODbL (share-alike). The ODbL does not apply to the Panorama code, which is Apache-2.0.
 
 ${sections.join("\n\n")}
 ${unicodeNotice}`;

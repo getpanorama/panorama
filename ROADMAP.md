@@ -1,39 +1,37 @@
 # Roadmap
 
-**Português** · [English](ROADMAP.en.md)
+What comes next for Panorama, and why. This is a plan, not a promise of dates: priorities change with what people ask for and use. To suggest something, start a conversation in [Ideas](https://github.com/getpanorama/panorama/discussions/categories/ideas), where you can also vote on other people's ideas, or open a [dataset request](https://github.com/getpanorama/panorama/issues/new?template=dataset-request.yml).
 
-O que vem a seguir no Panorama, e por quê. É um plano, não uma promessa de data: as prioridades mudam com o que as pessoas pedem e usam. Para sugerir, abra uma conversa em [Ideas](https://github.com/getpanorama/panorama/discussions/categories/ideas), onde dá para votar nas ideias dos outros, ou uma [issue de dados](https://github.com/getpanorama/panorama/issues/new?template=data.md).
+## Principles that don't change
 
-## Princípios que não mudam
+- Free and open source, with the code under Apache-2.0.
+- Offline: no query goes to the network, and there is no server or API key.
+- Every value has a source, license, date and hash, and no source gets in without confirmed terms.
+- Lightweight, with no runtime dependencies.
+- No telemetry, no paid plan and no hosted service.
 
-- Gratuito e open source, com o código sob Apache-2.0.
-- Offline: nenhuma consulta vai para a rede, e não há servidor nem chave de API.
-- Cada dado com fonte, licença, data e hash, e nenhuma fonte sem os termos confirmados.
-- Leve e sem dependências de execução.
-- Sem telemetria, sem plano pago e sem serviço hospedado.
+## Now
 
-## Agora
+- Complete documentation in English: the command line guide, and the data sources and licenses.
+- Examples that solve real problems, in TypeScript and Python.
 
-- Documentação completa em inglês: guia da linha de comando, fontes e licenças dos dados.
-- Exemplos de problemas reais, em TypeScript e em Python.
+## Under consideration
 
-## Em avaliação
+- **Browser explorer:** a static page on GitHub Pages to look up the data without installing anything, and without a server.
+- **Changes between versions:** show what was added, removed or changed in a dataset from one version to the next.
+- **Python package:** today Python reads the package's CSV and JSON files; a dedicated package only if there is demand.
 
-- **Explorador no navegador:** uma página estática no GitHub Pages para consultar os dados sem instalar nada, sem servidor.
-- **Diferença entre versões:** mostrar o que entrou, saiu ou mudou em um conjunto de uma versão para outra.
-- **Pacote para Python:** hoje o Python lê os CSVs e os JSON do pacote; um pacote próprio só se houver procura.
+## How a new dataset gets in
 
-## Como um conjunto novo entra
+A dataset proposal is reviewed in public, in the issue or the discussion, against these criteria:
 
-Uma proposta de conjunto é avaliada em público, na issue ou na conversa, por estes critérios:
+- The source is official and its terms allow redistribution, confirmed at the source itself.
+- Updates are reproducible by an importer, with a hash and an import date.
+- The records have a schema, a key and integrity tests.
+- Its size fits in the package without weighing on people who don't use it.
+- There is real use: someone needs it and explains what for.
 
-- A fonte é oficial e os termos permitem redistribuir, confirmados na própria fonte.
-- A atualização é reproduzível por um importador, com hash e data de importação.
-- Os registros têm schema, chave e testes de integridade.
-- O tamanho cabe no pacote sem pesar para quem não usa o conjunto.
-- Há uso real: alguém precisa dele e explica para quê.
+## Not planned
 
-## Fora dos planos
-
-- Dados em tempo real ou uma API hospedada: o Panorama é uma fotografia versionada e offline.
-- Fontes com licença incerta, mesmo que populares.
+- Real-time data or a hosted API: Panorama is a versioned, offline snapshot.
+- Sources with unclear licenses, however popular.

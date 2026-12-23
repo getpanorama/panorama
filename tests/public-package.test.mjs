@@ -190,6 +190,22 @@ test("loadCities loads only the requested country's places, the same places getC
   await assert.rejects(async () => loadCities(1), TypeError);
 });
 
+test("light subpaths load a small share of the packaged data", () => {
+  // The isolation test below names the exact files; this one catches a light subpath growing heavy.
+  // The limit is a share of all packaged data rather than a byte count, so data updates do not need to touch it.
+  const datasetRoot = join(output, "datasets");
+  const listJson = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? listJson(join(directory, entry.name)) : entry.name.endsWith(".json") ? [join(directory, entry.name)] : []);
+  const size = (path) => readFileSync(path.startsWith("file:") ? new URL(path) : path).length;
+  const packaged = listJson(datasetRoot).reduce((sum, path) => sum + size(path), 0);
+  for (const specifier of ["@getpanorama/data", "@getpanorama/data/catalog", "@getpanorama/data/global/countries",
+    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
+    "@getpanorama/data/europe"]) {
+    const loaded = observedDataImports(specifier, undefined, { collapse: false }).reduce((sum, path) => sum + size(path), 0);
+    assert.ok(loaded <= packaged * 0.1, `${specifier} loads ${loaded} of ${packaged} packaged data bytes`);
+  }
+});
+
 test("root import loads no record snapshots; domain imports load only their own records", () => {
   assert.deepEqual(observedDataImports("@getpanorama/data"), []);
   const countries = observedDataImports("@getpanorama/data/global/countries");

@@ -16,23 +16,11 @@ const shipped = (path) => packageJson.files.some((entry) => !entry.startsWith("!
 const documents = [...packageJson.files.filter((path) => path.endsWith(".md")), "docs/agents.md"];
 
 test("the README's summary of what is inside matches the manifests", async () => {
-  const readme = await readFile(join(root, "README.md"), "utf8");
-  const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
-  const number = (value) => value.toLocaleString("pt-BR");
-  const summary = readme.split("\n").find((line) => line.startsWith("**O que vem dentro:**"));
-  assert.ok(summary, "README has a summary line");
-  assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} países e territórios`), summary);
-  assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} lugares do mundo`), summary);
-  assert.ok(summary.includes(`PTAX para ${(await counts("economics/bcb-ptax")).currencies} moedas`), summary);
-  assert.ok(summary.includes(`${number((await counts("demography/eurostat-nuts3-population")).regions)} regiões europeias`), summary);
-});
-
-test("the English README's summary matches the manifests", async () => {
-  const readme = await read("README.en.md");
+  const readme = await read("README.md");
   const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
   const number = (value) => value.toLocaleString("en-US");
   const summary = readme.split("\n").find((line) => line.startsWith("**What's inside:**"));
-  assert.ok(summary, "README.en.md has a summary line");
+  assert.ok(summary, "README.md has a summary line");
   assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} countries and territories`), summary);
   assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} places`), summary);
   assert.ok(summary.includes(`${(await counts("economics/bcb-ptax")).currencies} currencies`), summary);
@@ -44,7 +32,7 @@ test("the data transparency pages match the catalog, and every published hash ca
   assert.equal(result.status, 0, result.stderr);
   const { createHash } = await import("node:crypto");
   const { listDatasets, getDataset } = await import("@getpanorama/data");
-  const page = await read("docs/data-trust.en.md");
+  const page = await read("docs/data-trust.md");
   for (const { id } of listDatasets()) {
     const [, exportName, specifier] = page.match(new RegExp(`\\| \`${id}\` \\|[\\s\\S]*?\\| To recompute \\| \`(\\w+)\` from \`([^\`]+)\` \\|`)) ?? [];
     assert.ok(specifier, `${id}: no recompute row`);
@@ -53,8 +41,8 @@ test("the data transparency pages match the catalog, and every published hash ca
   }
 });
 
-test("every recipe, in both languages, runs against the package and prints no undefined", async () => {
-  for (const file of ["docs/receitas.md", "docs/recipes.en.md"]) {
+test("every recipe runs against the package and prints no undefined", async () => {
+  for (const file of ["docs/recipes.md"]) {
     const blocks = [...(await read(file)).matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
     assert.ok(blocks.length >= 6, file);
     for (const code of blocks) {
@@ -87,8 +75,8 @@ test("documented package imports and subpaths exist", async () => {
   }
 });
 
-test("the API reference, in both languages, names every export subpath and every runtime export", async () => {
-  for (const file of ["docs/public-api.md", "docs/public-api.en.md"]) {
+test("the API reference names every export subpath and every runtime export", async () => {
+  for (const file of ["docs/public-api.md"]) {
     const reference = await read(file);
     for (const subpath of Object.keys(packageJson.exports)) {
       const specifier = `@getpanorama/data${subpath.slice(1)}`;
@@ -101,7 +89,7 @@ test("the API reference, in both languages, names every export subpath and every
 });
 
 // A translation that falls behind shows up as a different shape: a section, list item, table row or code line missing.
-const translations = [["README.md", "README.en.md"], ["COMECE-AQUI.md", "GETTING-STARTED.md"], ["docs/public-api.md", "docs/public-api.en.md"], ["docs/data-trust.md", "docs/data-trust.en.md"], ["ROADMAP.md", "ROADMAP.en.md"], ["docs/receitas.md", "docs/recipes.en.md"]];
+const translations = [];
 
 test("each English document keeps the shape of its Portuguese original and links to it", async () => {
   const shape = (text) => {
@@ -127,7 +115,7 @@ test("each English document keeps the shape of its Portuguese original and links
 
 test("the README example runs against the package and its dataset table matches the catalog", async () => {
   const { listDatasets } = await import("@getpanorama/data");
-  for (const file of ["README.md", "README.en.md"]) {
+  for (const file of ["README.md"]) {
     const readme = await read(file);
     const [, example] = readme.match(/```ts\n([\s\S]*?)```/);
     const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { cwd: root, encoding: "utf8" });

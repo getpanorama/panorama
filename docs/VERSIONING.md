@@ -1,23 +1,23 @@
-# Política de versões
+# Versioning policy
 
-## Código e dados têm versões distintas
+## Code and data have separate versions
 
-- A versão do pacote segue Semantic Versioning (`MAJOR.MINOR.PATCH`). Antes da `1.0.0`, mudanças incompatíveis incrementam o MINOR e são anunciadas no changelog.
-- Cada dataset mantém `datasetVersion`, `contentSha256`, período de referência e data de importação próprios. Atualizar dados não implica mudar o código.
-- Registre ambas as versões. O hash identifica o conteúdo normalizado; não certifica a fonte nem a permissão de uso.
+- The package version follows Semantic Versioning (`MAJOR.MINOR.PATCH`). Before `1.0.0`, breaking changes bump the MINOR version and are announced in the changelog.
+- Each dataset has its own `datasetVersion`, `contentSha256`, reference period and import date. Updating data does not mean changing the code.
+- Record both versions. The hash identifies the normalized content; it does not certify the source or the permission to use it.
 
-## O que altera cada componente
+## What changes each part
 
-- **MAJOR:** remoção ou mudança incompatível em funções, tipos, subpaths, formatos de retorno, identificadores estáveis, unidade, schema ou semântica de campo.
-- **MINOR:** API aditiva retrocompatível, novo subpath ou dataset, campo opcional ou ferramenta compatível.
-- **PATCH:** correção sem mudança contratual. Correção de dado sem alteração de schema incrementa o patch do dataset e muda seu hash.
-- Mudança de schema, significado, identificador, unidade ou regras de compatibilidade incrementa a versão minor ou major do dataset conforme o impacto, com migração documentada.
-- Snapshots publicados são imutáveis. Correções geram nova versão.
+- **MAJOR:** removal of, or a breaking change to, functions, types, subpaths, return formats, stable identifiers, units, schemas or field meaning.
+- **MINOR:** backward-compatible additions to the API, a new subpath or dataset, an optional field, or a compatible tool.
+- **PATCH:** a fix with no contract change. A data fix without a schema change bumps the dataset's patch version and changes its hash.
+- A change to a dataset's schema, meaning, identifiers, units or compatibility rules bumps its minor or major version, depending on the impact, with a documented migration.
+- Published snapshots are immutable. Fixes produce a new version.
 
-## Compatibilidade
+## Compatibility
 
-Versões candidatas usam sufixos de pré-lançamento (`-alpha.N`, `-rc.N`). IDs removidos passam por depreciação e tabela de migração, salvo remoção exigida por lei ou licença. A superfície ainda pode mudar antes da `1.0.0`; consulte o [changelog](../CHANGELOG.md).
+Release candidates use pre-release suffixes (`-alpha.N`, `-rc.N`). Removed IDs go through deprecation and a migration table, unless the law or a license requires removal. The API surface may still change before `1.0.0`; see the [changelog](../CHANGELOG.md).
 
-## Retirada de um dataset por pendência de direitos
+## Withdrawing a dataset over unresolved rights
 
-Se os termos de redistribuição de um dataset não puderem ser confirmados na fonte oficial, ele é retirado da distribuição na versão seguinte, mesmo que isso remova um subpath (`@getpanorama/data/labor`, no caso do ILOSTAT). Antes da `1.0.0` isso incrementa o MINOR e é anunciado no changelog. As versões já publicadas continuam disponíveis; marcá-las com `npm deprecate` é uma decisão separada, tomada depois de uma análise de impacto.
+If a dataset's redistribution terms cannot be confirmed at the official source, it is withdrawn from the distribution in the next version, even if that removes a subpath (`@getpanorama/data/labor`, in the case of ILOSTAT). Before `1.0.0` this bumps the MINOR version and is announced in the changelog. Versions already published stay available; marking them with `npm deprecate` is a separate decision, made after an impact analysis.

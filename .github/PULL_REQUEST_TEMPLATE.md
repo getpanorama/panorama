@@ -1,12 +1,12 @@
-## O que muda e por quê
+## What changes and why
 
-Issue relacionada:
+Related issue:
 
 ## Checklist
 
-- [ ] Todos os commits têm `Signed-off-by` (`git commit -s`; veja CONTRIBUTING.md)
-- [ ] `npm test`, `npm run data:validate`, `node scripts/check-spdx.mjs` e `git diff --check` passam
-- [ ] Não editei snapshots, hashes ou arquivos gerados à mão
-- [ ] Dados novos: fonte, termos, atribuição, direito de redistribuição e data de consulta descritos
-- [ ] Atualizei documentação e `CHANGELOG.md` (e `docs/VERSIONING.md` se a API ou o schema mudou)
-- [ ] Sem segredos, dados pessoais ou caminhos locais
+- [ ] Every commit has a `Signed-off-by` line (`git commit -s`; see CONTRIBUTING.md)
+- [ ] `npm test`, `npm run data:validate`, `node scripts/check-spdx.mjs` and `git diff --check` pass
+- [ ] I did not edit snapshots, hashes or generated files by hand
+- [ ] New data: source, terms, attribution, redistribution rights and date checked are described
+- [ ] I updated the documentation and `CHANGELOG.md` (and `docs/VERSIONING.md` if the API or a schema changed)
+- [ ] No secrets, personal data or local paths

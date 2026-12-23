@@ -1,48 +1,44 @@
-# Contribuindo
+# Contributing
 
-> **In English:** contributions are welcome in English or Portuguese. Open an issue first for anything large; sign every commit with `git commit -s` (DCO, no CLA); run `npm ci`, then `npm test` and `npm run data:validate` before opening a pull request against `main`. Data fixes need the official source that confirms them. Don't edit snapshots or generated files by hand. The rest of this guide, in Portuguese, has the details; a translation tool works fine, and you can ask anything in the [Discussions](https://github.com/getpanorama/panorama/discussions).
+Thanks for helping. You don't need to write much code: most useful contributions are a wrong value spotted, a dataset someone needs, or a recipe that saves the next person time. Write in English or Portuguese, and ask anything in [Discussions](https://github.com/getpanorama/panorama/discussions).
 
-## Primeira contribuição
+## Three ways to help
 
-Não precisa programar para ajudar: corrigir um dado com a fonte oficial, melhorar uma explicação, traduzir um trecho da documentação para o inglês ou contar o que você construiu nas [Discussions](https://github.com/getpanorama/panorama/discussions) já ajuda muito. As issues marcadas com [good first issue](https://github.com/getpanorama/panorama/labels/good%20first%20issue) são pequenas e bem descritas. Comente na issue que vai pegá-la, e pergunte o que quiser: ninguém começa sabendo.
+- **Report a wrong record:** open a [wrong record](https://github.com/getpanorama/panorama/issues/new?template=wrong-record.yml) issue with the dataset, the record ID, the current and the correct value, and an official source.
+- **Request a dataset:** open a [dataset request](https://github.com/getpanorama/panorama/issues/new?template=dataset-request.yml) saying what you need it for and where the data comes from. A source only gets in after its terms are confirmed to allow redistribution (see the [roadmap](https://github.com/getpanorama/panorama/blob/main/ROADMAP.md)).
+- **Add a recipe:** a short, runnable example in [docs/recipes.md](docs/recipes.md) for a problem you solved. A test runs every recipe.
 
-Contribuições são bem-vindas: correções, melhorias de documentação, testes, importadores e propostas de novas fontes de dados. Este repositório é a fonte oficial da versão Free do Panorama, e os Pull Requests são revisados e mergeados aqui. As regras de decisão estão em [GOVERNANCE.md](GOVERNANCE.md).
+Issues labelled [good first issue](https://github.com/getpanorama/panorama/labels/good%20first%20issue) are small and well described.
 
-O código é Apache-2.0. Ao enviar uma contribuição, você a licencia nos mesmos termos (seção 5 da licença) e declara ter o direito de fazê-lo. Os dados seguem as licenças de suas fontes ([DATA-LICENSES.md](DATA-LICENSES.md)); uma contribuição não altera a licença de nenhum dado.
+## Fix it upstream
 
-## Reconhecimento
+Panorama never edits records by hand: every value comes from a source, with a hash. Most wrong records come from the sources themselves, so the lasting fix is there:
 
-Toda contribuição que entra numa versão é agradecida nas notas da Release no GitHub e no changelog, com o seu nome ou usuário do GitHub, e o seu commit fica no histórico do projeto com você como autor. Se preferir não ser citado, diga no PR.
+- **Places and country details:** [GeoNames](https://www.geonames.org/) is edited by its users; sign in and correct the place.
+- **Country outlines:** [Natural Earth issues](https://github.com/nvkelso/natural-earth-vector/issues).
+- **Portuguese country names:** [Unicode CLDR change requests](https://cldr.unicode.org/requesting_changes).
+- **European population:** [Eurostat user support](https://ec.europa.eu/eurostat/help/support).
 
-## Developer Certificate of Origin (DCO)
+Tell us in an issue: the next snapshot picks up the fix, and we credit you in the release notes.
 
-Não há acordo de licença de contribuidor (CLA). Em vez disso, cada commit precisa de uma linha `Signed-off-by` com o seu nome e o e-mail do autor do commit, o que declara o [Developer Certificate of Origin 1.1](https://developercertificate.org/): você escreveu a contribuição ou tem o direito de enviá-la sob a licença do projeto.
+## Pull requests
 
-```sh
-git commit -s -m "docs: corrige a descrição de um campo"
-```
+1. For anything large, open an issue first. Security issues go through [SECURITY.md](SECURITY.md), never a public issue.
+2. Fork, branch from `main`, and set up with Node.js 22.12 or later: `npm ci`.
+3. Sign off every commit with `git commit -s`. This is the [Developer Certificate of Origin](https://developercertificate.org/): you confirm you wrote the change or have the right to submit it. There is no CLA. Forgot? `git commit --amend -s`, or `git rebase --signoff <base>` for several commits.
+4. Before pushing, run the same checks as CI: `npm test`, `npm run data:validate`, `node scripts/check-spdx.mjs` and `git diff --check`. New code files start with `// SPDX-License-Identifier: Apache-2.0`.
+5. Update the docs and `CHANGELOG.md` (and `docs/VERSIONING.md` for API or schema changes), then open the pull request against `main` with a `type(scope): description` title. Keep it small, with one purpose.
 
-Esqueceu? `git commit --amend -s` corrige o último commit; para vários, `git rebase --signoff <base>`. O check `dco` bloqueia o merge de PR com commit sem assinatura.
+By contributing, you license your work under Apache-2.0 (section 5 of the license). Data keeps the license of its source ([DATA-LICENSES.md](DATA-LICENSES.md)).
 
-## Como contribuir
+## What happens next
 
-1. Abra uma issue descrevendo o problema, o impacto e o escopo, e aguarde a conversa antes de uma mudança grande. Vulnerabilidades seguem o [SECURITY.md](SECURITY.md), nunca uma issue pública.
-2. Faça um fork, crie um branch a partir de `main` e prepare o ambiente com Node.js 22.12 ou superior: `npm ci`. Os testes rodam sobre o código compilado e sem acesso à rede: `npm test`.
-3. Antes de enviar, rode `npm test`, `npm run data:validate`, `node scripts/check-spdx.mjs` e `git diff --check`. Arquivos de código novos começam com `// SPDX-License-Identifier: Apache-2.0`.
-4. Atualize a documentação e o `CHANGELOG.md`; mudanças de API ou de schema também atualizam `docs/VERSIONING.md`.
-5. Abra o Pull Request contra `main`, preenchendo o modelo. Mantenha o PR pequeno e com um único propósito.
+CI runs the tests on three Node versions, the DCO, leak and secret scans, the package content check and the dependency review. A maintainer reviews the change; requests for changes are normal. Once approved, the pull request is squash-merged with you as the author and your `Signed-off-by` kept. The maintainer then brings it into the next release through an audited export, and you are thanked by name in the release notes and the changelog (say so in the pull request if you'd rather not be named). There is no guaranteed response time. How decisions are made is in [GOVERNANCE.md](GOVERNANCE.md).
 
-## O que acontece com o PR
+## Rules that keep the data trustworthy
 
-- O CI roda os testes em três versões do Node, o DCO, a varredura de vazamentos e segredos, a conferência do conteúdo do pacote e a revisão de dependências. Todos precisam passar. Mudanças nos próprios scripts de verificação, em `.github/`, nas licenças, no `package.json` ou no manifesto de um dataset exigem a aprovação de outro mantenedor; as varreduras de vazamentos, segredos e DCO usam os scripts da versão base, não os do seu PR.
-- Um mantenedor revisa e aprova. Pedidos de mudança são normais e fazem parte do processo.
-- O merge é **squash**: o PR vira um único commit em `main`, com você como autor. O título do PR vira a mensagem do commit; use o formato `tipo(escopo): descrição`.
-- Não há prazo de resposta garantido.
-
-## Regras do projeto
-
-- **Dados:** não edite snapshots à mão; hashes e manifestos precisam ser reproduzíveis. Importadores são testados com respostas simuladas, sem rede. Proponha uma nova fonte por uma issue de dados, com recurso, campos, fonte, termos, atribuição, direito de redistribuição, data de consulta, transformações, cobertura e limitações. Fontes sem revisão de direitos não entram, e quem decide a inclusão é o mantenedor, depois de confirmar os termos na fonte oficial.
-- **Arquivos gerados:** não edite `package.json`, `package-lock.json`, `.gitignore`, `.gitattributes`, `.panorama-export.json`, `metadata/sources/catalog.json`, `schemas/` nem `downloads/*.csv` à mão. Descreva a mudança desejada no texto do PR; os mantenedores regeneram esses arquivos.
-- **Sem dependências de execução:** o pacote não tem e não deve ganhar dependências. Dependências de desenvolvimento exigem justificativa e licença permissiva (Apache-2.0, MIT, BSD ou ISC).
-- **Sem segredos ou dados pessoais** em código, testes, exemplos ou mensagens de commit.
-- Dado ausente não é zero; relacione registros por ID, nunca por nome.
+- Queries never reach the network. Importers in `sources/` are the only code that does; they write `datasets/<domain>/<id>/` (records plus a `manifest.json` with source, license, period, import date and hash), validate, and then promote the result, and their tests use mocked responses. Query modules live in `src/<domain>/`.
+- Don't edit snapshots, hashes or generated files by hand (`package.json`, `package-lock.json`, `.gitignore`, `.gitattributes`, `.panorama-export.json`, `metadata/sources/catalog.json`, `schemas/`, `downloads/*.csv`, `docs/data-trust.md`). Describe the change; the maintainers regenerate them.
+- Missing data is not zero: nothing is imputed, and variants from different sources are never mixed. Relate records by ID, never by name.
+- No runtime dependencies. Development dependencies need a reason and a permissive license (Apache-2.0, MIT, BSD or ISC).
+- No secrets or personal data in code, tests, examples or commit messages.

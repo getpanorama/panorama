@@ -367,3 +367,13 @@ test("protected paths: a roles file that was named but cannot be read stops the 
   await writeFile(roles, "ana\tread\n");
   assert.equal(run(["--roles", roles]).status, 1);
 });
+
+test("publish.yml: the release job only attaches the checked build's spreadsheets, after publishing", async () => {
+  const release = publish.slice(publish.indexOf("\n  release:\n"));
+  assert.match(release, /needs: publish/);
+  assert.match(release, /permissions:\n {6}contents: write\n {4}steps:/);
+  assert.doesNotMatch(release, /checkout@|id-token|environment:|npm |node |secrets\./);
+  assert.match(release, /gh release create "v\$VERSION" --repo "\$GITHUB_REPOSITORY" --verify-tag/);
+  const build = publish.slice(publish.indexOf("\n  build:\n"), publish.indexOf("\n  publish:\n"));
+  assert.match(build, /cp dist-public\/downloads\/\* "\$RUNNER_TEMP\/release\/"/);
+});

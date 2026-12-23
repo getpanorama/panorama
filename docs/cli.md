@@ -1,8 +1,8 @@
-# CLI do Panorama
+# Panorama CLI
 
-O CLI do pacote `@getpanorama/data` (comando `panorama`; sem instalar, `npx @getpanorama/data`) opera somente sobre os quatro snapshots incluídos. Não chama provedores, não atualiza arquivos, não imputa ausências e não faz deploy.
+The `@getpanorama/data` package includes a command line tool (`panorama`; without installing, `npx @getpanorama/data`). It works only on the four snapshots in the package. It calls no provider, updates no file, fills in no missing values, and deploys nothing.
 
-## Descobrir conjuntos
+## Find datasets
 
 ```sh
 panorama datasets
@@ -10,39 +10,39 @@ panorama datasets --json
 panorama datasets global-countries
 ```
 
-A listagem apresenta ID, nome, contagem de registros e estado de revisão. `panorama datasets <id>` acrescenta versão, fontes e limitações; com `--json` devolve fonte, hash, data de importação, período e limitações.
+The list shows each dataset's ID, name, record count and review status. `panorama datasets <id>` adds the version, sources and limitations; with `--json` it returns the source, hash, import date, period and limitations.
 
-## Exportar um conjunto
+## Export a dataset
 
 ```sh
-panorama export global-countries --format csv --output paises.csv
-panorama export global-cities --format json --output lugares.json
+panorama export global-countries --format csv --output countries.csv
+panorama export global-cities --format json --output places.json
 panorama export bcb-ptax --format csv
 ```
 
-Se `--format` for omitido, JSON é usado. `--output` grava os registros no caminho indicado e cria automaticamente um sidecar `<arquivo>.meta.json`. O sidecar inclui o manifest original, versão e hash do snapshot, hash SHA-256 do arquivo exportado, período, fontes e atribuições, revisão de direitos, limitações, schema, chaves, formato e contagem. Sem `--output`, os registros vão para stdout e o CLI escreve um objeto JSON de proveniência em stderr.
+Without `--format`, the output is JSON. `--output` writes the records to the given path and also creates a `<file>.meta.json` sidecar. The sidecar has the original manifest, the snapshot's version and hash, the SHA-256 of the exported file, the period, sources and attributions, the rights review, limitations, schema, keys, format and count. Without `--output`, the records go to stdout and the CLI writes a JSON provenance object to stderr.
 
-CSV é UTF-8 com separador vírgula, cabeçalho e linhas CRLF. Arrays de valores simples são serializados com `|`; objetos e colunas com arrays de objetos (`currencies`) são JSON dentro da célula; nulos/campos ausentes são célula vazia. As colunas de arrays em JSON são listadas em `jsonArrayColumns`; esses detalhes e a lista de colunas também constam no sidecar. Para uso direto em planilhas brasileiras, os arquivos da pasta `dist-public/downloads/` do pacote usam `;`.
+CSV is UTF-8, comma-separated, with a header and CRLF line endings. Arrays of simple values are joined with `|`; objects, and columns holding arrays of objects (`currencies`), are JSON inside the cell; nulls and missing fields are empty cells. The columns with JSON arrays are listed in `jsonArrayColumns`; these details and the list of columns are also in the sidecar. The spreadsheets attached to each GitHub Release are a different format: they use `;`, for spreadsheet apps in Portuguese locales.
 
-IDs disponíveis:
+Available IDs:
 
 - `global-countries`
 - `global-cities`
-- `bcb-ptax` (a cotação mais recente de cada moeda; o histórico do último ano está na planilha `cotacoes-ptax-historico.csv`, na página de cada versão no GitHub)
+- `bcb-ptax` (the latest rate for each currency; the last year of history is in the `cotacoes-ptax-historico.csv` spreadsheet, on each version's GitHub Release page)
 - `eurostat-nuts3-population`
 
-## Usar em automação
+## Use in automation
 
-`--json` fornece objetos com proveniência e limitações. `panorama --version` imprime somente a versão do pacote.
+`--json` gives objects with provenance and limitations. `panorama --version` prints only the package version.
 
-| Código | Significado |
+| Code | Meaning |
 |---|---|
-| `0` | Concluído |
-| `1` | Falha de leitura, gravação ou integridade |
-| `2` | Uso inválido: comando, ID, formato, opção desconhecida ou repetida, valor ausente ou argumento excedente |
+| `0` | Done |
+| `1` | Read, write or integrity failure |
+| `2` | Invalid usage: command, ID, format, unknown or repeated option, missing value or extra argument |
 
-Erros vão para stderr; com uso inválido, nada é escrito em stdout nem em disco. Opções usam espaço (`--format csv`, não `--format=csv`). Para gravar em um arquivo cujo nome começa com `-`, use `./-nome`. `--format` prevalece sobre a extensão de `--output`; se divergirem, o CLI grava no formato pedido e avisa em stderr.
+Errors go to stderr; on invalid usage, nothing is written to stdout or to disk. Options take a space (`--format csv`, not `--format=csv`). To write to a file whose name starts with `-`, use `./-name`. `--format` wins over the extension of `--output`; if they differ, the CLI writes the requested format and warns on stderr.
 
-`panorama datasets` carrega apenas manifests e o catálogo leve. `panorama export <id>` importa sob demanda o arquivo do domínio pedido. Exportar `global-cities` ou `eurostat-nuts3-population` também carrega `global-countries`, necessário para as relações territoriais da API, mas não carrega os demais snapshots de registros.
+`panorama datasets` loads only the manifests and the lightweight catalog. `panorama export <id>` imports only the requested domain's file, when needed. Exporting `global-cities` or `eurostat-nuts3-population` also loads `global-countries`, which the API needs for territorial relations, but loads no other record snapshot.
 
-Para filtros por país, código de moeda ou região NUTS, use os subpaths TypeScript documentados em [public-api.md](public-api.md). O CLI atual não replica todos os filtros da API.
+To filter by country, currency code or NUTS region, use the TypeScript subpaths documented in [the API reference](public-api.md). The CLI does not replicate every API filter.

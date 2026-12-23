@@ -12,6 +12,9 @@ type Manifest = {
   source?: Record<string, unknown>; sources?: Array<Record<string, unknown>>; limitations?: string[];
   rightsReview: { status: "conditional"; reviewedAt: string; evidence: string[]; note: string };
 };
+/** IDs of the datasets in this package; `getDataset` also accepts any string and returns `undefined` for unknown ones. */
+export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population";
+
 export interface PublicDataset {
   id: string; name: string; version: string; importedAt: string; contentSha256: string;
   referencePeriod: { from: string; to: string } | null; counts: Manifest["counts"];
@@ -83,7 +86,7 @@ export function listDatasets(): PublicDataset[] { return structuredClone(catalog
  * @throws {TypeError} When `id` is not a string.
  * @example getDataset("bcb-ptax")?.sources[0]?.license
  */
-export function getDataset(id: string): PublicDataset | undefined {
+export function getDataset(id: PublicDatasetId | (string & {})): PublicDataset | undefined {
   const datasetId = requireText(id, "id");
   const row = catalog.find((entry) => entry.id === datasetId);
   return row ? structuredClone(row) : undefined;

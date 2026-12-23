@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import observationsJson from "../../datasets/demography/eurostat-nuts3-population/observations.json" with { type: "json" };
 import manifestJson from "../../datasets/demography/eurostat-nuts3-population/manifest.json" with { type: "json" };
-import { freezeSnapshot } from "../shared/immutable.js";
+import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 
 export interface EuropeanRegionalPopulationObservation {
   readonly id: string;
@@ -28,5 +28,5 @@ export interface EuropeanRegionalPopulationManifest {
   readonly contentSha256: string;
 }
 
-export const europeanRegionalPopulation = freezeSnapshot(observationsJson as EuropeanRegionalPopulationObservation[]);
-export const europeanRegionalPopulationManifest = freezeSnapshot(manifestJson as EuropeanRegionalPopulationManifest);
+export const europeanRegionalPopulation: DeepReadonly<EuropeanRegionalPopulationObservation[]> = freezeSnapshot(observationsJson as EuropeanRegionalPopulationObservation[]);
+export const europeanRegionalPopulationManifest: DeepReadonly<EuropeanRegionalPopulationManifest> = freezeSnapshot(manifestJson as EuropeanRegionalPopulationManifest);

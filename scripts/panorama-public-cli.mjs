@@ -16,21 +16,59 @@ Only the datasets bundled in this package are used. Run "panorama datasets <id>"
 
 const isObject = (value) => typeof value === "object" && value !== null;
 
-/** Array columns holding objects are JSON in every row, so a consumer can parse the whole column the same way. */
+const isPlainObject = (value) => isObject(value) && !Array.isArray(value);
+
+/**
+ * Flat columns for spreadsheets: a nested object becomes dotted columns (`codes.iso2`), arrays of plain values are
+ * joined with `|`, and only a column holding arrays of objects (or mixed shapes) stays JSON, the same way in every row.
+ */
+// Pipe-joined lists stay lossless only while no value holds a pipe itself.
+const isRecordList = (value) => Array.isArray(value) && value.every((item) => isPlainObject(item)
+  && Object.values(item).every((field) => field === null || (!isObject(field) && !String(field).includes("|"))));
+
 function csvLayout(rows) {
-  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
-  const jsonArrayColumns = columns.filter((column) => rows.some((row) => Array.isArray(row[column]) && row[column].some(isObject)));
-  return { columns, jsonArrayColumns };
+  const columns = [];
+  const jsonColumns = [];
+  const lists = new Map();
+  const visit = (values, prefix) => {
+    const keys = [...new Set(values.flatMap((value) => (isPlainObject(value) ? Object.keys(value) : [])))];
+    for (const key of keys) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      const cells = values.map((value) => (isPlainObject(value) ? value[key] : undefined));
+      const present = cells.filter((cell) => cell !== null && cell !== undefined);
+      if (present.length && present.every(isPlainObject)) visit(cells, path);
+      else if (present.some((cell) => Array.isArray(cell) && cell.length) && present.every(isRecordList)) {
+        // A list of small records (currencies) becomes parallel pipe-joined columns: currencies.code, currencies.name.
+        for (const field of [...new Set(present.flatMap((list) => list.flatMap((item) => Object.keys(item))))]) {
+          columns.push(`${path}.${field}`);
+          lists.set(`${path}.${field}`, { path, field });
+        }
+      } else {
+        columns.push(path);
+        if (present.some((cell) => (Array.isArray(cell) && cell.some(isObject)) || (isObject(cell) && !Array.isArray(cell)))) jsonColumns.push(path);
+      }
+    }
+  };
+  visit(rows, "");
+  return { columns, jsonColumns, lists };
 }
 
-function csvFor(rows, { columns, jsonArrayColumns }) {
+function csvFor(rows, { columns, jsonColumns, lists }) {
   const quote = (text) => `"${text.replaceAll('"', '""')}"`;
+  const path = (row, column) => column.split(".").reduce((value, key) => (isPlainObject(value) ? value[key] : undefined), row);
+  const at = (row, column) => {
+    const list = lists.get(column);
+    if (!list) return path(row, column);
+    const items = path(row, list.path);
+    return Array.isArray(items) ? items.map((item) => item[list.field] ?? "") : undefined;
+  };
   const cell = (value, column) => {
     if (value === null || value === undefined) return "";
-    if (Array.isArray(value) && !jsonArrayColumns.includes(column)) return quote(value.join("|"));
-    return quote(isObject(value) ? JSON.stringify(value) : String(value));
+    if (jsonColumns.includes(column)) return quote(JSON.stringify(value));
+    if (Array.isArray(value)) return quote(value.join("|"));
+    return quote(String(value));
   };
-  return `${columns.map(quote).join(",")}\r\n${rows.map((row) => columns.map((column) => cell(row[column], column)).join(",")).join("\r\n")}\r\n`;
+  return `${columns.map(quote).join(",")}\r\n${rows.map((row) => columns.map((column) => cell(at(row, column), column)).join(",")).join("\r\n")}\r\n`;
 }
 
 class UsageError extends Error {}
@@ -119,7 +157,7 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
     const content = format === "json" ? `${JSON.stringify(values, null, 2)}\n` : csvFor(values, layout);
     const exportSha256 = createHash("sha256").update(content, "utf8").digest("hex");
     const provenance = {
-      formatVersion: "1.1.0",
+      formatVersion: "1.2.0",
       dataset,
       snapshotManifest: loaded.manifest,
       export: {
@@ -134,11 +172,11 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
           lineEnding: "CRLF",
           header: true,
           columns: layout.columns,
-          jsonArrayColumns: layout.jsonArrayColumns,
+          jsonColumns: layout.jsonColumns,
           nullRepresentation: "empty cell",
           missingFieldRepresentation: "empty cell",
-          arrayRepresentation: "pipe-separated values; JSON array in columns listed in jsonArrayColumns",
-          objectRepresentation: "JSON string in one cell",
+          objectRepresentation: "nested fields as dotted columns, such as codes.iso2",
+          arrayRepresentation: "pipe-separated values; a list of records becomes parallel pipe-separated columns (currencies.code, currencies.name); JSON only in the columns listed in jsonColumns",
         } : { encoding: "utf-8", jsonShape: "array of records" }),
       },
     };

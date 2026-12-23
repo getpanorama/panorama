@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [

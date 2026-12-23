@@ -7,12 +7,13 @@ import type { AdministrativeDivision, GlobalCity, GlobalDatasetManifest } from "
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
-export const cities = freezeSnapshot(cityFiles.flat() as GlobalCity[]);
-export const citiesManifest = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
+export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flat() as GlobalCity[]);
+export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
 /** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
-export const administrativeDivisions = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
+export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
 export type { AdministrativeDivision, GlobalCity } from "./types.js";
 export type { GlobalDatasetManifest } from "./types.js";
+export type { DeepReadonly } from "../shared/immutable.js";
 
 let countryIndex: Map<string, readonly DeepReadonly<GlobalCity>[]> | undefined;
 

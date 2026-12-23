@@ -43,3 +43,4 @@ export function searchCountries(query: string, options: CountryQueryOptions = {}
 }
 export { countries, countriesManifest } from "./country-data.js";
 export type { CountryOrArea, GlobalDatasetManifest } from "./types.js";
+export type { DeepReadonly } from "../shared/immutable.js";

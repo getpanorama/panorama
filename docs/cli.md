@@ -22,7 +22,7 @@ panorama export bcb-ptax --format csv
 
 Without `--format`, the output is JSON. `--output` writes the records to the given path and also creates a `<file>.meta.json` sidecar. The sidecar has the original manifest, the snapshot's version and hash, the SHA-256 of the exported file, the period, sources and attributions, the rights review, limitations, schema, keys, format and count. Without `--output`, the records go to stdout and the CLI writes a JSON provenance object to stderr.
 
-CSV is UTF-8, comma-separated, with a header and CRLF line endings. Arrays of simple values are joined with `|`; objects, and columns holding arrays of objects (`currencies`), are JSON inside the cell; nulls and missing fields are empty cells. The columns with JSON arrays are listed in `jsonArrayColumns`; these details and the list of columns are also in the sidecar. The spreadsheets attached to each GitHub Release are a different format: they use `;`, for spreadsheet apps in Portuguese locales.
+CSV is UTF-8, comma-separated, with a header and CRLF line endings, and flat: nested fields become their own columns (`codes.iso2`, `names.cldrPortuguese`, `administrativeCodes.level1`), arrays of simple values are joined with `|` (`timeZones`), and a list of small records becomes parallel columns joined with `|` (`currencies.code`, `currencies.name`). Nulls and missing fields are empty cells. The sidecar lists the columns, and `jsonColumns` names any column that still had to hold JSON (none in the current datasets). The spreadsheets attached to each GitHub Release are a different format: they use `;` and Portuguese column names, for spreadsheet apps in Portuguese locales.
 
 Available IDs:
 

@@ -91,6 +91,12 @@ try {
     editableCountry.names.geoNames = "Local application label";
     const countryManifest: CountryManifestType = (await import("@getpanorama/data/global/data")).countriesManifest;
     const europeManifest: EuropeanRegionalPopulationManifest = (await import("@getpanorama/data/europe")).europeanRegionalPopulationManifest;
+    // Always-present fields need no "!" under strict mode, and any string still reaches getDataset.
+    const zone: string | undefined = country?.timeZones[0];
+    const cityZone: string | undefined = city?.timezone;
+    const anyId: string = String(Math.random());
+    const unknownDataset: PublicDataset | undefined = getDataset(anyId);
+    void [zone, cityZone, unknownDataset];
     void [country, city, quote, region, dataset, schema, aggregateDataset, countryDataType, countryManifest, europeManifest, editableCountry];
     // @ts-expect-error snapshots are readonly by contract
     country.name = "mutation";

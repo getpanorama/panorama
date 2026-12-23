@@ -7,8 +7,9 @@ import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
 /** Natural Earth 1:110m admin-0 boundaries, one per country that has one, in country order. */
-export const countryBoundaries = freezeSnapshot(boundariesJson as CountryBoundary[]);
+export const countryBoundaries: DeepReadonly<CountryBoundary[]> = freezeSnapshot(boundariesJson as CountryBoundary[]);
 export type { CountryBoundary } from "./types.js";
+export type { DeepReadonly } from "../shared/immutable.js";
 
 let boundaryIndex: Map<string, DeepReadonly<CountryBoundary>> | undefined;
 

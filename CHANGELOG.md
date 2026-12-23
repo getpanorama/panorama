@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+The CLI CSV export is flat now, and the public types match the data more closely. No data changes.
+
+- **Breaking (CLI CSV only):** `panorama export --format csv` is now flat, ready for spreadsheets. Nested fields become columns (`codes.iso2`, `names.cldrPortuguese`, `administrativeCodes.level1`) and `currencies` becomes `currencies.code` and `currencies.name`, joined with `|`, instead of JSON inside a cell. The sidecar's `jsonArrayColumns` is now `jsonColumns` (empty for the current datasets) and its `formatVersion` is 1.2.0. JSON output and the Release spreadsheets are unchanged.
+- **More precise types.** `timeZones` and `languageNamesPortuguese` on countries are no longer optional, and `timezone` on places is a `string`, because every record has them (the validator now enforces it). Exported snapshots (`countries`, `cities`, `currencyQuotes`…) are typed with named types instead of long inline shapes, every subpath exports `DeepReadonly`, and `getDataset` suggests the dataset IDs (`PublicDatasetId`) while still accepting any string.
+
 ## 0.7.2
 
 From this version on, Panorama's public docs, CLI help and release notes are in English only. No API, schema or data changes.

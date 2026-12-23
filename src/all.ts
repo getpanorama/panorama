@@ -5,6 +5,7 @@
  */
 export { getCountry, searchCountries, countries, countriesManifest } from "./global/countries.js";
 export type { CountryQueryOptions, PanoramaLocale, CountryOrArea } from "./global/countries.js";
+export type { DeepReadonly } from "./shared/immutable.js";
 export { getCountryBoundary, countryBoundaries } from "./global/boundaries.js";
 export { loadCities, cityCountryCodes } from "./global/city-loader.js";
 export type { CountryBoundary } from "./global/types.js";
@@ -16,4 +17,4 @@ export type { CurrencyQuoteHistoryOptions } from "./economics/ptax.js";
 export { getEuropeanRegionalPopulation, europeanRegionalPopulation, europeanRegionalPopulationManifest } from "./europe/index.js";
 export type { EuropeanRegionalPopulationManifest, EuropeanRegionalPopulationObservation } from "./europe/index.js";
 export { getDataset, getSchemaCatalog, listDatasets } from "./public-catalog.js";
-export type { PublicDataset, PublicSchemaCatalog, PublicSchemaField, PublicForeignKey, PublicSchemaResource } from "./public-catalog.js";
+export type { PublicDatasetId, PublicDataset, PublicSchemaCatalog, PublicSchemaField, PublicForeignKey, PublicSchemaResource } from "./public-catalog.js";

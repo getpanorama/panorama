@@ -28,6 +28,8 @@ const fail = (message) => { throw new Error(`Global dataset validation failed: $
 if (!Array.isArray(countries) || countries.length < 200) fail("expected a substantial GeoNames country/area dataset");
 if (hasIndicators && (!Array.isArray(observations) || observations.length === 0)) fail("World Bank observations are empty");
 if (countryManifest.counts.countriesOrAreas !== countries.length) fail("country count does not match manifest");
+// The public type promises these arrays on every record, even when empty.
+for (const country of countries) if (!Array.isArray(country.timeZones) || !Array.isArray(country.languageNamesPortuguese)) fail(`${country.codes?.iso2}: timeZones and languageNamesPortuguese must be arrays`);
 if (countryManifest.counts.withBoundary !== boundaries.length) {
   fail("boundary count does not match manifest");
 }
@@ -109,6 +111,8 @@ for (const city of cities) {
   if (!city.id || !city.sourceId || !ids.has(city.countryId) || !(Math.abs(city.latitude) <= 90) || !(Math.abs(city.longitude) <= 180)
     || (city.population !== null && !(Number.isInteger(city.population) && city.population > 0))) fail(`invalid city record ${JSON.stringify(city)}`);
   if (city.population !== null && (!Number.isInteger(city.population) || city.population < 0)) fail(`invalid city population for ${city.id}`);
+  // The public type promises a time zone for every place.
+  if (typeof city.timezone !== "string" || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(city.timezone)) fail(`${city.id}: missing or invalid time zone`);
   if (cityIds.has(city.id)) fail(`duplicate city ID ${city.id}`);
   cityIds.add(city.id);
 }

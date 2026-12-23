@@ -16,7 +16,7 @@ function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: Panoram
 }
 /**
  * Finds a country or area by Panorama ID, ISO alpha-2 or ISO alpha-3 code (codes are case-insensitive).
- * @param identifier `"BR"`, `"bra"` or a Panorama ID such as `"panorama:global:country:…"`.
+ * @param identifier `"BR"`, `"bra"`, the numeric code `"076"` or a Panorama ID such as `"panorama:global:country:…"`.
  * @param options `locale: "pt-BR"` puts the Portuguese name in `name` where the sources have one.
  * @returns The frozen record, or `undefined` when nothing matches.
  * @throws {TypeError} When `identifier` is not a string.
@@ -25,7 +25,7 @@ function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: Panoram
 export function getCountry(identifier: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea> | undefined {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code);
+  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
   return country ? localizedCountry(country, options.locale) : undefined;
 }
 /**

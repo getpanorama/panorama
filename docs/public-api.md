@@ -2,13 +2,40 @@
 
 The exports are offline and deterministic for the same local files. The root `@getpanorama/data` holds only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`); each dataset has its own subpath, so you load only what you import.
 
+## Requirements
+
+Node.js 22.12 or later, ESM only, no dependencies. Types work from TypeScript 5.0 with `moduleResolution` set to `NodeNext` or `Bundler`. It also runs on Bun, on Deno and in the browser through a bundler.
+
+## Bundle size
+
+Install size is about 17 MB, but a bundle only carries the paths you import (minified and gzipped, measured with esbuild):
+
+| Import | Size |
+|---|---|
+| `global/countries` | about 56 KB |
+| `global/boundaries` | about 164 KB |
+| `global/cities/load` | about 60 KB, plus one country per call |
+| `global/cities` | about 1.5 MB |
+| `economics/ptax` | about 48 KB |
+| `europe` | about 92 KB |
+
+For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once and returns them without `await`; use it in scripts and servers that query many countries, or for administrative divisions (`getAdministrativeDivisions`).
+
+## When another package fits better
+
+- Country names in many languages: [i18n-iso-countries](https://www.npmjs.com/package/i18n-iso-countries). Panorama has English and Portuguese.
+- Many more cities: [@countrystatecity/countries](https://www.npmjs.com/package/@countrystatecity/countries). Panorama has places over 15,000 inhabitants, plus capitals.
+- Only countries and time zones, in a tiny package: [countries-and-timezones](https://www.npmjs.com/package/countries-and-timezones).
+- Live exchange rates, or detailed borders: Panorama's rates are a dated snapshot and its outlines are 1:110m.
+- CommonJS `require` or Node.js older than 22.12: Panorama is ESM-only.
+
 ## Entry points
 
 | Import | Functions/data | Dataset |
 |---|---|---|
 | `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` and the `PublicDataset` type; loads no record snapshots | catalog of the four included datasets |
 | `@getpanorama/data/all` | Gathers the public exports kept from before the light root | every public domain |
-| `@getpanorama/data/global/countries` | `getCountry(id, options?)` by Panorama ID, ISO-2 or ISO-3; `searchCountries(name, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
+| `@getpanorama/data/global/countries` | `getCountry(id, options?)` by Panorama ID, ISO-2, ISO-3 or numeric code (`"076"`); `searchCountries(name, options?)`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global` | the same exports as `global/countries` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/data` | data only: `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `cityCountryCodes` | GeoNames |

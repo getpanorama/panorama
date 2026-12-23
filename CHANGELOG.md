@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+Country lookups accept the ISO numeric code, the CLI explains itself better, and the README is shorter. No data changes.
+
+- A shorter README. Requirements, bundle sizes and alternatives moved to the [API reference](docs/public-api.md).
+- `getCountry`, `getCitiesByCountry`, `loadCities` and `getCountryBoundary` also accept the ISO numeric code (`"076"` for Brazil).
+- CLI: an unknown dataset ID now lists the available ones, and `panorama datasets` says "attribution required" instead of the internal status "conditional" (`--json` keeps the raw status).
+
 ## 0.8.0
 
 The CLI CSV export is flat now, and the public types match the data more closely. No data changes.

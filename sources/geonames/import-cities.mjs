@@ -21,11 +21,36 @@ const oldManifest = await readFile(resolve(directory, "manifest.json"), "utf8").
   if (error.code === "ENOENT") return null;
   throw error;
 });
-const url = "https://download.geonames.org/export/dump/cities15000.zip";
+const url = "https://download.geonames.org/export/dump/cities1000.zip";
 const attribution = "GeoNames geographical database, https://www.geonames.org/";
 const zip = await fetchSource(url, { timeoutMs: 180_000 });
 const divisionsUrl = "https://download.geonames.org/export/dump/admin1CodesASCII.txt";
 const divisionsResponse = await fetchSource(divisionsUrl, { timeoutMs: 180_000 });
+const level2Url = "https://download.geonames.org/export/dump/admin2Codes.txt";
+const level2Response = await fetchSource(level2Url, { timeoutMs: 180_000 });
+// "<ISO2>.<admin1>.<admin2>" to the division's name: municipality, county or district, depending on the country.
+const level2Names = new Map(level2Response.bytes.toString("utf8").trimEnd().split("\n").map((line) => {
+  const row = line.split("\t");
+  if (row.length !== 4 || !/^[A-Z]{2}\.[^.\s]+\.[^.\s]+$/.test(row[0]) || !row[1]) throw new Error(`Malformed GeoNames admin2 row: ${line.slice(0, 80)}`);
+  return [row[0], row[1]];
+}));
+// ISO 3166-2 codes from Wikidata (CC0): items with an ISO 3166-2 code (P300) and a GeoNames ID (P1566).
+const isoQuery = "SELECT ?gn ?iso WHERE { ?item wdt:P300 ?iso ; wdt:P1566 ?gn . }";
+const isoUrl = `https://query.wikidata.org/sparql?query=${encodeURIComponent(isoQuery)}`;
+const isoResponse = await fetchSource(isoUrl, { headers: { accept: "text/csv" }, timeoutMs: 180_000 });
+const isoByGeoNamesId = new Map();
+for (const line of isoResponse.bytes.toString("utf8").trim().split(/\r?\n/).slice(1)) {
+  const [geoNamesId, isoCode] = line.split(",");
+  if (!/^\d+$/.test(geoNamesId ?? "") || !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(isoCode ?? "")) continue;
+  isoByGeoNamesId.set(geoNamesId, [...(isoByGeoNamesId.get(geoNamesId) ?? []), isoCode]);
+}
+// A division gets a code only when exactly one of its item's codes belongs to its own country.
+const isoCodeFor = (geoNamesId, countryCode) => {
+  const codes = [...new Set((isoByGeoNamesId.get(geoNamesId) ?? []).filter((code) => code.startsWith(`${countryCode}-`)))];
+  return codes.length === 1 ? codes[0] : null;
+};
+// Abandoned, historical and destroyed places are not populated places today.
+const excludedFeatureCodes = new Set(["PPLQ", "PPLH", "PPLW", "PPLCH"]);
 const sourceUpdatedAt = zip.headers.get("last-modified");
 const etag = zip.headers.get("etag");
 const bytes = zip.bytes;
@@ -34,31 +59,47 @@ const temporary = await mkdtemp(join(tmpdir(), "panorama-cities-"));
 const { execFileSync } = await import("node:child_process");
 let text;
 try {
-  const archive = join(temporary, "cities15000.zip");
+  const archive = join(temporary, "cities1000.zip");
   await writeFile(archive, bytes);
-  text = execFileSync("unzip", ["-p", archive, "cities15000.txt"], { maxBuffer: 128 * 1024 * 1024, encoding: "utf8", timeout: 60_000 });
+  text = execFileSync("unzip", ["-p", archive, "cities1000.txt"], { maxBuffer: 512 * 1024 * 1024, encoding: "utf8", timeout: 60_000 });
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }
 const idByIso2 = new Map(countries.map((country) => [country.codes.iso2, country.id]));
-const cities = text.trimEnd().split("\n").map((line) => {
+const allCities = text.trimEnd().split("\n").map((line) => {
   const row = line.split("\t");
   const [latitude, longitude, population] = [Number(row[4]), Number(row[5]), row[14] === "" ? 0 : Number(row[14])];
   if (row.length !== 19 || !(Math.abs(latitude) <= 90) || !(Math.abs(longitude) <= 180) || !(Number.isInteger(population) && population >= 0)) {
     throw new Error(`Malformed GeoNames row (id ${row[0]}): coordinates or population out of range`);
   }
   const countryId = idByIso2.get(row[8]);
-  if (!countryId) return null;
+  if (!countryId || excludedFeatureCodes.has(row[7])) return null;
   return {
     id: `panorama:global:place:geonames:${row[0]}`,
     sourceId: row[0], name: row[1], asciiName: row[2],
     countryId, countryCode: row[8],
     administrativeCodes: { level1: row[10] || null, level2: row[11] || null },
+    administrativeLevel2Name: (row[10] && row[11] && level2Names.get(`${row[8]}.${row[10]}.${row[11]}`)) || null,
     latitude, longitude,
     featureCode: row[7], population: population || null,
     timezone: row[17] || null, sourceModifiedAt: row[18] || null,
   };
 }).filter(Boolean).sort((a, b) => a.countryCode.localeCompare(b.countryCode) || a.name.localeCompare(b.name));
+// GeoNames sometimes lists one place twice: same name, country, state and population under two IDs.
+// Keep the higher-ranked feature (capital, then seat of a division, then plain place), then the older ID.
+const featureRank = (code) => { const index = ["PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG", "PPL"].indexOf(code); return index === -1 ? 99 : index; };
+const duplicateGroups = new Map();
+for (const city of allCities) {
+  if (city.population === null) continue;
+  const key = [city.countryCode, city.administrativeCodes.level1, city.name, city.population].join("\u0000");
+  duplicateGroups.set(key, [...(duplicateGroups.get(key) ?? []), city]);
+}
+const removedDuplicates = [...duplicateGroups.values()].filter((group) => group.length > 1).flatMap((group) => {
+  const [, ...rest] = [...group].sort((a, b) => featureRank(a.featureCode) - featureRank(b.featureCode) || Number(a.sourceId) - Number(b.sourceId));
+  return rest.map((city) => city.sourceId);
+}).sort((a, b) => Number(a) - Number(b));
+const removedIds = new Set(removedDuplicates);
+const cities = allCities.filter((city) => !removedIds.has(city.sourceId));
 assertNotShrunk("GeoNames cities", oldManifest?.counts.places, cities.length);
 // First-level divisions (states, provinces, regions), keyed by the GeoNames code "<ISO2>.<admin1>" that cities carry.
 const divisions = divisionsResponse.bytes.toString("utf8").trimEnd().split("\n").map((line) => {
@@ -67,9 +108,13 @@ const divisions = divisionsResponse.bytes.toString("utf8").trimEnd().split("\n")
   if (row.length !== 4 || !match || !row[1] || !/^\d+$/.test(row[3])) throw new Error(`Malformed GeoNames admin1 row: ${line.slice(0, 80)}`);
   const countryId = idByIso2.get(match[1]);
   if (!countryId) return null;
-  return { code: row[0], countryId, countryCode: match[1], admin1Code: match[2], name: row[1], asciiName: row[2], geoNamesId: row[3] };
+  return { code: row[0], countryId, countryCode: match[1], admin1Code: match[2], name: row[1], asciiName: row[2], geoNamesId: row[3], isoCode: isoCodeFor(row[3], match[1]) };
 }).filter(Boolean).sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 if (new Set(divisions.map((division) => division.code)).size !== divisions.length) throw new Error("GeoNames admin1 codes are not unique.");
+// An ISO code that two divisions claim (a city and its district, say) identifies neither: leave both without one.
+const isoClaims = new Map();
+for (const division of divisions) if (division.isoCode) isoClaims.set(division.isoCode, (isoClaims.get(division.isoCode) ?? 0) + 1);
+for (const division of divisions) if (division.isoCode && isoClaims.get(division.isoCode) > 1) division.isoCode = null;
 assertNotShrunk("GeoNames admin1 divisions", oldManifest?.counts.administrativeDivisions, divisions.length);
 const importedAt = new Date().toISOString();
 const contentSha256 = createHash("sha256").update(JSON.stringify(cities)).digest("hex");
@@ -77,7 +122,7 @@ const divisionsSha256 = createHash("sha256").update(JSON.stringify(divisions)).d
 const versionHash = createHash("sha256").update(JSON.stringify({ contentSha256, divisionsSha256 })).digest("hex");
 const oldVersionManifest = oldManifest ? { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 } : null;
 const manifest = withDistributionMetadata(oldManifest, {
-  id: "global-cities", name: "GeoNames populated places: cities15000 extract",
+  id: "global-cities", name: "GeoNames populated places: cities1000 extract",
   datasetVersion: nextDatasetVersion(oldVersionManifest, versionHash), createdAt: oldManifest?.createdAt ?? importedAt, importedAt,
   sourceUpdatedAt, referencePeriod: null,
   sources: [{ name: "GeoNames", url: "https://www.geonames.org/", datasetUrl: url,
@@ -88,10 +133,20 @@ const manifest = withDistributionMetadata(oldManifest, {
       license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
       licenseUrl: "https://creativecommons.org/licenses/by/4.0/", termsUrl: "https://www.geonames.org/export/",
       attribution, sourceSha256: createHash("sha256").update(divisionsResponse.bytes).digest("hex"),
-      lastModified: divisionsResponse.headers.get("last-modified"), etag: divisionsResponse.headers.get("etag") }],
-  transformations: ["Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.", "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1.", "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."],
-  limitations: ["This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.", "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.", "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.", "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."],
-  counts: { places: cities.length, countries: new Set(cities.map((city) => city.countryCode)).size, administrativeDivisions: divisions.length },
+      lastModified: divisionsResponse.headers.get("last-modified"), etag: divisionsResponse.headers.get("etag") },
+    { name: "GeoNames second-level administrative divisions", url: "https://www.geonames.org/", datasetUrl: level2Url,
+      license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/", termsUrl: "https://www.geonames.org/export/",
+      attribution, sourceSha256: createHash("sha256").update(level2Response.bytes).digest("hex"),
+      lastModified: level2Response.headers.get("last-modified"), etag: level2Response.headers.get("etag") },
+    { name: "Wikidata ISO 3166-2 subdivision codes", url: "https://www.wikidata.org/", datasetUrl: "https://query.wikidata.org/sparql",
+      query: isoQuery, license: "Creative Commons CC0 1.0 Universal (public domain dedication)",
+      licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", termsUrl: "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      attribution: "Wikidata, https://www.wikidata.org/", sourceSha256: createHash("sha256").update(isoResponse.bytes).digest("hex") }],
+  transformations: ["Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.", "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1.", "Left out places GeoNames marks as abandoned, historical or destroyed (PPLQ, PPLH, PPLW, PPLCH).", "Removed GeoNames duplicates: places with the same name, country, first-level division and population under two IDs keep only the higher-ranked feature (capital, division seat, plain place), then the lower ID; removedDuplicateSourceIds lists the IDs left out.", "Added administrativeLevel2Name from GeoNames admin2Codes: the name of the second-level division (municipality, county or district, depending on the country).", "Added isoCode to divisions: the ISO 3166-2 code (Wikidata P300) of the Wikidata item whose GeoNames ID (P1566) matches the division, when exactly one code of that item belongs to the division's country.", "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."],
+  limitations: ["This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.", "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.", "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.", "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division."],
+  removedDuplicateSourceIds: removedDuplicates,
+  counts: { places: cities.length, countries: new Set(cities.map((city) => city.countryCode)).size, administrativeDivisions: divisions.length, divisionsWithIsoCode: divisions.filter((division) => division.isoCode).length },
   contentSha256,
   divisionsSha256,
   versionHash,

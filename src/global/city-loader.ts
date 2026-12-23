@@ -2,6 +2,7 @@
 // Loads one country's places on demand. Importing this module loads no place file: each country's file is its own chunk.
 import { countries } from "./country-data.js";
 import { cityLoaders } from "./city-loaders.js";
+import { expandPlaces } from "./place-format.js";
 import type { GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
@@ -12,7 +13,7 @@ export type { DeepReadonly } from "../shared/immutable.js";
 const loaded = new Map<string, Promise<DeepReadonly<GlobalCity[]>>>();
 
 /**
- * Loads the GeoNames cities15000 places of one country, without loading the other countries' places.
+ * Loads the GeoNames cities1000 places of one country, without loading the other countries' places.
  * The places are the same, in the same order, as `getCitiesByCountry` from `@getpanorama/data/global/cities` returns.
  * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code of the country (codes are case-insensitive).
  * @returns A promise of frozen places sorted by name; `[]` for an unknown country or one without places.
@@ -27,7 +28,7 @@ export function loadCities(identifier: string): Promise<DeepReadonly<GlobalCity[
   if (!country || !load) return Promise.resolve(freezeSnapshot([]) as DeepReadonly<GlobalCity[]>);
   let pending = loaded.get(country.codes.iso2);
   if (!pending) {
-    pending = load().then((module) => freezeSnapshot(module.default as GlobalCity[]));
+    pending = load().then((module) => freezeSnapshot(expandPlaces(module.default)));
     pending.catch(() => loaded.delete(country.codes.iso2));
     loaded.set(country.codes.iso2, pending);
   }

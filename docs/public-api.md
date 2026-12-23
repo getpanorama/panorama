@@ -8,23 +8,23 @@ Node.js 22.12 or later, ESM only, no dependencies. Types work from TypeScript 5.
 
 ## Bundle size
 
-Install size is about 17 MB, but a bundle only carries the paths you import (minified and gzipped, measured with esbuild):
+Install size is about 21 MB, most of it places, but a bundle only carries the paths you import (minified and gzipped, measured with `bun build --target=browser`):
 
 | Import | Size |
 |---|---|
-| `global/countries` | about 56 KB |
-| `global/boundaries` | about 164 KB |
-| `global/cities/load` | about 60 KB, plus one country per call |
-| `global/cities` | about 1.5 MB |
-| `economics/ptax` | about 48 KB |
-| `europe` | about 92 KB |
+| `global/countries` | about 62 KB |
+| `global/boundaries` | about 169 KB |
+| `global/cities/load` | about 70 KB, plus one country per call (Brazil: about 190 KB) |
+| `global/cities` | about 5.1 MB: every place at once, for scripts and servers |
+| `economics/ptax` | about 51 KB |
+| `europe` | about 99 KB |
 
 For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once and returns them without `await`; use it in scripts and servers that query many countries, or for administrative divisions (`getAdministrativeDivisions`).
 
 ## When another package fits better
 
 - Country names in many languages: [i18n-iso-countries](https://www.npmjs.com/package/i18n-iso-countries). Panorama has English and Portuguese.
-- Many more cities: [@countrystatecity/countries](https://www.npmjs.com/package/@countrystatecity/countries). Panorama has places over 15,000 inhabitants, plus capitals.
+- Many more cities: [@countrystatecity/countries](https://www.npmjs.com/package/@countrystatecity/countries). Panorama has places over 1,000 inhabitants, plus division seats.
 - Only countries and time zones, in a tiny package: [countries-and-timezones](https://www.npmjs.com/package/countries-and-timezones).
 - Live exchange rates, or detailed borders: Panorama's rates are a dated snapshot and its outlines are 1:110m.
 - CommonJS `require` or Node.js older than 22.12: Panorama is ESM-only.
@@ -75,6 +75,8 @@ Trimmed examples; the TypeScript types list every field.
 { "baseCurrency": "USD", "quoteCurrency": "BRL", "referenceDate": "2026-12-21", "rateBuy": 5.6753, "rateSell": 5.6759,
   "observationAt": "2026-12-21 13:03:25.727464", "bulletinType": "Fechamento" }
 ```
+
+Countries also carry `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and `postalCode` (`{ format: "#####-###", pattern: "^(?:\\d{5}-\\d{3})$" }`, or `null`), all from GeoNames. `searchCountries` puts exact names first, then names that start with the query, then any match.
 
 ## Results and filters
 
@@ -128,6 +130,10 @@ Use `listDatasets()` for version, import date, period, hash, source, license lin
 
 `downloads` holds the spreadsheet names, which are not in the package: download them from the Release of the installed version, at `https://github.com/getpanorama/panorama/releases/download/v<version>/<file>`.
 
+## Reading the data files directly
+
+From Python or another language, read `dist-public/datasets/`. Countries, boundaries, divisions and rates are plain JSON arrays of records. Places are stored compactly, one file per country in `global-cities/by-country/` (format `panorama-places/1`): `fields` names the columns of each row in `rows`, `countryId` and `countryCode` apply to every row, a `0` in `asciiName` means "same as `name`", and `timezone` is an index into `timezones`. The place's `id` is `panorama:global:place:geonames:<sourceId>`. The CSV files attached to each release are already flat.
+
 ## Schemas
 
 The package includes `dist-public/schemas/catalog.json` and a JSON Schema 2020-12 for each dataset. You can read the catalog without loading any records:
@@ -154,7 +160,7 @@ A change of shape may need a new schema version; a change of meaning needs a con
 ## Terms
 
 - **Country or territory:** a `global-countries` record. It follows the GeoNames list (252 codes), which includes territories and two retired codes (`AN`, `CS`). It is not a list of recognized states.
-- **Place:** a `global-cities` record. It is a populated place from the GeoNames `cities15000` extract (over 15,000 inhabitants, or a capital), not an official municipality nor the complete list of cities.
+- **Place:** a `global-cities` record. It is a populated place from the GeoNames `cities1000` extract (over 1,000 inhabitants, or a division seat), not an official municipality nor the complete list of cities.
 - **Panorama ID:** the stable identifier of a record (`panorama:global:country:…`). Relate records by it or by code, never by name.
 - **Dataset:** a set of data with its `manifest.json`: source, license, version (`datasetVersion`), hash and limitations.
 - **Snapshot:** the copy of a dataset stored in the package. The package never goes to the network; the data changes when a new version is released.

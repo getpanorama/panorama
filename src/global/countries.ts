@@ -30,16 +30,28 @@ export function getCountry(identifier: string, options: CountryQueryOptions = {}
 }
 /**
  * Searches country names by substring, ignoring case and accents, in English and Portuguese.
- * @returns Frozen matches in snapshot order; `[]` for an empty query or no match.
+ * Best matches come first: an exact name, then a name that starts with the query, then a word that does, then any
+ * substring; ties keep snapshot order.
+ * @returns Frozen matches; `[]` for an empty query or no match.
  * @throws {TypeError} When `query` is not a string.
- * @example searchCountries("japao", { locale: "pt-BR" }).map((country) => country.name) // ["Japão"]
+ * @example searchCountries("uni").map((country) => country.name) // ["United Arab Emirates", "United Kingdom", …, "Reunion", "Tunisia"]
  */
 export function searchCountries(query: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea[]> {
   const normalizedQuery = normalize(requireText(query, "query"));
   if (!normalizedQuery) return freezeSnapshot([]) as DeepReadonly<CountryOrArea[]>;
-  return freezeSnapshot(countries.filter((country) => [country.name, country.names.geoNames, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
-    .some((name) => name && normalize(name).includes(normalizedQuery)))
-    .map((country) => localizedCountry(country, options.locale)));
+  const rank = (name: string): number => {
+    const value = normalize(name);
+    if (value === normalizedQuery) return 0;
+    if (value.startsWith(normalizedQuery)) return 1;
+    if (value.split(/[\s\-'(),.]+/).some((word) => word.startsWith(normalizedQuery))) return 2;
+    return value.includes(normalizedQuery) ? 3 : 4;
+  };
+  return freezeSnapshot(countries
+    .map((country, index) => ({ country, index, score: Math.min(...[country.name, country.names.geoNames, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
+      .filter((name): name is string => Boolean(name)).map(rank)) }))
+    .filter(({ score }) => score < 4)
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map(({ country }) => localizedCountry(country, options.locale)));
 }
 export { countries, countriesManifest } from "./country-data.js";
 export type { CountryOrArea, GlobalDatasetManifest } from "./types.js";

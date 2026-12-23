@@ -21,7 +21,7 @@ Reference data you can cite: offline, typed and sourced.
 
 Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. No API, no scraping, no stale JSON: every dataset ships in the package with its source, date and license.
 
-**What's inside:** 252 countries and territories, 34,301 places around the world, a year of PTAX exchange rates for 10 currencies and the population of 1,338 European regions.
+**What's inside:** 252 countries and territories, 172,366 places around the world, a year of PTAX exchange rates for 10 currencies and the population of 1,338 European regions.
 
 ```sh
 npm install @getpanorama/data
@@ -50,11 +50,11 @@ npx @getpanorama/data export global-countries --format csv --output countries.cs
 | ID | Content | Source | Import |
 |---|---|---|---|
 | `global-countries` | 252 countries and territories, with outlines | Natural Earth, GeoNames, Unicode CLDR, IANA | `global/countries` |
-| `global-cities` | 34,301 places and 3,803 states and provinces | GeoNames | `global/cities/load` |
+| `global-cities` | 172,366 places and 3,803 states and provinces | GeoNames | `global/cities/load` |
 | `bcb-ptax` | daily closing rates, 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
 | `eurostat-nuts3-population` | population of 1,338 European regions | Eurostat | `europe` |
 
-Dated snapshots, not live data. Node.js 22.12+, ESM, zero dependencies, about 56 KB for countries in a bundle. No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
+Dated snapshots, not live data. Node.js 22.12+, ESM, zero dependencies, about 62 KB for countries in a bundle; cities load one country at a time. No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
 
 ## Docs
 

@@ -92,6 +92,8 @@ for (const dataset of datasets) {
     title: manifest.name,
     path: dataset.parts ? partNames.map((name) => `../${dataset.file}/${name}`) : `../${dataset.file}`,
     format: "json",
+    // The place files are compact rows; the schema describes the records they expand to (docs/public-api.md).
+    ...(dataset.parts ? { storage: "panorama-places/1" } : {}),
     encoding: "utf-8",
     mediaType: "application/json",
     schema: schemaFile,

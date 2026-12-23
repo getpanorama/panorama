@@ -29,6 +29,14 @@ if (!Array.isArray(countries) || countries.length < 200) fail("expected a substa
 if (hasIndicators && (!Array.isArray(observations) || observations.length === 0)) fail("World Bank observations are empty");
 if (countryManifest.counts.countriesOrAreas !== countries.length) fail("country count does not match manifest");
 // The public type promises these arrays on every record, even when empty.
+for (const country of countries) {
+  if (!Array.isArray(country.callingCodes) || country.callingCodes.some((code) => !/^\+\d[\d-]*$/.test(code))) fail(`${country.codes?.iso2}: invalid callingCodes`);
+  if (country.topLevelDomain !== null && !/^\.[a-z]{2}$/.test(country.topLevelDomain)) fail(`${country.codes?.iso2}: invalid topLevelDomain`);
+  if (country.postalCode !== null) {
+    try { if (country.postalCode.pattern !== null && !/^\^\(\?:.*\)\$$/.test(country.postalCode.pattern)) throw new Error("not anchored"); new RegExp(country.postalCode.pattern ?? ""); }
+    catch (error) { fail(`${country.codes?.iso2}: invalid postal code pattern (${error.message})`); }
+  }
+}
 for (const country of countries) if (!Array.isArray(country.timeZones) || !Array.isArray(country.languageNamesPortuguese)) fail(`${country.codes?.iso2}: timeZones and languageNamesPortuguese must be arrays`);
 if (countryManifest.counts.withBoundary !== boundaries.length) {
   fail("boundary count does not match manifest");
@@ -50,12 +58,14 @@ if (quotesManifest.historySha256 !== sha256(quoteHistory)) fail("PTAX history ha
 if (citiesManifest.divisionsSha256 !== sha256(divisions)) fail("administrative division hash does not match manifest");
 if (citiesManifest.versionHash !== sha256({ contentSha256: citiesManifest.contentSha256, divisionsSha256: citiesManifest.divisionsSha256 })) fail("city version hash does not cover its places and divisions");
 if (citiesManifest.counts.administrativeDivisions !== divisions.length) fail("administrative division count does not match manifest");
+if (new Set(divisions.map((division) => division.isoCode).filter(Boolean)).size !== divisions.filter((division) => division.isoCode).length) fail("two divisions share an ISO 3166-2 code");
 const countryIdByCode = new Map(countries.map((country) => [country.codes.iso2, country.id]));
 let previousDivisionCode = "";
 for (const division of divisions) {
   const [countryCode, admin1Code, extra] = division.code.split(".");
   if (extra !== undefined || countryCode !== division.countryCode || admin1Code !== division.admin1Code || countryIdByCode.get(countryCode) !== division.countryId) fail(`division ${division.code}: code, country and admin1 code disagree`);
   if (!division.name?.trim() || !division.asciiName?.trim() || !/^\d+$/.test(division.geoNamesId)) fail(`division ${division.code}: name or GeoNames ID missing`);
+  if (division.isoCode !== null && (typeof division.isoCode !== "string" || !division.isoCode.startsWith(`${division.countryCode}-`) || !/^[A-Z]{2}-[A-Z0-9]{1,3}$/.test(division.isoCode))) fail(`division ${division.code}: invalid ISO 3166-2 code`);
   if (division.code <= previousDivisionCode) fail(`divisions must be sorted and unique by code (${division.code})`);
   previousDivisionCode = division.code;
 }
@@ -111,6 +121,7 @@ for (const city of cities) {
   if (!city.id || !city.sourceId || !ids.has(city.countryId) || !(Math.abs(city.latitude) <= 90) || !(Math.abs(city.longitude) <= 180)
     || (city.population !== null && !(Number.isInteger(city.population) && city.population > 0))) fail(`invalid city record ${JSON.stringify(city)}`);
   if (city.population !== null && (!Number.isInteger(city.population) || city.population < 0)) fail(`invalid city population for ${city.id}`);
+  if (city.administrativeLevel2Name !== null && (typeof city.administrativeLevel2Name !== "string" || !city.administrativeLevel2Name)) fail(`${city.id}: invalid administrativeLevel2Name`);
   // The public type promises a time zone for every place.
   if (typeof city.timezone !== "string" || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/.test(city.timezone)) fail(`${city.id}: missing or invalid time zone`);
   if (cityIds.has(city.id)) fail(`duplicate city ID ${city.id}`);

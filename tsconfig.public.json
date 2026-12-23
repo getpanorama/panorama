@@ -26,6 +26,7 @@
     "src/global/city-files.ts",
     "src/global/city-loaders.ts",
     "src/global/city-loader.ts",
+    "src/global/place-format.ts",
     "src/global/types.ts",
     "src/economics/ptax.ts",
     "src/europe/index.ts",

@@ -1,12 +1,12 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.4.0",
+  "datasetVersion": "0.5.0",
   "createdAt": "2026-11-18T00:08:01.370Z",
-  "importedAt": "2026-12-22T04:00:55.563Z",
+  "importedAt": "2026-12-23T03:33:23.942Z",
   "sourceUpdatedAt": {
     "naturalEarth": null,
-    "geoNames": "Tue, 01 Dec 2026 03:00:47 GMT"
+    "geoNames": "Wed, 23 Dec 2026 03:03:16 GMT"
   },
   "referencePeriod": null,
   "sources": [
@@ -30,8 +30,8 @@
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
       "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
-      "lastModified": "Tue, 01 Dec 2026 03:00:47 GMT",
-      "etag": "\"7d70-66189bbb3d823\""
+      "lastModified": "Wed, 23 Dec 2026 03:03:16 GMT",
+      "etag": "\"7d70-663445518a6ac\""
     },
     {
       "name": "Twemoji flag graphics",
@@ -338,6 +338,8 @@
     "Preserved source identifiers and stored persistent Panorama IDs separately.",
     "Boundaries are in boundaries.json, one record per country with a matching Natural Earth feature, linked by countryId; countries without one have no boundary record.",
     "Derived Unicode flag emoji from ISO alpha-2 codes.",
+    "callingCodes, topLevelDomain and postalCode come from GeoNames countryInfo: calling codes gain a leading \"+\" and are split on \" and \"; each postal pattern is wrapped as ^(?:pattern)$ so it matches a whole code.",
+    "Preserved local Twemoji SVG paths separately from emoji values when image assets are available.",
     "Stored Twemoji flag SVGs locally and exposed their relative paths separately from Unicode flag emoji.",
     "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.",
     "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language.",
@@ -347,6 +349,7 @@
     "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
     "Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.",
     "A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.",
+    "postalCode is GeoNames' format and pattern: it checks the shape of a code, not that the code exists, and it can be stricter than what people type (the Brazilian pattern requires the hyphen); it is null where GeoNames lists no postal system.",
     "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.",
     "names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.",
     "languageNamesPortuguese holds null for language codes CLDR does not name.",
@@ -359,10 +362,10 @@
     "cldrPortugueseNames": 250,
     "countriesWithTimeZones": 247
   },
-  "contentSha256": "ec7cb909273e21a7157bab2354f616ecb17b5c6153f0f1e10234239f42cba061",
-  "boundariesSha256": "8604ae959a1b8d750958f56a11fa53c6e78064d1e1754ccf487ee34a94dc49eb",
   "flagImageAssetsSha256": "3d2af09279df5a21dd3ee925760c46bae240678e34ea13f06991a05a7b0181c0",
-  "versionHash": "745c4b54ce12aee47ed0c9d7806f420d52ad508a9c416c2a4810d88eec93acc8",
+  "contentSha256": "c01bf194ae2655367c62d0db9a2c64fe6cd4a131ae9cdfb34e541afde1ee349f",
+  "boundariesSha256": "8604ae959a1b8d750958f56a11fa53c6e78064d1e1754ccf487ee34a94dc49eb",
+  "versionHash": "f541920f54357c1a0b2d6d6694eb5b4dc1523cea4bd63c45cea4e069b921ae1b",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0
+
+The first stable version. From here on, a breaking change to the API, the record fields or the CLI output only comes in a new major version, with a migration note. Data keeps being refreshed in minor and patch releases.
+
+This release adds what address forms need: five times more places with their municipality, ISO codes for states and provinces, and calling codes, domains and postal code formats for countries.
+
+- **Countries for forms:** each country has `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and `postalCode` (format and a pattern that checks the shape of a code), from GeoNames. The countries spreadsheet gains the same columns and the ISO numeric code.
+- **States and provinces spreadsheet:** `estados-e-provincias.csv` lists the 3,803 states, provinces and regions of 228 countries, attached to each release. `panorama datasets global-cities` now mentions them, and `panorama datasets bcb-ptax` mentions the year of history.
+- **Cleaner places:** places GeoNames marks as abandoned, historical or destroyed are left out, and 50 GeoNames duplicates (same name, state and population under two IDs) are removed; the manifest lists the removed IDs.
+- **Five times more places:** `global-cities` now uses the GeoNames `cities1000` extract: 172,366 places over 1,000 inhabitants, plus division seats, covering 99% of Brazilian municipalities (5,524 of 5,570, up from 2,216). Place files are now stored compactly (one row per place, see "Reading the data files directly" in the API reference), so the install size only grows from about 17 MB to about 21 MB; the records the API returns are unchanged. Bundles still carry only the countries you load with `loadCities` (Brazil: about 190 KB gzipped), while `global/cities` (every place at once) is now about 5.1 MB gzipped, for scripts and servers.
+- **Municipality on every place:** `administrativeLevel2Name` holds the second-level division (the municipality in Brazil, the county in the United States), from GeoNames, so places with the same name can be told apart. The places spreadsheet gains `divisao_regional_2` and drops `id_pais_panorama` (the country code is still there).
+- **ISO 3166-2 codes for states and provinces:** divisions have `isoCode` (`"BR-SP"`) for 3,295 of 3,803, from Wikidata (CC0), and `getAdministrativeDivision("BR-SP")` accepts it. The states spreadsheet gains `codigo_iso_3166_2`.
+- `searchCountries` ranks results: exact names first, then names that start with the query, then any match.
+
 ## 0.9.0
 
 Country lookups accept the ISO numeric code, the CLI explains itself better, and the README is shorter. No data changes.

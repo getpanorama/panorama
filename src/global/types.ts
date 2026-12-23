@@ -20,6 +20,15 @@ export interface CountryOrArea {
   readonly areaKm2: number | null;
   readonly currencies: readonly { readonly code: string; readonly name: string | null }[];
   readonly languages: readonly string[];
+  /** International calling codes from GeoNames, e.g. ["+55"]; a few countries have more than one (["+1-809", "+1-829"]). */
+  readonly callingCodes: readonly string[];
+  /** Country code top-level domain, e.g. ".br"; null where GeoNames lists none. */
+  readonly topLevelDomain: string | null;
+  /**
+   * Postal code shape from GeoNames: `format` uses # for a digit and @ for a letter ("#####-###"), and `pattern` is a
+   * regular expression for a whole code. It checks the shape, not that a code exists. null where there is no postal system.
+   */
+  readonly postalCode: { readonly format: string | null; readonly pattern: string | null } | null;
   /** Portuguese name of each entry in `languages` (same order) from Unicode CLDR; null where CLDR has none. */
   readonly languageNamesPortuguese: readonly (string | null)[];
   /** IANA time zone names for this country (tzdata zone.tab order), e.g. "America/Sao_Paulo"; empty when zone.tab lists none. */
@@ -43,7 +52,7 @@ export interface CountryBoundary {
 
 /** A first-level administrative division (state, province, region) from GeoNames admin1CodesASCII. */
 export interface AdministrativeDivision {
-  /** GeoNames code "<ISO alpha-2>.<admin1 code>", e.g. "BR.27" (São Paulo). Not an ISO 3166-2 code. */
+  /** GeoNames code "<ISO alpha-2>.<admin1 code>", e.g. "BR.27" (São Paulo). The ISO 3166-2 code is in `isoCode`. */
   readonly code: string;
   readonly countryId: string;
   readonly countryCode: string;
@@ -52,12 +61,16 @@ export interface AdministrativeDivision {
   readonly name: string;
   readonly asciiName: string;
   readonly geoNamesId: string;
+  /** ISO 3166-2 code from Wikidata, e.g. "BR-SP"; null where Wikidata links none (often territories without ISO subdivisions). */
+  readonly isoCode: string | null;
 }
 
 export interface GlobalCity {
   readonly id: string; readonly sourceId: string; readonly name: string; readonly asciiName: string;
   readonly countryId: CountryOrArea["id"]; readonly countryCode: string;
   readonly administrativeCodes: { readonly level1: string | null; readonly level2: string | null };
+  /** Name of the second-level division from GeoNames: the municipality in Brazil, the county in the United States; null when unknown. */
+  readonly administrativeLevel2Name: string | null;
   readonly latitude: number; readonly longitude: number; readonly featureCode: string;
   readonly population: number | null; /** IANA time zone from GeoNames, e.g. "America/Sao_Paulo"; always present (the validator requires it). */
   readonly timezone: string; readonly sourceModifiedAt: string | null;

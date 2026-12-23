@@ -22,6 +22,12 @@
           "required": true
         },
         {
+          "name": "callingCodes",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        },
+        {
           "name": "capital",
           "type": "string",
           "nullable": true,
@@ -106,9 +112,21 @@
           "required": true
         },
         {
+          "name": "postalCode",
+          "type": "object",
+          "nullable": true,
+          "required": true
+        },
+        {
           "name": "timeZones",
           "type": "array",
           "nullable": false,
+          "required": true
+        },
+        {
+          "name": "topLevelDomain",
+          "type": "string",
+          "nullable": true,
           "required": true
         }
       ],
@@ -122,9 +140,9 @@
         }
       ],
       "referencePeriod": null,
-      "datasetVersion": "0.4.0",
-      "importedAt": "2026-12-22T04:00:55.563Z",
-      "contentSha256": "ec7cb909273e21a7157bab2354f616ecb17b5c6153f0f1e10234239f42cba061",
+      "datasetVersion": "0.5.0",
+      "importedAt": "2026-12-23T03:33:23.942Z",
+      "contentSha256": "c01bf194ae2655367c62d0db9a2c64fe6cd4a131ae9cdfb34e541afde1ee349f",
       "sources": [
         {
           "name": "Natural Earth",
@@ -179,6 +197,7 @@
         "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
         "Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.",
         "A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.",
+        "postalCode is GeoNames' format and pattern: it checks the shape of a code, not that the code exists, and it can be stricter than what people type (the Brazilian pattern requires the hyphen); it is null where GeoNames lists no postal system.",
         "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.",
         "names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.",
         "languageNamesPortuguese holds null for language codes CLDR does not name.",
@@ -187,7 +206,7 @@
     },
     {
       "name": "global-cities",
-      "title": "GeoNames populated places: cities15000 extract",
+      "title": "GeoNames populated places: cities1000 extract",
       "path": [
         "../datasets/geography/global-cities/by-country/AD.json",
         "../datasets/geography/global-cities/by-country/AE.json",
@@ -291,6 +310,7 @@
         "../datasets/geography/global-cities/by-country/IL.json",
         "../datasets/geography/global-cities/by-country/IM.json",
         "../datasets/geography/global-cities/by-country/IN.json",
+        "../datasets/geography/global-cities/by-country/IO.json",
         "../datasets/geography/global-cities/by-country/IQ.json",
         "../datasets/geography/global-cities/by-country/IR.json",
         "../datasets/geography/global-cities/by-country/IS.json",
@@ -404,6 +424,7 @@
         "../datasets/geography/global-cities/by-country/TG.json",
         "../datasets/geography/global-cities/by-country/TH.json",
         "../datasets/geography/global-cities/by-country/TJ.json",
+        "../datasets/geography/global-cities/by-country/TK.json",
         "../datasets/geography/global-cities/by-country/TL.json",
         "../datasets/geography/global-cities/by-country/TM.json",
         "../datasets/geography/global-cities/by-country/TN.json",
@@ -435,6 +456,7 @@
         "../datasets/geography/global-cities/by-country/ZW.json"
       ],
       "format": "json",
+      "storage": "panorama-places/1",
       "encoding": "utf-8",
       "mediaType": "application/json",
       "schema": "global-cities.schema.json",
@@ -446,6 +468,12 @@
           "name": "administrativeCodes",
           "type": "object",
           "nullable": false,
+          "required": true
+        },
+        {
+          "name": "administrativeLevel2Name",
+          "type": "string",
+          "nullable": true,
           "required": true
         },
         {
@@ -540,9 +568,9 @@
       ],
       "relationships": [],
       "referencePeriod": null,
-      "datasetVersion": "0.2.0",
-      "importedAt": "2026-12-22T01:28:00.841Z",
-      "contentSha256": "6c8fe369972d85ed39f3f74b93253daeae7acd9c63893357f2df534860ef59b8",
+      "datasetVersion": "0.3.0",
+      "importedAt": "2026-12-23T04:10:55.478Z",
+      "contentSha256": "200389ef1ac3c6412705f4f5f133b084279c96206d565cc668d0470052c414a4",
       "sources": [
         {
           "name": "GeoNames",
@@ -559,24 +587,41 @@
           "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
           "termsUrl": "https://www.geonames.org/export/",
           "attribution": "GeoNames geographical database, https://www.geonames.org/"
+        },
+        {
+          "name": "GeoNames second-level administrative divisions",
+          "url": "https://www.geonames.org/",
+          "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "termsUrl": "https://www.geonames.org/export/",
+          "attribution": "GeoNames geographical database, https://www.geonames.org/"
+        },
+        {
+          "name": "Wikidata ISO 3166-2 subdivision codes",
+          "url": "https://www.wikidata.org/",
+          "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+          "attribution": "Wikidata, https://www.wikidata.org/"
         }
       ],
       "rightsReview": {
         "status": "conditional",
         "evidence": [
           "https://www.geonames.org/export/",
-          "https://creativecommons.org/licenses/by/4.0/"
+          "https://creativecommons.org/licenses/by/4.0/",
+          "https://www.wikidata.org/wiki/Wikidata:Licensing"
         ],
-        "note": "GeoNames cities15000 extract is declared CC BY 4.0. Preserve attribution, source link and modification notice; underlying source coverage and record accuracy are not guaranteed.",
-        "reviewedAt": "2026-12-12",
+        "note": "GeoNames cities1000 extract, admin1 and admin2 names are declared CC BY 4.0; Wikidata ISO 3166-2 codes are CC0. Preserve the GeoNames attribution, source link and modification notice; underlying source coverage and record accuracy are not guaranteed.",
+        "reviewedAt": "2026-12-23",
         "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
         "scope": "Only the source, fields, transformation and snapshot identified by this manifest."
       },
       "limitations": [
-        "This is not a complete list of all cities: cities15000 contains populated places over 15,000 population or capitals.",
+        "This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.",
         "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
         "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
-        "Division codes are GeoNames codes (BR.27 is São Paulo), not ISO 3166-2 codes; some cities carry a level-1 code with no matching division."
+        "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division."
       ]
     },
     {

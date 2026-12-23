@@ -16,6 +16,7 @@ export async function fetchCountryInfo() {
         iso2: fields[0], iso3: fields[1], numeric: fields[2], name: fields[4], capital: fields[5],
         areaKm2: fields[6], continent: fields[8], currencyCode: fields[10], currencyName: fields[11],
         languages: fields[15], geonamesId: fields[16], neighbours: fields[17],
+        tld: fields[9], phone: fields[12], postalCodeFormat: fields[13], postalCodeRegex: fields[14],
       };
     })
     .filter(Boolean);

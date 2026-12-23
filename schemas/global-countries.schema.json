@@ -15,6 +15,16 @@
           "number"
         ]
       },
+      "callingCodes": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string"
+          ]
+        }
+      },
       "capital": {
         "type": [
           "string",
@@ -185,6 +195,29 @@
           ]
         }
       },
+      "postalCode": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "format": {
+            "type": [
+              "string"
+            ]
+          },
+          "pattern": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "format",
+          "pattern"
+        ],
+        "additionalProperties": false
+      },
       "timeZones": {
         "type": [
           "array"
@@ -194,10 +227,17 @@
             "string"
           ]
         }
+      },
+      "topLevelDomain": {
+        "type": [
+          "string",
+          "null"
+        ]
       }
     },
     "required": [
       "areaKm2",
+      "callingCodes",
       "capital",
       "codes",
       "continent",
@@ -212,7 +252,9 @@
       "names",
       "neighbourCodes",
       "neighbourIds",
-      "timeZones"
+      "postalCode",
+      "timeZones",
+      "topLevelDomain"
     ],
     "additionalProperties": false
   }

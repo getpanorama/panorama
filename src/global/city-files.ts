@@ -102,6 +102,7 @@ import cIE from "../../datasets/geography/global-cities/by-country/IE.json" with
 import cIL from "../../datasets/geography/global-cities/by-country/IL.json" with { type: "json" };
 import cIM from "../../datasets/geography/global-cities/by-country/IM.json" with { type: "json" };
 import cIN from "../../datasets/geography/global-cities/by-country/IN.json" with { type: "json" };
+import cIO from "../../datasets/geography/global-cities/by-country/IO.json" with { type: "json" };
 import cIQ from "../../datasets/geography/global-cities/by-country/IQ.json" with { type: "json" };
 import cIR from "../../datasets/geography/global-cities/by-country/IR.json" with { type: "json" };
 import cIS from "../../datasets/geography/global-cities/by-country/IS.json" with { type: "json" };
@@ -215,6 +216,7 @@ import cTF from "../../datasets/geography/global-cities/by-country/TF.json" with
 import cTG from "../../datasets/geography/global-cities/by-country/TG.json" with { type: "json" };
 import cTH from "../../datasets/geography/global-cities/by-country/TH.json" with { type: "json" };
 import cTJ from "../../datasets/geography/global-cities/by-country/TJ.json" with { type: "json" };
+import cTK from "../../datasets/geography/global-cities/by-country/TK.json" with { type: "json" };
 import cTL from "../../datasets/geography/global-cities/by-country/TL.json" with { type: "json" };
 import cTM from "../../datasets/geography/global-cities/by-country/TM.json" with { type: "json" };
 import cTN from "../../datasets/geography/global-cities/by-country/TN.json" with { type: "json" };
@@ -246,4 +248,4 @@ import cZM from "../../datasets/geography/global-cities/by-country/ZM.json" with
 import cZW from "../../datasets/geography/global-cities/by-country/ZW.json" with { type: "json" };
 
 /** Place files in snapshot order. */
-export const cityFiles: readonly unknown[][] = [cAD, cAE, cAF, cAG, cAI, cAL, cAM, cAO, cAR, cAS, cAT, cAU, cAW, cAX, cAZ, cBA, cBB, cBD, cBE, cBF, cBG, cBH, cBI, cBJ, cBL, cBM, cBN, cBO, cBQ, cBR, cBS, cBT, cBW, cBY, cBZ, cCA, cCC, cCD, cCF, cCG, cCH, cCI, cCK, cCL, cCM, cCN, cCO, cCR, cCU, cCV, cCW, cCX, cCY, cCZ, cDE, cDJ, cDK, cDM, cDO, cDZ, cEC, cEE, cEG, cEH, cER, cES, cET, cFI, cFJ, cFK, cFM, cFO, cFR, cGA, cGB, cGD, cGE, cGF, cGG, cGH, cGI, cGL, cGM, cGN, cGP, cGQ, cGR, cGS, cGT, cGU, cGW, cGY, cHK, cHN, cHR, cHT, cHU, cID, cIE, cIL, cIM, cIN, cIQ, cIR, cIS, cIT, cJE, cJM, cJO, cJP, cKE, cKG, cKH, cKI, cKM, cKN, cKP, cKR, cKW, cKY, cKZ, cLA, cLB, cLC, cLI, cLK, cLR, cLS, cLT, cLU, cLV, cLY, cMA, cMC, cMD, cME, cMF, cMG, cMH, cMK, cML, cMM, cMN, cMO, cMP, cMQ, cMR, cMS, cMT, cMU, cMV, cMW, cMX, cMY, cMZ, cNA, cNC, cNE, cNF, cNG, cNI, cNL, cNO, cNP, cNR, cNU, cNZ, cOM, cPA, cPE, cPF, cPG, cPH, cPK, cPL, cPM, cPN, cPR, cPS, cPT, cPW, cPY, cQA, cRE, cRO, cRS, cRU, cRW, cSA, cSB, cSC, cSD, cSE, cSG, cSH, cSI, cSJ, cSK, cSL, cSM, cSN, cSO, cSR, cSS, cST, cSV, cSX, cSY, cSZ, cTC, cTD, cTF, cTG, cTH, cTJ, cTL, cTM, cTN, cTO, cTR, cTT, cTV, cTW, cTZ, cUA, cUG, cUS, cUY, cUZ, cVA, cVC, cVE, cVG, cVI, cVN, cVU, cWF, cWS, cXK, cYE, cYT, cZA, cZM, cZW];
+export const cityFiles: readonly unknown[] = [cAD, cAE, cAF, cAG, cAI, cAL, cAM, cAO, cAR, cAS, cAT, cAU, cAW, cAX, cAZ, cBA, cBB, cBD, cBE, cBF, cBG, cBH, cBI, cBJ, cBL, cBM, cBN, cBO, cBQ, cBR, cBS, cBT, cBW, cBY, cBZ, cCA, cCC, cCD, cCF, cCG, cCH, cCI, cCK, cCL, cCM, cCN, cCO, cCR, cCU, cCV, cCW, cCX, cCY, cCZ, cDE, cDJ, cDK, cDM, cDO, cDZ, cEC, cEE, cEG, cEH, cER, cES, cET, cFI, cFJ, cFK, cFM, cFO, cFR, cGA, cGB, cGD, cGE, cGF, cGG, cGH, cGI, cGL, cGM, cGN, cGP, cGQ, cGR, cGS, cGT, cGU, cGW, cGY, cHK, cHN, cHR, cHT, cHU, cID, cIE, cIL, cIM, cIN, cIO, cIQ, cIR, cIS, cIT, cJE, cJM, cJO, cJP, cKE, cKG, cKH, cKI, cKM, cKN, cKP, cKR, cKW, cKY, cKZ, cLA, cLB, cLC, cLI, cLK, cLR, cLS, cLT, cLU, cLV, cLY, cMA, cMC, cMD, cME, cMF, cMG, cMH, cMK, cML, cMM, cMN, cMO, cMP, cMQ, cMR, cMS, cMT, cMU, cMV, cMW, cMX, cMY, cMZ, cNA, cNC, cNE, cNF, cNG, cNI, cNL, cNO, cNP, cNR, cNU, cNZ, cOM, cPA, cPE, cPF, cPG, cPH, cPK, cPL, cPM, cPN, cPR, cPS, cPT, cPW, cPY, cQA, cRE, cRO, cRS, cRU, cRW, cSA, cSB, cSC, cSD, cSE, cSG, cSH, cSI, cSJ, cSK, cSL, cSM, cSN, cSO, cSR, cSS, cST, cSV, cSX, cSY, cSZ, cTC, cTD, cTF, cTG, cTH, cTJ, cTK, cTL, cTM, cTN, cTO, cTR, cTT, cTV, cTW, cTZ, cUA, cUG, cUS, cUY, cUZ, cVA, cVC, cVE, cVG, cVI, cVN, cVU, cWF, cWS, cXK, cYE, cYT, cZA, cZM, cZW];

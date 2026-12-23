@@ -47,7 +47,7 @@ const schemaCatalog = schemaCatalogJson as PublicSchemaCatalog;
 const schemasByDataset = new Map(schemaCatalog.resources.map((resource) => [resource.name, resource]));
 const rows: Array<[Manifest, string, string[]]> = [
   [countriesManifestJson as Manifest, "@getpanorama/data/global", ["paises-e-territorios.csv"]],
-  [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["lugares-povoados-do-mundo.csv"]],
+  [citiesManifestJson as Manifest, "@getpanorama/data/global/cities", ["lugares-povoados-do-mundo.csv", "estados-e-provincias.csv"]],
   [quotesManifestJson as Manifest, "@getpanorama/data/economics/ptax", ["cotacoes-ptax-banco-central.csv", "cotacoes-ptax-historico.csv"]],
   [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["populacao-regional-europeia.csv"]],
 ];

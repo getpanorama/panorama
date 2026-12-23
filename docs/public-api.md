@@ -24,6 +24,8 @@ What each import loads: `global/cities` brings every place and division at once;
 
 The subpaths also export the types of their functions and records. Use `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax` and the regional types from `europe`. The package is ESM; it declares no CommonJS `require` condition.
 
+Every subpath also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
+
 ## What the records look like
 
 Trimmed examples; the TypeScript types list every field.

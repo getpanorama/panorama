@@ -97,24 +97,44 @@ test("dataset listings report the actual number of records", () => {
   }
 });
 
-test("CSV exports preserve every nested value of every dataset", () => {
+test("CSV exports are flat and preserve every nested value of every dataset", () => {
+  const flatten = (value, prefix, into) => {
+    for (const [key, inner] of Object.entries(value)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (inner !== null && typeof inner === "object" && !Array.isArray(inner)) flatten(inner, path, into);
+      else if (Array.isArray(inner) && inner.some((item) => item !== null && typeof item === "object")) {
+        for (const field of new Set(inner.flatMap((item) => Object.keys(item)))) into[`${path}.${field}`] = inner.map((item) => item[field] ?? "");
+      } else into[path] = inner;
+    }
+    return into;
+  };
   for (const { id } of JSON.parse(invoke(["datasets", "--json"]).stdout)) {
     const records = JSON.parse(invoke(["export", id]).stdout);
     const result = invoke(["export", id, "--format", "csv"]);
-    const { jsonArrayColumns } = JSON.parse(result.stderr).export;
+    const { jsonColumns, columns } = JSON.parse(result.stderr).export;
     assert.ok(!result.stdout.includes("[object Object]"), id);
     const rows = parseCsv(result.stdout);
     assert.equal(rows.length, records.length, id);
     // Cities hold no nested arrays of objects; comparing a sample keeps the test fast.
     records.slice(0, 2000).forEach((record, index) => {
-      for (const [column, value] of Object.entries(record)) {
+      for (const [column, value] of Object.entries(flatten(record, "", {}))) {
+        // An empty list of records leaves its parallel columns empty.
+        if (Array.isArray(value) && !value.length && !columns.includes(column)) {
+          for (const list of columns.filter((name) => name.startsWith(`${column}.`))) assert.equal(rows[index][list], "", `${id}.${list}`);
+          continue;
+        }
+        assert.ok(columns.includes(column), `${id}: missing column ${column}`);
         const cell = rows[index][column];
-        if (value === null) assert.equal(cell, "");
-        else if (jsonArrayColumns.includes(column) || (typeof value === "object" && !Array.isArray(value))) assert.deepEqual(JSON.parse(cell), value);
+        if (value === null || value === undefined) assert.equal(cell, "");
+        else if (jsonColumns.includes(column)) assert.deepEqual(JSON.parse(cell), value);
         else assert.equal(cell, Array.isArray(value) ? value.join("|") : String(value), `${id}.${column}`);
       }
     });
-    if (id === "global-countries") assert.deepEqual(jsonArrayColumns, ["currencies"]);
+    if (id === "global-countries") {
+      assert.deepEqual(jsonColumns, []);
+      assert.ok(columns.includes("codes.iso2") && !columns.includes("codes"));
+      assert.ok(columns.includes("currencies.code") && columns.includes("currencies.name") && !columns.includes("currencies"));
+    }
   }
 });
 

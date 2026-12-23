@@ -20,10 +20,10 @@ export interface CountryOrArea {
   readonly areaKm2: number | null;
   readonly currencies: readonly { readonly code: string; readonly name: string | null }[];
   readonly languages: readonly string[];
-  /** Portuguese name of each entry in `languages` (same order) from Unicode CLDR; null where CLDR has none. Absent before the CLDR import. */
-  readonly languageNamesPortuguese?: readonly (string | null)[];
-  /** IANA time zone names for this country (tzdata zone.tab order), e.g. "America/Sao_Paulo"; empty when zone.tab lists none. Absent before the tzdata import. */
-  readonly timeZones?: readonly string[];
+  /** Portuguese name of each entry in `languages` (same order) from Unicode CLDR; null where CLDR has none. */
+  readonly languageNamesPortuguese: readonly (string | null)[];
+  /** IANA time zone names for this country (tzdata zone.tab order), e.g. "America/Sao_Paulo"; empty when zone.tab lists none. */
+  readonly timeZones: readonly string[];
   readonly neighbourCodes: readonly string[];
   /** Panorama IDs corresponding to neighbourCodes when the neighbour is in the snapshot. */
   readonly neighbourIds: readonly string[];
@@ -59,22 +59,13 @@ export interface GlobalCity {
   readonly countryId: CountryOrArea["id"]; readonly countryCode: string;
   readonly administrativeCodes: { readonly level1: string | null; readonly level2: string | null };
   readonly latitude: number; readonly longitude: number; readonly featureCode: string;
-  readonly population: number | null; readonly timezone: string | null; readonly sourceModifiedAt: string | null;
+  readonly population: number | null; /** IANA time zone from GeoNames, e.g. "America/Sao_Paulo"; always present (the validator requires it). */
+  readonly timezone: string; readonly sourceModifiedAt: string | null;
 }
 
 export interface CurrencyQuote {
   readonly baseCurrency: string; readonly quoteCurrency: string; readonly referenceDate: string;
   readonly rateBuy: number; readonly rateSell: number; readonly observationAt: string; readonly bulletinType: string;
-}
-
-export interface IndicatorObservation {
-  countryId: CountryOrArea["id"];
-  countryCode: CountryOrArea["codes"]["iso3"];
-  indicatorCode: string;
-  indicatorName: string;
-  unit: string;
-  referencePeriod: string;
-  value: number;
 }
 
 export interface GlobalDatasetManifest {

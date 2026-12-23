@@ -27,3 +27,4 @@ export function getEuropeanRegionalPopulation(identifier?: string): DeepReadonly
 
 export { europeanRegionalPopulation, europeanRegionalPopulationManifest };
 export type { EuropeanRegionalPopulationManifest, EuropeanRegionalPopulationObservation } from "./data.js";
+export type { DeepReadonly } from "../shared/immutable.js";

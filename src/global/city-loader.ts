@@ -7,6 +7,7 @@ import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
 export type { GlobalCity } from "./types.js";
+export type { DeepReadonly } from "../shared/immutable.js";
 
 const loaded = new Map<string, Promise<DeepReadonly<GlobalCity[]>>>();
 

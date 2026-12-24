@@ -105,7 +105,7 @@ function parseArguments(args, { flags = [], options = [], maxPositionals }) {
 }
 
 function recordCount({ counts }) {
-  const count = counts.observations ?? counts.countriesOrAreas ?? counts.places ?? counts.records;
+  const count = counts.observations ?? counts.countriesOrAreas ?? counts.places ?? counts.areaCodes ?? counts.records;
   if (!Number.isInteger(count)) throw new Error("Dataset manifest has no recognized record count.");
   return count;
 }

@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -20,7 +20,7 @@
     "offline",
     "typescript"
   ],
-  "homepage": "https://github.com/getpanorama/panorama#readme",
+  "homepage": "https://getpanorama.github.io",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/getpanorama/panorama.git"
@@ -132,6 +132,11 @@
       "types": "./dist-public/src/trends/index.d.ts",
       "import": "./dist-public/src/trends/index.js",
       "default": "./dist-public/src/trends/index.js"
+    },
+    "./brazil/area-codes": {
+      "types": "./dist-public/src/brazil/area-codes.d.ts",
+      "import": "./dist-public/src/brazil/area-codes.js",
+      "default": "./dist-public/src/brazil/area-codes.js"
     }
   },
   "scripts": {
@@ -148,8 +153,9 @@
     "data:update:ptax": "node sources/bcb/import-ptax.mjs",
     "data:update:europe": "node sources/eurostat/import-nuts3-population.mjs",
     "data:update:trends": "node sources/trends/import-weekly-trends.mjs",
+    "data:update:area-codes": "node sources/anatel/import-area-codes.mjs",
     "test": "npm run build && node --test",
-    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/weekly-trends.mjs && node validators/dataset-redistribution.mjs"
+    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/weekly-trends.mjs && node validators/br-area-codes.mjs && node validators/dataset-redistribution.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

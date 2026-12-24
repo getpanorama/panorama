@@ -29,7 +29,8 @@ Tools, all read-only:
 | `get_states` | states and provinces with ISO 3166-2 codes |
 | `find_places` | cities and towns of a country, by name, state or minimum population |
 | `get_exchange_rates` | PTAX rates in reais: the latest closing or a date range |
-| `get_trends` | last week's most read Wikipedia articles, by language or by country, and how much the news covered each country |
+| `get_trends` | last week's most read Wikipedia articles, by language or by country, and how much the news covered each country, each with the four weeks before; `sort: "baselineRatio"` puts what stands out first |
+| `get_area_codes` | Brazilian area codes (DDD): the states a code covers, or the codes of a state |
 | `list_sources` | datasets, sources, licenses, versions and limitations |
 
 Ask, for example: "Which cities in São Paulo state have over a million people?", "What did Brazil read on Wikipedia last week, and how much was it in the news?" or "How did the dollar move in reais in January?".
@@ -62,6 +63,8 @@ Available IDs:
 - `global-cities`
 - `bcb-ptax` (the latest rate for each currency; the last year of history is in the `cotacoes-ptax-historico.csv` spreadsheet, on each version's GitHub Release page)
 - `eurostat-nuts3-population`
+- `weekly-trends`
+- `br-area-codes`
 
 ## Use in automation
 

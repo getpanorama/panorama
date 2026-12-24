@@ -38,7 +38,7 @@ test("the MCP server negotiates the protocol and lists read-only tools with inpu
   assert.equal(init.serverInfo.name, "panorama");
   assert.ok(init.capabilities.tools);
   const tools = byId.get(2).result.tools;
-  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["find_places", "get_country", "get_exchange_rates", "get_states", "get_trends", "list_countries", "list_sources", "search_countries", "translate_names"]);
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["find_places", "get_area_codes", "get_country", "get_exchange_rates", "get_states", "get_trends", "list_countries", "list_sources", "search_countries", "translate_names"]);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object", tool.name);
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
@@ -67,6 +67,9 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
     call(12, "get_trends", { source: "wikipedia", language: "pt-BR", limit: 5 }),
     call(13, "get_trends", { source: "news", limit: 3 }),
     call(14, "get_trends", { source: "wikipedia", country: "Brasil" }),
+    call(15, "get_trends", { source: "news", sort: "baselineRatio", limit: 5 }),
+    call(16, "get_area_codes", { code: "(61)" }),
+    call(17, "get_area_codes", { state: "sp" }),
   ]);
   assert.equal(stderr, "");
   const data = (id) => {
@@ -103,6 +106,12 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.equal(news.data.countries.length, 3);
   assert.ok(news.data.countries[0].articles >= news.data.countries[1].articles && news.data.countries[0].countryName);
   assert.ok(data(14).data.articles.length > 0, "Brazil has a reading list");
+  const rising = data(15).data.countries.map((row) => row.baselineRatio);
+  assert.deepEqual(rising, [...rising].sort((a, b) => (b ?? -1) - (a ?? -1)), "sort baselineRatio puts what stands out first");
+  assert.deepEqual(data(16).data.states.map((state) => state.isoCode), ["BR-GO", "BR-DF"], "61 covers Goiás and the Federal District");
+  assert.ok(data(16).attribution[0].credits.some((credit) => credit.includes("Anatel")));
+  assert.deepEqual(data(17).data.areaCodes.map((row) => row.areaCode), ["11", "12", "13", "14", "15", "16", "17", "18", "19"]);
+  assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
 });
 
 test("MCP errors are reported to the model, not thrown", async () => {

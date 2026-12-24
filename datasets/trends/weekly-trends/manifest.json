@@ -1,9 +1,9 @@
 {
   "id": "weekly-trends",
   "name": "Weekly trends: most read Wikipedia articles and news attention by country",
-  "datasetVersion": "0.1.0",
+  "datasetVersion": "0.2.0",
   "createdAt": "2026-12-23T17:45:42.845Z",
-  "importedAt": "2026-12-23T17:45:42.845Z",
+  "importedAt": "2026-12-23T22:44:30.886Z",
   "sourceUpdatedAt": null,
   "referencePeriod": {
     "from": "2026-12-14",
@@ -40,11 +40,15 @@
   "sourceResponses": {
     "siteinfo": {
       "requests": 62,
-      "sha256": "4e166397930ac5f1d9126633100d54863cf2f37e6d0d566f795fdeae5da69b2d"
+      "sha256": "036c635abd8d4ce1b543bf63f9d914c62494e0b158ef7e85313f0aadb3729b71"
     },
     "top": {
       "requests": 210,
       "sha256": "daa598f179aa60c44ca05d3a60b03ad9d91d95bfaa5723172ec89a60e6e96dd5"
+    },
+    "article": {
+      "requests": 1500,
+      "sha256": "87b212cd16c3f790f7453b12b9ab4fbe228f3595f35356fe7c319d1a635f5be6"
     },
     "country": {
       "requests": 1764,
@@ -55,15 +59,16 @@
       "sha256": "141cc2100ac58d16e991b9f4aed45a18c48490b5093dab60ec8c14d74d0c3d8d"
     },
     "gdelt": {
-      "requests": 7,
-      "sha256": "e446b7658cf1437d82e1b54a1b5c626c3dc6398b1475f0ec3e2d46d5a2782260"
+      "requests": 35,
+      "sha256": "3055b53d26887aab2e241e2eeda59fd3107361cf20acd73a87e70c573e8b5760"
     }
   },
   "transformations": [
     "observations.json, scope \"language\": for each of the listed Wikipedia language editions, the daily top-1000 lists (all access methods, user traffic) of the seven days are summed per article; the 50 articles with most views are kept.",
     "observations.json, scope \"country\": for each country, the daily top lists by country of the seven days are summed per article (views_ceil), keeping Wikipedia editions only; the 20 articles with most views are kept.",
     "Both lists leave out the main page and pages outside the main namespace (special pages, portals, talk and project pages), using each wiki's namespace names and aliases.",
-    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals."
+    "observations.json, scope \"language\": weeklyViews holds each article's exact views (all access methods, user traffic, from the per-article pageviews endpoint) in the four weeks before the reference week and in the reference week, oldest first; baselineRatio is the last of them divided by the average of the four before, rounded to two decimals. Country lists have no daily series, so both are null there.",
+    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals."
   ],
   "limitations": [
     "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",
@@ -71,6 +76,8 @@
     "Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.",
     "Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.",
     "GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).",
+    "baselineRatio is null when there is nothing to compare with: no views or articles in the four previous weeks (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.",
+    "views ranks the articles and can differ from the last value of weeklyViews: views sums only the days in the daily top lists.",
     "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out."
   ],
   "counts": {
@@ -81,9 +88,9 @@
     "wikipediaCountries": 75,
     "newsCountries": 234
   },
-  "contentSha256": "546eb625de87366729c9c94e27624bd6f540b823a9dd6ed195195ce1b2135ccb",
-  "newsSha256": "aea289080ddcf7c5d4c737bf800b74e0fea23b39454e3fe61d67d069936474f5",
-  "versionHash": "682fa1bd480735d01010db6b0c4f3922e20eb0a86fa2c61ce8d639fd4e1a8201",
+  "contentSha256": "7f61bd7f346e4291b4ed87cd4bc7389460f5d00c9512ec8adbcf5c7054179166",
+  "newsSha256": "5e46f090ca262ba4c0d320987e32f0c2bd9e34af254f48b467bd8c98e75f25c3",
+  "versionHash": "90f227406c33ef563c40fedd1c89066a05b9b04f5f538e6959eb51c7ae60e3c2",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

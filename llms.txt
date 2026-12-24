@@ -4,7 +4,7 @@
 
 Install: `npm install @getpanorama/data`. ES modules: `import` on Node.js 18.20 or later, `require()` on Node.js 20.19 or later (also Bun, Deno and browsers through a bundler). Each dataset has its own import path; the root `@getpanorama/data` exports only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`).
 
-MCP server for AI assistants: `npx -y @getpanorama/data mcp` (stdio; tools get_country, search_countries, list_countries, translate_names, get_states, find_places, get_exchange_rates, get_trends, list_sources).
+MCP server for AI assistants: `npx -y @getpanorama/data mcp` (stdio; tools get_country, search_countries, list_countries, translate_names, get_states, find_places, get_exchange_rates, get_trends, get_area_codes, list_sources).
 
 ## Datasets
 
@@ -12,6 +12,7 @@ MCP server for AI assistants: `npx -y @getpanorama/data mcp` (stdio; tools get_c
 - `global-cities`: 172,366 places (over 1,000 inhabitants, plus division seats; 99% of Brazilian municipalities) and 3,803 states, provinces and regions with ISO 3166-2 codes where Wikidata has one, from GeoNames and Wikidata. Import `@getpanorama/data/global/cities/load` (`await loadCities("BR")`, one country at a time) or `@getpanorama/data/global/cities` (`getCitiesByCountry`, `getAdministrativeDivisions`, `getAdministrativeDivision`, `getCityAdministrativeDivision`; loads everything at once).
 - `bcb-ptax`: daily PTAX closing rates for 10 currencies over the last year, from the Central Bank of Brazil. Import `@getpanorama/data/economics/ptax` (`getCurrencyQuotes`, `getCurrencyQuoteHistory`).
 - `weekly-trends`: last week's most read Wikipedia articles (50 per edition in 30 languages, 20 per country for about 75 countries) and news attention by country (GDELT events, articles and tone). Import `@getpanorama/data/trends` (`getWikipediaTrends("pt")`, `getCountryWikipediaTrends("BR")`, `getNewsAttention()`). Weekly snapshot; cite the GDELT Project when using the news data.
+- `br-area-codes`: Brazil's 67 area codes (DDD) and the states each covers, from Anatel. Import `@getpanorama/data/brazil/area-codes` (`getStatesByAreaCode("61")`, `getAreaCodesByState("SP")`).
 - `eurostat-nuts3-population`: population of 1,338 NUTS3 regions in 2025, from Eurostat. Import `@getpanorama/data/europe` (`getEuropeanRegionalPopulation`).
 
 ## Limitations

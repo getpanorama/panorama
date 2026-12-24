@@ -136,13 +136,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | | |
 |---|---|
 | Dataset | `weekly-trends` |
-| Dataset version | 0.1.0 |
+| Dataset version | 0.2.0 |
 | Imported on | 2026-12-23 |
 | Reference period | 2026-12-14 – 2026-12-20 |
 | Records | `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 234 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/trends` |
-| Content SHA-256 | `546eb625de87366729c9c94e27624bd6f540b823a9dd6ed195195ce1b2135ccb` |
+| Content SHA-256 | `7f61bd7f346e4291b4ed87cd4bc7389460f5d00c9512ec8adbcf5c7054179166` |
 | To recompute | `wikipediaTrends` from `@getpanorama/data/trends` |
 
 **Sources**
@@ -158,4 +158,30 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.
 - Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.
 - GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).
+- baselineRatio is null when there is nothing to compare with: no views or articles in the four previous weeks (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.
+- views ranks the articles and can differ from the last value of weeklyViews: views sums only the days in the daily top lists.
 - Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out.
+
+## Brazilian area codes (DDD) and the states they cover
+
+| | |
+|---|---|
+| Dataset | `br-area-codes` |
+| Dataset version | 0.1.0 |
+| Imported on | 2026-12-23 |
+| Reference period | not applicable |
+| Records | `areaCodes` 67, `states` 27, `municipalities` 5,565 |
+| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
+| Import | `@getpanorama/data/brazil/area-codes` |
+| Content SHA-256 | `c5a374c72fe68fc973a11e17bccd794173d49c40a6dd28671bcf9336ef5d9dcd` |
+| To recompute | `areaCodes` from `@getpanorama/data/brazil/area-codes` |
+
+**Sources**
+
+- [Anatel](https://www.gov.br/anatel/pt-br/dados/dados-abertos): license [Open data: free use with credit to the source (Anatel open data plan)](https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos).
+
+**Known limitations**
+
+- Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.
+- municipalities counts municipalities per code, not phone numbers or population.
+- A code that covers more than one state lists every state, the state with most municipalities first.

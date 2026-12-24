@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(root, process.argv[2] ?? "dist-public");
 const allowedDatasets = new Set([
-  "global-countries", "global-cities", "bcb-ptax", "eurostat-nuts3-population", "weekly-trends",
+  "global-countries", "global-cities", "bcb-ptax", "eurostat-nuts3-population", "weekly-trends", "br-area-codes",
 ]);
 const expectedPackageFiles = new Set([
   "dist-public", "!dist-public/downloads", "README.md", "llms.txt", "docs/recipes.md", "NOTICE", "CITATION.cff", "DATA-LICENSES.md", "docs/agents.md",
@@ -129,6 +129,9 @@ for (const [file, dataset, count] of [
   ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax", "observations"],
   ["cotacoes-ptax-historico.csv", "economics/bcb-ptax", "history"],
   ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population", "observations"],
+  ["em-alta-na-wikipedia.csv", "trends/weekly-trends", "observations"],
+  ["atencao-do-noticiario-por-pais.csv", "trends/weekly-trends", "newsCountries"],
+  ["ddd-por-estado.csv", "geography/br-area-codes", "areaCodes"],
 ]) {
   const { counts, importedAt } = JSON.parse(await readFile(resolve(datasetRoot, dataset, "manifest.json"), "utf8"));
   const [header, ...rows] = (await readFile(resolve(output, "downloads", file), "utf8")).trimEnd().split("\r\n");

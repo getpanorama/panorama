@@ -13,6 +13,7 @@ const datasets = [
   { id: "bcb-ptax", file: "datasets/economics/bcb-ptax/observations.json", key: ["baseCurrency", "quoteCurrency", "referenceDate"] },
   { id: "eurostat-nuts3-population", file: "datasets/demography/eurostat-nuts3-population/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
   { id: "weekly-trends", file: "datasets/trends/weekly-trends/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
+  { id: "br-area-codes", file: "datasets/geography/br-area-codes/area-codes.json", key: ["areaCode"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
 ];
 
 function schemaFor(values) {
@@ -122,7 +123,7 @@ for (const dataset of datasets) {
 const catalog = {
   name: "@getpanorama/data",
   schemaVersion: "1.0.0",
-  description: "Machine-readable schemas and provenance for the four datasets in the public package.",
+  description: `Machine-readable schemas and provenance for the ${datasets.length} datasets in the public package.`,
   resources,
 };
 await writeFile(resolve(schemaDirectory, "catalog.json"), `${JSON.stringify(catalog, null, 2)}\n`);

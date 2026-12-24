@@ -20,5 +20,7 @@ export { getEuropeanRegionalPopulation, europeanRegionalPopulation, europeanRegi
 export type { EuropeanRegionalPopulationManifest, EuropeanRegionalPopulationObservation } from "./europe/index.js";
 export { getWikipediaTrends, getCountryWikipediaTrends, getNewsAttention, wikipediaTrendLanguages, wikipediaTrends, newsAttention, weeklyTrendsManifest } from "./trends/index.js";
 export type { NewsAttention, WeeklyTrendsManifest, WikipediaTrend } from "./trends/index.js";
+export { getAreaCode, getStatesByAreaCode, getAreaCodesByState, areaCodes, areaCodesManifest } from "./brazil/area-codes.js";
+export type { AreaCode, AreaCodeState, AreaCodesManifest } from "./brazil/area-codes.js";
 export { getDataset, getSchemaCatalog, listDatasets } from "./public-catalog.js";
 export type { PublicDatasetId, PublicDataset, PublicSchemaCatalog, PublicSchemaField, PublicForeignKey, PublicSchemaResource } from "./public-catalog.js";

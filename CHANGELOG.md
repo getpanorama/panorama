@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0
+
+Weekly trends compared with the usual, the trends as spreadsheets, Brazilian area codes (DDD), one brand pink and a documentation site.
+
+- **Weekly trends compared with the usual:** Wikipedia language-list articles now have `weeklyViews` (exact views in the four weeks before and in the reference week) and `baselineRatio` (the reference week divided by the average of the four before), and news rows have `weeklyArticles` and `baselineRatio`. Sorting by `baselineRatio` shows what stands out rather than what is always big; the MCP `get_trends` tool takes `sort: "baselineRatio"`. Country reading lists have no daily series, so both fields are `null` there. The `weekly-trends` dataset moves to 0.2.0, and the trends subpath to about 140 KB.
+- **Weekly trends as spreadsheets:** each Release now attaches `em-alta-na-wikipedia.csv` (the Wikipedia lists) and `atencao-do-noticiario-por-pais.csv` (news attention by country), with the five weeks as five columns, the ratio to the usual and the credits, ready for Excel, LibreOffice or Google Sheets.
+- **Brazilian area codes (new dataset `br-area-codes`, subpath `@getpanorama/data/brazil/area-codes`):** Brazil's 67 area codes (DDD) and the states each one covers, from Anatel, next to the calling codes (DDI) of `global/countries`. `getStatesByAreaCode("61")` returns Goiás and the Federal District, `getAreaCodesByState("SP")` returns 11 to 19, and `getAreaCode` accepts "(11)", "011" or "+55 11". About 2 KB. The MCP server answers it with `get_area_codes`, and each Release attaches `ddd-por-estado.csv`. Credit Anatel when you use it.
+- **Documentation site:** [getpanorama.github.io](https://getpanorama.github.io) has start guides for JavaScript, AI assistants, spreadsheets and Python, a page for every dataset with its source, fields and limitations, the week's trends as tables, and search. It is generated from each release, so it documents the version you install. The package's `homepage` now points to it.
+- The brand mark and the npm badge now use one pink, #DF2A87, that works on light and dark backgrounds.
+- The schema catalog's description now counts the datasets instead of saying "four".
+
 ## 1.1.0
 
 Weekly trends from Wikipedia and the news, an MCP server for AI assistants, country, currency and language names in 104 languages, lookups by calling code and currency, and the package now runs on older Node.js versions and with `require()`.

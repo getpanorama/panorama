@@ -10,6 +10,12 @@
       "object"
     ],
     "properties": {
+      "baselineRatio": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
       "countryCode": {
         "type": [
           "string",
@@ -61,9 +67,21 @@
         "type": [
           "integer"
         ]
+      },
+      "weeklyViews": {
+        "type": [
+          "array",
+          "null"
+        ],
+        "items": {
+          "type": [
+            "integer"
+          ]
+        }
       }
     },
     "required": [
+      "baselineRatio",
       "countryCode",
       "countryId",
       "id",
@@ -73,7 +91,8 @@
       "scope",
       "title",
       "url",
-      "views"
+      "views",
+      "weeklyViews"
     ],
     "additionalProperties": false
   }

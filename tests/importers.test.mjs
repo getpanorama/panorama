@@ -376,7 +376,7 @@ function storedZip(name, content) {
   return Buffer.concat([local, fileName, data, central, fileName, end]);
 }
 
-test("weekly trends: sums the week, drops non-articles, maps GDELT FIPS codes and is stable on a rerun", available("sources/trends/import-weekly-trends.mjs"), async () => {
+test("weekly trends: sums the week, drops non-articles, maps GDELT FIPS codes, compares with four weeks and is stable on a rerun", available("sources/trends/import-weekly-trends.mjs"), async () => {
   await workspace(async ({ json, importFrom, validate, directory }) => {
     const path = "datasets/trends/weekly-trends";
     // A first import: the committed snapshot would refuse a fixture this small as a shrunken source.
@@ -387,14 +387,23 @@ test("weekly trends: sums the week, drops non-articles, maps GDELT FIPS codes an
     // GDELT columns used: 33 NumArticles, 34 AvgTone, 51 ActionGeo_CountryCode (FIPS: BR is Brazil, GM is Germany).
     const event = (fips, articles, tone) => Object.assign(Array(58).fill(""), { 33: String(articles), 34: String(tone), 51: fips }).join("\t");
     const events = [...Array(6000).fill(event("BR", 2, -1)), ...Array(4000).fill(event("GM", 1, 4)), event("XX", 50, 0)].join("\n");
+    // The four weeks before: Brazil half as covered, Germany more.
+    const earlier = [...Array(3000).fill(event("BR", 2, 0)), ...Array(7000).fill(event("GM", 1, 0))].join("\n");
+    // Per-article daily views, one day in each of the five weeks (16 Nov to 20 Dec 2026).
+    const daily = (values) => JSON.stringify({ items: ["20261116", "20261123", "20261130", "20261207", "20261214"].map((day, index) => ({ timestamp: `${day}00`, views: values[index] })).filter((item) => item.views) });
+    const referenceDays = ["14", "15", "16", "17", "18", "19", "20"].map((day) => ({ match: [`data.gdeltproject.org/events/202612${day}.`], body: storedZip("events.CSV", events) }));
     const countryInfo = "#ISO\tISO3\tISO-Numeric\tfips\tCountry\nBR\tBRA\t076\tBR\tBrazil\nDE\tDEU\t276\tGM\tGermany\n";
     const routes = [
       { match: ["/w/api.php", "siteinfo"], body: JSON.stringify(siteinfo) },
       { match: ["/top-per-country/BR/"], body: JSON.stringify(brazil) },
       { match: ["/top-per-country/"], body: "{}", status: 404 },
       { match: ["/pageviews/top/"], body: JSON.stringify(top) },
+      { match: ["/per-article/ja.wikipedia/", "S%C3%A3o_Paulo"], body: "{}", status: 404 },
+      { match: ["/per-article/", "Rio_de_Janeiro/daily/20261116/20261220"], body: daily([100, 100, 100, 100, 400]) },
+      { match: ["/per-article/"], body: daily([0, 0, 0, 0, 50]) },
       { match: ["countryInfo.txt"], body: countryInfo },
-      { match: ["data.gdeltproject.org/events/"], body: storedZip("events.CSV", events) },
+      ...referenceDays,
+      { match: ["data.gdeltproject.org/events/"], body: storedZip("events.CSV", earlier) },
     ];
     Object.assign(process.env, { PANORAMA_TRENDS_TODAY: "2026-12-23T10:00:00Z", PANORAMA_TRENDS_PACE_MS: "0" });
     try {
@@ -402,17 +411,19 @@ test("weekly trends: sums the week, drops non-articles, maps GDELT FIPS codes an
       const manifest = await json(`${path}/manifest.json`);
       const observations = await json(`${path}/observations.json`);
       assert.deepEqual(manifest.referencePeriod, { from: "2026-12-14", to: "2026-12-20" });
-      assert.deepEqual(observations.filter((row) => row.id.startsWith("language:pt:")).map(({ title, views, url }) => ({ title, views, url })), [
-        { title: "Rio de Janeiro", views: 2100, url: "https://pt.wikipedia.org/wiki/Rio_de_Janeiro" },
-        { title: "São Paulo", views: 1400, url: "https://pt.wikipedia.org/wiki/S%C3%A3o_Paulo" },
+      assert.deepEqual(observations.filter((row) => row.id.startsWith("language:pt:")).map(({ title, views, url, weeklyViews, baselineRatio }) => ({ title, views, url, weeklyViews, baselineRatio })), [
+        { title: "Rio de Janeiro", views: 2100, url: "https://pt.wikipedia.org/wiki/Rio_de_Janeiro", weeklyViews: [100, 100, 100, 100, 400], baselineRatio: 4 },
+        { title: "São Paulo", views: 1400, url: "https://pt.wikipedia.org/wiki/S%C3%A3o_Paulo", weeklyViews: [0, 0, 0, 0, 50], baselineRatio: null },
       ]);
+      assert.deepEqual(observations.find((row) => row.id === "language:ja:2").weeklyViews, null, "an article without daily views has no series");
+      assert.ok(!observations.some((row) => "article" in row), "the raw title used for requests is not stored");
       assert.deepEqual(observations.filter((row) => row.scope === "country").map(({ id, project, title, views }) => ({ id, project, title, views })), [
         { id: "country:BR:1", project: "pt.wikipedia", title: "Pelé", views: 7000 },
         { id: "country:BR:2", project: "en.wikipedia", title: "Brazil", views: 2800 },
       ]);
       assert.deepEqual(await json(`${path}/news.json`), [
-        { countryCode: "BR", countryId: observations.find((row) => row.countryCode === "BR").countryId, events: 42000, articles: 84000, averageTone: -1 },
-        { countryCode: "DE", countryId: (await json("datasets/geography/global-countries/countries.json")).find((country) => country.codes.iso2 === "DE").id, events: 28000, articles: 28000, averageTone: 4 },
+        { countryCode: "BR", countryId: observations.find((row) => row.countryCode === "BR").countryId, events: 42000, articles: 84000, averageTone: -1, weeklyArticles: [42000, 42000, 42000, 42000, 84000], baselineRatio: 2 },
+        { countryCode: "DE", countryId: (await json("datasets/geography/global-countries/countries.json")).find((country) => country.codes.iso2 === "DE").id, events: 28000, articles: 28000, averageTone: 4, weeklyArticles: [49000, 49000, 49000, 49000, 28000], baselineRatio: 0.57 },
       ]);
       succeeded(validate("weekly-trends.mjs"));
       succeeded(validate("dataset-redistribution.mjs"));
@@ -423,5 +434,37 @@ test("weekly trends: sums the week, drops non-articles, maps GDELT FIPS codes an
       delete process.env.PANORAMA_TRENDS_TODAY;
       delete process.env.PANORAMA_TRENDS_PACE_MS;
     }
+  });
+});
+
+test("Brazilian area codes: Latin-1 file, codes that cross a state border, stable rerun and a changed header refused", available("sources/anatel/import-area-codes.mjs"), async () => {
+  await workspace(async ({ json, importFrom, validate, directory }) => {
+    const path = "datasets/geography/br-area-codes";
+    await rm(join(directory, path), { recursive: true, force: true });
+    // 67 codes over 27 states, 5,100 municipalities; 61 also reaches Goiás, as in Anatel's file.
+    const states = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
+    const codes = Array.from({ length: 67 }, (_, index) => String(11 + index + Math.floor(index / 9)));
+    const rows = Array.from({ length: 5100 }, (_, index) => {
+      const code = codes[index % codes.length];
+      const uf = code === "61" ? (index % 2 ? "DF" : "GO") : states[index % states.length];
+      return `${String(1100000 + index).padStart(7, "0")};${uf};MUNICÍPIO ${index};${code}`;
+    });
+    const file = (header) => Buffer.from([header, ...rows].join("\r\n"), "latin1");
+    const routes = [{ match: ["anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv"], body: file("Código IBGE;UF;MUNICiPIO;CoDIGO_NACIONAL") }];
+    succeeded(await importFrom("sources/anatel/import-area-codes.mjs", routes));
+    const manifest = await json(`${path}/manifest.json`);
+    const areaCodes = await json(`${path}/area-codes.json`);
+    assert.equal(areaCodes.length, 67);
+    assert.equal(manifest.counts.municipalities, 5100);
+    assert.deepEqual(areaCodes.find((row) => row.areaCode === "61").states.map((state) => state.isoCode).sort(), ["BR-DF", "BR-GO"]);
+    assert.ok(!JSON.stringify(areaCodes).includes("MUNIC"), "municipality names and codes stay out of the snapshot");
+    succeeded(validate("br-area-codes.mjs"));
+    succeeded(validate("dataset-redistribution.mjs"));
+    succeeded(await importFrom("sources/anatel/import-area-codes.mjs", routes));
+    const rerun = await json(`${path}/manifest.json`);
+    for (const field of ["datasetVersion", "contentSha256", "createdAt", ...distributionFields]) assert.deepEqual(rerun[field], manifest[field], field);
+    const changed = await importFrom("sources/anatel/import-area-codes.mjs", [{ ...routes[0], body: file("IBGE;UF;MUNICIPIO;DDD") }]);
+    assert.notEqual(changed.status, 0);
+    assert.match(changed.stderr, /changed the columns/);
   });
 });

@@ -16,6 +16,7 @@ const releaseLocks = await acquireTransactionalResourceLocks([
   resolve(root, "datasets/economics/bcb-ptax"),
   resolve(root, "datasets/demography/eurostat-nuts3-population"),
   resolve(root, "datasets/trends/weekly-trends"),
+  resolve(root, "datasets/geography/br-area-codes"),
 ]);
 void releaseLocks;
 const marker = resolve(output, ".panorama-public-build");
@@ -36,6 +37,9 @@ async function downloadsNotice(stage) {
     ["cotacoes-ptax-banco-central.csv", "economics/bcb-ptax"],
     ["cotacoes-ptax-historico.csv", "economics/bcb-ptax"],
     ["populacao-regional-europeia.csv", "demography/eurostat-nuts3-population"],
+    ["em-alta-na-wikipedia.csv", "trends/weekly-trends"],
+    ["atencao-do-noticiario-por-pais.csv", "trends/weekly-trends"],
+    ["ddd-por-estado.csv", "geography/br-area-codes"],
   ];
   const sections = await Promise.all(files.map(async ([file, dataset]) => {
     const manifest = JSON.parse(await readFile(resolve(stage, "datasets", dataset, "manifest.json"), "utf8"));
@@ -96,6 +100,9 @@ await buildPublicArtifacts(output, {
     "cotacoes-ptax-banco-central.csv",
     "cotacoes-ptax-historico.csv",
     "populacao-regional-europeia.csv",
+    "em-alta-na-wikipedia.csv",
+    "atencao-do-noticiario-por-pais.csv",
+    "ddd-por-estado.csv",
   ]) await cp(resolve(root, "downloads", file), resolve(stage, "downloads", file));
 
   const countries = JSON.parse(await readFile(resolve(stage, "datasets/geography/global-countries/countries.json"), "utf8"));
@@ -113,4 +120,4 @@ await buildPublicArtifacts(output, {
   execFileSync(process.execPath, [resolve(root, "scripts/check-package-datasets.mjs"), stage], { cwd: root, stdio: "inherit" });
   },
 });
-console.log(`Public package build ready: ${geographyCount} geography records and five conditionally reviewed dataset manifests.`);
+console.log(`Public package build ready: ${geographyCount} geography records and six conditionally reviewed dataset manifests.`);

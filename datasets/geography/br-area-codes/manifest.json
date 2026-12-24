@@ -1,0 +1,69 @@
+{
+  "id": "br-area-codes",
+  "name": "Brazilian area codes (DDD) and the states they cover",
+  "datasetVersion": "0.1.0",
+  "createdAt": "2026-12-23T23:53:57.956Z",
+  "importedAt": "2026-12-23T23:53:57.956Z",
+  "sourceUpdatedAt": "2019-04-09T16:41:52.000Z",
+  "sources": [
+    {
+      "name": "Anatel",
+      "url": "https://www.gov.br/anatel/pt-br/dados/dados-abertos",
+      "datasetUrl": "https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv",
+      "license": "Open data: free use with credit to the source (Anatel open data plan)",
+      "licenseUrl": "https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos",
+      "termsUrl": "https://dados.gov.br/dados/conjuntos-dados/codigos-nacionais-cn",
+      "attribution": "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data."
+    }
+  ],
+  "sourceResponses": {
+    "https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv": {
+      "sha256": "79b78908d523a99697f4d11bbe7e2151b93d0d7cc47a026e62d87d756a86776f",
+      "bytes": 153675,
+      "lastModified": "Tue, 09 Apr 2019 16:41:52 GMT"
+    }
+  },
+  "transformations": [
+    "PGCN.csv (Latin-1) assigns each municipality to a national code (DDD). Rows are grouped by code and state; each state keeps how many of the code's municipalities it holds.",
+    "States are linked by ISO 3166-2 code (BR- plus the source's UF) to the divisions of global-cities, which give divisionCode and the name.",
+    "The source's municipality codes and names are not kept."
+  ],
+  "limitations": [
+    "Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.",
+    "municipalities counts municipalities per code, not phone numbers or population.",
+    "A code that covers more than one state lists every state, the state with most municipalities first."
+  ],
+  "counts": {
+    "areaCodes": 67,
+    "states": 27,
+    "municipalities": 5565
+  },
+  "contentSha256": "c5a374c72fe68fc973a11e17bccd794173d49c40a6dd28671bcf9336ef5d9dcd",
+  "redistribution": {
+    "status": "confirmed-with-conditions",
+    "localUse": "allowed",
+    "sourceAccess": "public-no-auth",
+    "redistributeOriginal": "allowed-with-conditions",
+    "redistributeAdapted": "allowed-with-conditions",
+    "commercialUse": "allowed-with-conditions",
+    "attribution": "required",
+    "shareAlike": "not-required",
+    "fieldRestrictions": [],
+    "termsUrl": "https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos",
+    "assessmentNote": "Anatel publishes its open data under an open licence that allows free use, limited to crediting the source. Only the code-to-state relation and counts are redistributed."
+  },
+  "rightsReview": {
+    "status": "conditional",
+    "reviewedAt": "2026-12-23",
+    "evidence": [
+      "https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos",
+      "https://dados.gov.br/dados/conjuntos-dados/codigos-nacionais-cn"
+    ],
+    "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+    "scope": "area-codes.json (area code to state relation and municipality counts) as distributed.",
+    "note": "Credit Anatel as the source."
+  },
+  "packageFiles": [
+    "area-codes.json"
+  ]
+}

@@ -20,6 +20,16 @@ export interface WikipediaTrend {
   readonly url: string;
   /** Views summed over the days the article was in the daily top list (rounded up by Wikimedia for country lists). */
   readonly views: number;
+  /**
+   * Exact weekly views of the article in its edition (user traffic): the four weeks before the reference week, then the
+   * reference week. `null` for country lists (Wikimedia publishes no daily series by country) or without data.
+   */
+  readonly weeklyViews: readonly number[] | null;
+  /**
+   * The reference week's views divided by the average of the four weeks before, rounded to two decimals: `3` means
+   * three times the usual, `0.5` half. `null` when there is nothing to compare with (a new article, a country list).
+   */
+  readonly baselineRatio: number | null;
 }
 
 /** How much the news covered a country during the week, from GDELT. */
@@ -32,6 +42,10 @@ export interface NewsAttention {
   readonly articles: number;
   /** Average tone of the coverage, weighted by articles: roughly -10 (negative) to +10 (positive). */
   readonly averageTone: number;
+  /** Articles in the four weeks before the reference week, then in the reference week (equal to `articles`). */
+  readonly weeklyArticles: readonly number[];
+  /** `articles` divided by the average of the four weeks before, rounded to two decimals; `null` when that average is zero. */
+  readonly baselineRatio: number | null;
 }
 
 export interface WeeklyTrendsManifest {

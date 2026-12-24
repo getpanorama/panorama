@@ -7,7 +7,7 @@ import { createInterface } from "node:readline";
 const supportedVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const maxLimit = 200;
 
-const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in about 100 languages, Central Bank of Brazil PTAX exchange rates, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
+const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in about 100 languages, Central Bank of Brazil PTAX exchange rates, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
 The data are dated snapshots, not live: each answer says when it was imported. Each answer includes "attribution": keep it when you publish the data.`;
 
 const text = { type: "string" };
@@ -101,6 +101,30 @@ const tools = [
     },
   },
   {
+    name: "get_area_codes",
+    title: "Brazilian area codes (DDD)",
+    description: "Brazilian area codes (DDD) from Anatel: the states one code covers (code), or the codes used in a state (state). Pair it with the calling code +55. A few codes cover two states (61: Goiás and the Federal District).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { ...text, description: "Area code, such as \"11\", \"(61)\" or \"+55 21\"." },
+        state: { ...text, description: "Brazilian state: ISO 3166-2 code (\"BR-SP\") or abbreviation (\"SP\")." },
+      },
+    },
+    async run({ code, state }, api) {
+      const areaCodes = await api.areaCodes();
+      if (code !== undefined) {
+        const record = areaCodes.getAreaCode(String(code));
+        if (!record) return notFound(`"${code}" is not a Brazilian area code. Codes run from 11 to 99.`);
+        return { data: record, datasets: ["br-area-codes"] };
+      }
+      if (state === undefined) return notFound("Give a code or a state.");
+      const rows = areaCodes.getAreaCodesByState(String(state));
+      if (!rows.length) return notFound(`No Brazilian state matches "${state}". Use an abbreviation such as "SP" or an ISO code such as "BR-SP".`);
+      return { data: { state: String(state).toUpperCase(), areaCodes: rows }, datasets: ["br-area-codes"] };
+    },
+  },
+  {
     name: "find_places",
     title: "Cities and places",
     description: "Populated places of one country (over 1,000 inhabitants, plus division seats), largest first. Filter by part of the name, by state (ISO 3166-2 code or name) or by minimum population.",
@@ -163,40 +187,43 @@ const tools = [
   {
     name: "get_trends",
     title: "Weekly trends",
-    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
+    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry the four previous weeks (weeklyViews, weeklyArticles) and baselineRatio: this week divided by the average of the four before (3 means three times the usual; null when there is nothing to compare with, as in country reading lists). Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
     inputSchema: {
       type: "object",
       properties: {
         source: { type: "string", enum: ["wikipedia", "news"], description: "wikipedia: most read articles; news: news attention by country." },
         language: { ...text, description: "For wikipedia: language edition, such as \"pt\", \"en\" or \"ja\"." },
         country: { ...countryProperty, description: `${countryProperty.description} For wikipedia: what readers in that country read. For news: that country only.` },
+        sort: { type: "string", enum: ["views", "baselineRatio"], description: "views (default): most read or most covered first. baselineRatio: most above its usual level first; rows without a baseline go last." },
         limit: limitProperty,
       },
       required: ["source"],
     },
-    async run({ source, language, country, limit }, api) {
+    async run({ source, language, country, sort, limit }, api) {
       const trends = await api.trends();
       const week = trends.weeklyTrendsManifest.referencePeriod;
       const max = clampLimit(limit);
+      if (sort !== undefined && sort !== "views" && sort !== "baselineRatio") return notFound("sort must be views or baselineRatio.");
+      const order = (rows) => sort === "baselineRatio" ? [...rows].sort((a, b) => (b.baselineRatio ?? -1) - (a.baselineRatio ?? -1)) : [...rows];
       let record;
       if (country) {
         record = await findCountry(api, country);
         if (!record) return notFound(`No country or territory matches "${country}".`);
       }
       if (source === "news") {
-        const rows = record ? trends.getNewsAttention(record.codes.iso2) : trends.getNewsAttention().slice(0, max);
+        const rows = record ? trends.getNewsAttention(record.codes.iso2) : order(trends.getNewsAttention()).slice(0, max);
         return { data: { week, countries: rows.map((row) => ({ ...row, countryName: api.countries.getCountry(row.countryCode)?.name ?? null })) }, datasets: ["weekly-trends"] };
       }
       if (source !== "wikipedia") return notFound("source must be wikipedia or news.");
       if (record) {
         const rows = trends.getCountryWikipediaTrends(record.codes.iso2);
         if (!rows.length) return notFound(`Wikimedia publishes no reading list for ${record.name} (too few readers to share it safely). Try a language edition instead.`);
-        return { data: { week, country: summary(record), articles: rows.slice(0, max) }, datasets: ["weekly-trends"] };
+        return { data: { week, country: summary(record), articles: order(rows).slice(0, max) }, datasets: ["weekly-trends"] };
       }
       if (!language) return notFound(`Give a language (${trends.wikipediaTrendLanguages.join(", ")}) or a country.`);
       const rows = trends.getWikipediaTrends(language);
       if (!rows.length) return notFound(`No weekly list for the "${language}" Wikipedia. Editions: ${trends.wikipediaTrendLanguages.join(", ")}.`);
-      return { data: { week, language: rows[0].language, articles: rows.slice(0, max) }, datasets: ["weekly-trends"] };
+      return { data: { week, language: rows[0].language, articles: order(rows).slice(0, max) }, datasets: ["weekly-trends"] };
     },
   },
   {
@@ -294,6 +321,7 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
     cities: once(() => load("src/global/cities.js")),
     ptax: once(() => load("src/economics/ptax.js")),
     trends: once(() => load("src/trends/index.js")),
+    areaCodes: once(() => load("src/brazil/area-codes.js")),
   };
   const lines = createInterface({ input, crlfDelay: Infinity });
   const pending = [];

@@ -16,6 +16,7 @@ const hashedRecords = {
   "bcb-ptax": ["@getpanorama/data/economics/ptax", "currencyQuotes"],
   "eurostat-nuts3-population": ["@getpanorama/data/europe", "europeanRegionalPopulation"],
   "weekly-trends": ["@getpanorama/data/trends", "wikipediaTrends"],
+  "br-area-codes": ["@getpanorama/data/brazil/area-codes", "areaCodes"],
 };
 
 const t = {

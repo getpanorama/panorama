@@ -15,6 +15,7 @@ body:
         - bcb-ptax
         - eurostat-nuts3-population
         - weekly-trends
+        - br-area-codes
     validations:
       required: true
   - type: input

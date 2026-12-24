@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Brazilian area codes (DDD) and the states they cover",
+  "description": "Record array schema inferred from the br-area-codes snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "areaCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "countryCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "countryId": {
+        "type": [
+          "string"
+        ]
+      },
+      "municipalities": {
+        "type": [
+          "integer"
+        ]
+      },
+      "states": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "object"
+          ],
+          "properties": {
+            "divisionCode": {
+              "type": [
+                "string"
+              ]
+            },
+            "isoCode": {
+              "type": [
+                "string"
+              ]
+            },
+            "municipalities": {
+              "type": [
+                "integer"
+              ]
+            },
+            "name": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "divisionCode",
+            "isoCode",
+            "municipalities",
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "areaCode",
+      "countryCode",
+      "countryId",
+      "municipalities",
+      "states"
+    ],
+    "additionalProperties": false
+  }
+}

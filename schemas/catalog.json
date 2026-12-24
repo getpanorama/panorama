@@ -1,7 +1,7 @@
 {
   "name": "@getpanorama/data",
   "schemaVersion": "1.0.0",
-  "description": "Machine-readable schemas and provenance for the four datasets in the public package.",
+  "description": "Machine-readable schemas and provenance for the 6 datasets in the public package.",
   "resources": [
     {
       "name": "global-countries",
@@ -871,6 +871,12 @@
       ],
       "fields": [
         {
+          "name": "baselineRatio",
+          "type": "number",
+          "nullable": true,
+          "required": true
+        },
+        {
           "name": "countryCode",
           "type": "string",
           "nullable": true,
@@ -933,6 +939,12 @@
           "type": "integer",
           "nullable": false,
           "required": true
+        },
+        {
+          "name": "weeklyViews",
+          "type": "array",
+          "nullable": true,
+          "required": true
         }
       ],
       "foreignKeys": [
@@ -953,9 +965,9 @@
         "from": "2026-12-14",
         "to": "2026-12-20"
       },
-      "datasetVersion": "0.1.0",
-      "importedAt": "2026-12-23T17:45:42.845Z",
-      "contentSha256": "546eb625de87366729c9c94e27624bd6f540b823a9dd6ed195195ce1b2135ccb",
+      "datasetVersion": "0.2.0",
+      "importedAt": "2026-12-23T22:44:30.886Z",
+      "contentSha256": "7f61bd7f346e4291b4ed87cd4bc7389460f5d00c9512ec8adbcf5c7054179166",
       "sources": [
         {
           "name": "Wikimedia pageviews",
@@ -1000,7 +1012,101 @@
         "Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.",
         "Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.",
         "GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).",
+        "baselineRatio is null when there is nothing to compare with: no views or articles in the four previous weeks (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.",
+        "views ranks the articles and can differ from the last value of weeklyViews: views sums only the days in the daily top lists.",
         "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out."
+      ]
+    },
+    {
+      "name": "br-area-codes",
+      "title": "Brazilian area codes (DDD) and the states they cover",
+      "path": "../datasets/geography/br-area-codes/area-codes.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "br-area-codes.schema.json",
+      "primaryKey": [
+        "areaCode"
+      ],
+      "fields": [
+        {
+          "name": "areaCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryId",
+          "type": "string",
+          "nullable": false,
+          "required": true,
+          "references": {
+            "resource": "global-countries",
+            "field": "id"
+          }
+        },
+        {
+          "name": "municipalities",
+          "type": "integer",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "states",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "fields": [
+            "countryId"
+          ],
+          "reference": {
+            "resource": "global-countries",
+            "fields": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "relationships": [],
+      "referencePeriod": null,
+      "datasetVersion": "0.1.0",
+      "importedAt": "2026-12-23T23:53:57.956Z",
+      "contentSha256": "c5a374c72fe68fc973a11e17bccd794173d49c40a6dd28671bcf9336ef5d9dcd",
+      "sources": [
+        {
+          "name": "Anatel",
+          "url": "https://www.gov.br/anatel/pt-br/dados/dados-abertos",
+          "license": "Open data: free use with credit to the source (Anatel open data plan)",
+          "licenseUrl": "https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos",
+          "termsUrl": "https://dados.gov.br/dados/conjuntos-dados/codigos-nacionais-cn",
+          "attribution": "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data."
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "reviewedAt": "2026-12-23",
+        "evidence": [
+          "https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos",
+          "https://dados.gov.br/dados/conjuntos-dados/codigos-nacionais-cn"
+        ],
+        "reviewMethod": "Documented desk review of the cited source terms; not a legal opinion.",
+        "scope": "area-codes.json (area code to state relation and municipality counts) as distributed.",
+        "note": "Credit Anatel as the source."
+      },
+      "limitations": [
+        "Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.",
+        "municipalities counts municipalities per code, not phone numbers or population.",
+        "A code that covers more than one state lists every state, the state with most municipalities first."
       ]
     }
   ]

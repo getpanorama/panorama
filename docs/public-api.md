@@ -23,7 +23,8 @@ Install size is about 21 MB, most of it places, but a bundle only carries the pa
 | `global/cities` | about 5.1 MB: every place at once, for scripts and servers |
 | `economics/ptax` | about 51 KB |
 | `europe` | about 99 KB |
-| `trends` | about 110 KB, plus the country catalog |
+| `trends` | about 140 KB, plus the country catalog |
+| `brazil/area-codes` | about 2 KB |
 
 For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once and returns them without `await`; use it in scripts and servers that query many countries, or for administrative divisions (`getAdministrativeDivisions`).
 
@@ -38,7 +39,7 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 
 | Import | Functions/data | Dataset |
 |---|---|---|
-| `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` and the `PublicDataset` type; loads no record snapshots | catalog of the five included datasets |
+| `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` and the `PublicDataset` type; loads no record snapshots | catalog of the six included datasets |
 | `@getpanorama/data/all` | Gathers the public exports kept from before the light root | every public domain |
 | `@getpanorama/data/global/countries` | `getCountry(id, options?)` by Panorama ID, ISO-2, ISO-3 or numeric code (`"076"`); `searchCountries(name, options?)`; `getCountriesByCallingCode("+351")`; `getCountriesByCurrency("EUR")`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global` | the same exports as `global/countries` | Natural Earth + GeoNames |
@@ -50,13 +51,14 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Central Bank of Brazil PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
 | `@getpanorama/data/trends` | `getWikipediaTrends(language)`, `getCountryWikipediaTrends(country)`, `getNewsAttention(country?)`, `wikipediaTrendLanguages`, `wikipediaTrends`, `newsAttention`, `weeklyTrendsManifest` | Wikimedia pageviews + GDELT |
-| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadata of the five included datasets only |
+| `@getpanorama/data/brazil/area-codes` | `getAreaCode(code)`, `getStatesByAreaCode(code)`, `getAreaCodesByState(state)`, `areaCodes`, `areaCodesManifest` | Anatel |
+| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadata of the six included datasets only |
 
 What each import loads: `global/cities` brings every place and division at once; in the browser, prefer `global/cities/load`, which loads one country per call. On Node, `@getpanorama/data/all` loads every dataset. In a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included; the domain subpath still makes the dependency explicit.
 
 `@getpanorama/data/global/cities`, `@getpanorama/data/europe` and `@getpanorama/data/trends` use the country catalog to resolve `countryId`/codes. Those dependencies also load the country snapshot; they do not load PTAX records or other domains. `global/countries` and `economics/ptax` are isolated from other record snapshots. Country outlines live only in `global/boundaries`, `global/cities/load` loads one country's places on demand and `global/names` one language on demand; the [bundle size](#bundle-size) table has the numbers.
 
-The subpaths also export the types of their functions and records. Use `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe` and `WikipediaTrend`/`NewsAttention` from `trends`. Each subpath also has a `default` condition, so `require()` resolves the same ES modules.
+The subpaths also export the types of their functions and records. Use `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe` `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`. Each subpath also has a `default` condition, so `require()` resolves the same ES modules.
 
 Every subpath also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
 
@@ -164,14 +166,37 @@ import { getWikipediaTrends, getCountryWikipediaTrends, getNewsAttention, weekly
 weeklyTrendsManifest.referencePeriod; // { from: "2026-12-14", to: "2026-12-20" }
 getWikipediaTrends("pt").slice(0, 3); // the most read articles on pt.wikipedia: { rank, title, url, views, … }
 getCountryWikipediaTrends("BR"); // what readers in Brazil read most, in any language edition
-getNewsAttention().slice(0, 5); // the countries the news covered most: { countryCode, events, articles, averageTone }
+getNewsAttention().slice(0, 5); // the countries the news covered most: { countryCode, events, articles, averageTone, … }
+
+// What stands out, rather than what is always big: sort by baselineRatio (rows without one go last).
+const unusual = [...getWikipediaTrends("pt")].sort((a, b) => (b.baselineRatio ?? -1) - (a.baselineRatio ?? -1));
+unusual[3]; // { title: "Raoni Metuktire", weeklyViews: [3896, 545, 302, 253, 42073], baselineRatio: 33.69, … }
 ```
 
 - **Wikipedia by language:** the 50 most read articles of each of 30 editions (`wikipediaTrendLanguages`), from Wikimedia's daily top lists summed over the week. Main page, special pages and other non-article pages are left out.
 - **Wikipedia by country:** the 20 most read articles from each country where Wikimedia publishes a list (about 75 countries; a country needs enough readers to be shared safely). Counts are rounded up by Wikimedia.
 - **News attention:** from GDELT's machine-coded news events, by the country where they happened: `events`, `articles` (how many articles reported them) and `averageTone`, from about -10 (negative) to +10 (positive), weighted by articles. It measures coverage, not importance.
+- **Compared with the usual:** each language-list article has `weeklyViews`, its exact views in the four weeks before and in the reference week (oldest first), and `baselineRatio`, the reference week divided by the average of the four before: `3` is three times the usual, `0.5` half. News rows have `weeklyArticles` and `baselineRatio` the same way. `baselineRatio` is `null` when there is nothing to compare with, such as an article created that week; country reading lists have no daily series, so both fields are `null` there. `weeklyViews` counts the title only, not its redirects.
 - The lists show what people read, including adult, violent and crime topics, and can hold some automated traffic. The same topic can appear twice under redirect titles.
+- **Spreadsheets:** each Release attaches `em-alta-na-wikipedia.csv` and `atencao-do-noticiario-por-pais.csv`, with the five weeks as five columns, oldest first.
 - Using the news data? Cite "GDELT Project, https://www.gdeltproject.org/": its terms require it.
+
+## Brazilian area codes
+
+`@getpanorama/data/brazil/area-codes` has Brazil's 67 area codes (DDD) and the states each one covers, from Anatel. It pairs with the calling codes of `global/countries`: `getCountriesByCallingCode("+55")` is Brazil, and the area code narrows it to a state.
+
+```ts
+import { getAreaCode, getStatesByAreaCode, getAreaCodesByState } from "@getpanorama/data/brazil/area-codes";
+
+getStatesByAreaCode("21")[0]?.isoCode; // "BR-RJ"
+getAreaCode("(61)")?.states.map((state) => state.isoCode); // ["BR-GO", "BR-DF"]: 61 also covers the Goiás towns around Brasília
+getAreaCodesByState("SP").map((row) => row.areaCode); // ["11", "12", …, "19"]
+```
+
+- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"` or `"+55 11"`. States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
+- Four codes cover two states: 61 (Goiás and the Federal District) and 42, 47 and 49 (Paraná and Santa Catarina, for towns on the border). `states` lists the state with most municipalities first, with `municipalities` for each.
+- Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/cities`.
+- Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. Credit "Anatel" when you use the data. The `ddd-por-estado.csv` spreadsheet is attached to each Release.
 
 ## Provenance
 

@@ -33,3 +33,5 @@ Data licences, by dataset:
 - weekly-trends: Wikimedia pageviews (CC0 1.0); news event data from the
   GDELT Project, https://www.gdeltproject.org/ (citation and link required);
   FIPS to ISO codes from GeoNames (CC BY 4.0).
+- br-area-codes: area codes from Anatel (Agência Nacional de Telecomunicações),
+  Códigos Nacionais open data (free use with credit to the source).

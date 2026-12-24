@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Weekly trends for the last complete week (Monday to Sunday, UTC): the most read Wikipedia articles per language
-// edition and per country (Wikimedia pageviews, CC0), and how much the news covered each country (GDELT events).
-// Run it once a week, after Monday: `npm run data:update:trends`. It makes about 2,000 requests, paced for Wikimedia.
+// edition and per country (Wikimedia pageviews, CC0), and how much the news covered each country (GDELT events), each
+// with the four weeks before so readers can see what is out of the ordinary.
+// Run it once a week, after Monday: `npm run data:update:trends`. It makes about 3,600 requests, paced for Wikimedia,
+// and downloads 35 daily GDELT files (about 250 MB); it takes about 20 minutes.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -13,7 +15,7 @@ import { nextDatasetVersion } from "../shared/dataset-version.mjs";
 import { withDistributionMetadata } from "../shared/distribution-metadata.mjs";
 import { acquireTransactionalResourceLocks, recoverDirectoryFor, withStagedDirectory } from "../shared/transactional-directory.mjs";
 import { assertNotShrunk, fetchSource } from "../shared/fetch.mjs";
-import { summarizeResponses, trendLanguages, trendWeek, weeklyTrendsVersionHash } from "./weekly-trends.mjs";
+import { baselineRatio, summarizeResponses, trendLanguages, trendWeek, trendWeeks, weeklyTrendsVersionHash } from "./weekly-trends.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const directory = resolve(root, "datasets/trends/weekly-trends");
@@ -32,6 +34,9 @@ const countries = JSON.parse(await readFile(resolve(root, "datasets/geography/gl
 const countryByIso2 = new Map(countries.map((country) => [country.codes.iso2, country]));
 
 const week = trendWeek(process.env.PANORAMA_TRENDS_TODAY ? new Date(process.env.PANORAMA_TRENDS_TODAY) : new Date());
+// The reference week is the last of these five; the four before it are the baseline.
+const weeks = trendWeeks(week, 5);
+const weekOfDay = new Map(weeks.flatMap((days, index) => days.map((day) => [day, index])));
 const pathDate = (day) => day.replaceAll("-", "/");
 const responses = {};
 const record = (key, bytes) => { responses[key] = sha256(bytes); };
@@ -74,9 +79,26 @@ for (const language of trendLanguages) {
   }
   top(views, 50).forEach(([title, total], index) => observations.push({
     id: `language:${language}:${index + 1}`, scope: "language", language, project, countryCode: null, countryId: null,
-    rank: index + 1, title: title.replaceAll("_", " "), url: articleUrl(project, title), views: total,
+    rank: index + 1, title: title.replaceAll("_", " "), url: articleUrl(project, title), views: total, article: title,
   }));
 }
+// Five weeks of exact daily views (user traffic) per listed article: the series behind baselineRatio. Days without views
+// are absent from the answer and count as zero; an article without any views in the period answers 404.
+const compact = (day) => day.replaceAll("-", "");
+for (const row of observations) {
+  const data = await json(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/${row.project}/all-access/user/${encodeURIComponent(row.article)}/daily/${compact(weeks[0][0])}/${compact(week.to)}`, `article:${row.project}:${row.article}`, { notFoundOk: true });
+  await delay(pace);
+  const weekly = Array(weeks.length).fill(0);
+  for (const item of data?.items ?? []) {
+    const index = weekOfDay.get(`${item.timestamp.slice(0, 4)}-${item.timestamp.slice(4, 6)}-${item.timestamp.slice(6, 8)}`);
+    if (index !== undefined) weekly[index] += item.views;
+  }
+  row.weeklyViews = data ? weekly : null;
+  row.baselineRatio = baselineRatio(row.weeklyViews);
+}
+const withoutSeries = observations.filter((row) => row.weeklyViews === null).length;
+if (withoutSeries > observations.length * 0.2) throw new Error(`Wikimedia returned no daily views for ${withoutSeries} of ${observations.length} listed articles.`);
+for (const row of observations) delete row.article;
 // 2. The 20 most read Wikipedia articles from each country, in any language edition. Wikimedia publishes a country
 // only when enough people read from it, and rounds its counts up (views_ceil) to protect readers.
 for (const country of countries) {
@@ -95,6 +117,8 @@ for (const country of countries) {
     observations.push({
       id: `country:${country.codes.iso2}:${index + 1}`, scope: "country", language: project.split(".")[0], project, countryCode: country.codes.iso2, countryId: country.id,
       rank: index + 1, title: title.replaceAll("_", " "), url: articleUrl(project, title), views: total,
+      // Wikimedia publishes no daily series by country, so country lists have no baseline.
+      weeklyViews: null, baselineRatio: null,
     });
   });
 }
@@ -108,7 +132,8 @@ const fipsToIso = new Map(countryInfoBytes.toString("utf8").split("\n").filter((
 const attention = new Map();
 const temporary = await mkdtemp(join(tmpdir(), "panorama-gdelt-"));
 try {
-  for (const day of week.days) {
+  for (const day of weeks.flat()) {
+    const current = weekOfDay.get(day) === weeks.length - 1;
     const zip = await fetchSource(`https://data.gdeltproject.org/events/${day.replaceAll("-", "")}.export.CSV.zip`, { timeoutMs: 180_000 });
     record(`gdelt:${day}`, zip.bytes);
     const archive = join(temporary, `${day}.zip`);
@@ -123,10 +148,13 @@ try {
       const articles = Number(fields[33]);
       const tone = Number(fields[34]);
       if (!country || !Number.isFinite(articles) || articles < 0 || !Number.isFinite(tone)) continue;
-      const entry = attention.get(country.codes.iso2) ?? { country, events: 0, articles: 0, toneSum: 0 };
-      entry.events += 1;
-      entry.articles += articles;
-      entry.toneSum += tone * articles;
+      const entry = attention.get(country.codes.iso2) ?? { country, events: 0, articles: 0, toneSum: 0, weeklyArticles: Array(weeks.length).fill(0) };
+      entry.weeklyArticles[weekOfDay.get(day)] += articles;
+      if (current) {
+        entry.events += 1;
+        entry.articles += articles;
+        entry.toneSum += tone * articles;
+      }
       attention.set(country.codes.iso2, entry);
     }
     if (rows < 10_000) throw new Error(`GDELT ${day}: only ${rows} events; the daily file looks truncated.`);
@@ -135,7 +163,7 @@ try {
   await rm(temporary, { recursive: true, force: true });
 }
 const news = [...attention.values()].filter((entry) => entry.articles > 0)
-  .map(({ country, events, articles, toneSum }) => ({ countryCode: country.codes.iso2, countryId: country.id, events, articles, averageTone: Math.round((toneSum / articles) * 100) / 100 }))
+  .map(({ country, events, articles, toneSum, weeklyArticles }) => ({ countryCode: country.codes.iso2, countryId: country.id, events, articles, averageTone: Math.round((toneSum / articles) * 100) / 100, weeklyArticles, baselineRatio: baselineRatio(weeklyArticles) }))
   .sort((a, b) => b.articles - a.articles || (a.countryCode < b.countryCode ? -1 : 1));
 
 const languageRows = observations.filter((row) => row.scope === "language");
@@ -178,7 +206,8 @@ const manifest = withDistributionMetadata(oldManifest, {
     "observations.json, scope \"language\": for each of the listed Wikipedia language editions, the daily top-1000 lists (all access methods, user traffic) of the seven days are summed per article; the 50 articles with most views are kept.",
     "observations.json, scope \"country\": for each country, the daily top lists by country of the seven days are summed per article (views_ceil), keeping Wikipedia editions only; the 20 articles with most views are kept.",
     "Both lists leave out the main page and pages outside the main namespace (special pages, portals, talk and project pages), using each wiki's namespace names and aliases.",
-    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals.",
+    "observations.json, scope \"language\": weeklyViews holds each article's exact views (all access methods, user traffic, from the per-article pageviews endpoint) in the four weeks before the reference week and in the reference week, oldest first; baselineRatio is the last of them divided by the average of the four before, rounded to two decimals. Country lists have no daily series, so both are null there.",
+    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals.",
   ],
   limitations: [
     "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",
@@ -186,6 +215,8 @@ const manifest = withDistributionMetadata(oldManifest, {
     "Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.",
     "Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.",
     "GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).",
+    "baselineRatio is null when there is nothing to compare with: no views or articles in the four previous weeks (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.",
+    "views ranks the articles and can differ from the last value of weeklyViews: views sums only the days in the daily top lists.",
     "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out.",
   ],
   counts: {

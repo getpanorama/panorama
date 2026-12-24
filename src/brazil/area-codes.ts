@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: Apache-2.0
+// Brazilian area codes (DDD) and the states they cover, from Anatel. Pairs with the calling codes (DDI) of
+// `@getpanorama/data/global/countries`: +55 is Brazil, 11 is São Paulo.
+import areaCodesJson from "../../datasets/geography/br-area-codes/area-codes.json" with { type: "json" };
+import manifestJson from "../../datasets/geography/br-area-codes/manifest.json" with { type: "json" };
+import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
+import { requireText } from "../shared/input.js";
+
+/** A state an area code covers. */
+export interface AreaCodeState {
+  /** ISO 3166-2 code, such as `"BR-SP"`. */
+  readonly isoCode: string;
+  /** GeoNames division code, as in the divisions of `@getpanorama/data/global/cities` (`"BR.27"`). */
+  readonly divisionCode: string;
+  readonly name: string;
+  /** Municipalities of this state that use the code. */
+  readonly municipalities: number;
+}
+
+/** A Brazilian area code (DDD). */
+export interface AreaCode {
+  /** Two digits, such as `"11"`. */
+  readonly areaCode: string;
+  readonly countryId: string;
+  readonly countryCode: "BR";
+  /** The states the code covers, the one with most municipalities first. Most codes cover one; 42, 47, 49 and 61 cover two. */
+  readonly states: readonly AreaCodeState[];
+  /** Municipalities that use the code. */
+  readonly municipalities: number;
+}
+
+export interface AreaCodesManifest {
+  readonly id: string;
+  readonly datasetVersion: string;
+  readonly importedAt: string;
+  /** When Anatel last changed its file. */
+  readonly sourceUpdatedAt: string | null;
+  readonly counts: { readonly areaCodes: number; readonly states: number; readonly municipalities: number };
+  readonly contentSha256: string;
+}
+
+export const areaCodes: DeepReadonly<AreaCode[]> = freezeSnapshot(areaCodesJson as AreaCode[]);
+export const areaCodesManifest: DeepReadonly<AreaCodesManifest> = freezeSnapshot(manifestJson as AreaCodesManifest);
+
+/** Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`. */
+function digitsOf(code: string): string {
+  const digits = requireText(code, "areaCode").replace(/\D/g, "");
+  if (digits.length === 4 && digits.startsWith("55")) return digits.slice(2);
+  if (digits.length === 3 && digits.startsWith("0")) return digits.slice(1);
+  return digits;
+}
+
+/**
+ * One area code and the states it covers.
+ * @param code `"11"`, `"(11)"`, `"011"` or `"+55 11"`.
+ * @returns The frozen record, or `undefined` for a code Anatel does not assign.
+ * @throws {TypeError} When `code` is not a string.
+ * @example getAreaCode("61")?.states.map((state) => state.isoCode) // ["BR-GO", "BR-DF"]
+ */
+export function getAreaCode(code: string): DeepReadonly<AreaCode> | undefined {
+  const digits = digitsOf(code);
+  return areaCodes.find((row) => row.areaCode === digits);
+}
+
+/**
+ * The states an area code covers, the one with most municipalities first.
+ * @param code `"11"`, `"(11)"`, `"011"` or `"+55 11"`.
+ * @returns Frozen states; `[]` for a code Anatel does not assign.
+ * @throws {TypeError} When `code` is not a string.
+ * @example getStatesByAreaCode("21")[0]?.name // "Rio de Janeiro"
+ */
+export function getStatesByAreaCode(code: string): DeepReadonly<AreaCodeState[]> {
+  return getAreaCode(code)?.states ?? freezeSnapshot([]);
+}
+
+/**
+ * The area codes used in a state, in numeric order.
+ * @param state ISO 3166-2 code (`"BR-SP"`) or the two-letter state abbreviation (`"SP"`).
+ * @returns Frozen records; `[]` for an unknown state.
+ * @throws {TypeError} When `state` is not a string.
+ * @example getAreaCodesByState("SP").map((row) => row.areaCode) // ["11", "12", …, "19"]
+ */
+export function getAreaCodesByState(state: string): DeepReadonly<AreaCode[]> {
+  const value = requireText(state, "state").toUpperCase();
+  const isoCode = value.startsWith("BR-") ? value : `BR-${value}`;
+  return freezeSnapshot(areaCodes.filter((row) => row.states.some((candidate) => candidate.isoCode === isoCode)));
+}

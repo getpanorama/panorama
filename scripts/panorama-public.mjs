@@ -25,6 +25,7 @@ if (process.argv[2] === "mcp") {
     "bcb-ptax": ["src/economics/ptax.js", "currencyQuotes", "currencyQuotesManifest"],
     "eurostat-nuts3-population": ["src/europe/data.js", "europeanRegionalPopulation", "europeanRegionalPopulationManifest"],
     "weekly-trends": ["src/trends/data.js", "wikipediaTrends", "weeklyTrendsManifest"],
+    "br-area-codes": ["src/brazil/area-codes.js", "areaCodes", "areaCodesManifest"],
   };
   const loadDataset = async (id) => {
     const entry = datasetModules[id];

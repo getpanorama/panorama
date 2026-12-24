@@ -12,7 +12,7 @@
 
 Reference data you can cite: offline, typed and sourced.
 
-[![npm](https://img.shields.io/npm/v/@getpanorama/data?style=flat-square&labelColor=14171a&label=npm&color=ff5cb0)](https://www.npmjs.com/package/@getpanorama/data)
+[![npm](https://img.shields.io/npm/v/@getpanorama/data?style=flat-square&labelColor=14171a&label=npm&color=df2a87)](https://www.npmjs.com/package/@getpanorama/data)
 [![CI](https://img.shields.io/github/actions/workflow/status/getpanorama/panorama/ci.yml?branch=main&style=flat-square&labelColor=14171a&label=CI)](https://github.com/getpanorama/panorama/actions/workflows/ci.yml)
 [![Dependencies: 0](https://img.shields.io/badge/dependencies-0-30363d?style=flat-square&labelColor=14171a)](https://www.npmjs.com/package/@getpanorama/data?activeTab=dependencies)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-30363d?style=flat-square&labelColor=14171a)](LICENSE)
@@ -58,10 +58,13 @@ npx @getpanorama/data export global-countries --format csv --output countries.cs
 | `bcb-ptax` | daily closing rates, 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
 | `eurostat-nuts3-population` | population of 1,338 European regions | Eurostat | `europe` |
 | `weekly-trends` | last week's most read Wikipedia articles (30 languages, by country) and news attention by country | Wikimedia, GDELT | `trends` |
+| `br-area-codes` | Brazil's 67 area codes (DDD) and the states each one covers | Anatel | `brazil/area-codes` |
 
 Dated snapshots, not live data. Node.js 18.20+ with `import`, 20.19+ with `require()`, zero dependencies. About 62 KB for countries in a bundle; cities load one country at a time, and names one language at a time (about 2.3 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
 
 ## Docs
+
+**[getpanorama.github.io](https://getpanorama.github.io)**: guides, every dataset, search.
 
 [API](docs/public-api.md) · [Recipes](docs/recipes.md) · [CLI](docs/cli.md) · [Data transparency](docs/data-trust.md) · [Data licenses](DATA-LICENSES.md) · [Spreadsheets](https://github.com/getpanorama/panorama/releases/latest) · [Python](docs/examples/python/README.md) · [llms.txt](llms.txt)
 

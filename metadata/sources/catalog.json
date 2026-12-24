@@ -117,6 +117,19 @@
       "notes": "Weekly most read articles per Wikipedia edition and per country, approved by the maintainer on 2026-12-23. Requests need an identifying User-Agent (project URL, never a personal email) and must respect rate limits."
     },
     {
+      "id": "anatel-codigos-nacionais",
+      "name": "Anatel — Códigos Nacionais (PGCN)",
+      "scope": "brazil",
+      "status": "integrated-area-codes",
+      "license": "Open data, free use with credit to the source (Anatel open data plan)",
+      "licenseUrl": "https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos",
+      "url": "https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv",
+      "datasets": [
+        "br-area-codes"
+      ],
+      "notes": "Area code (DDD) to state relation and municipality counts, approved by the maintainer on 2026-12-23. The file's IBGE municipality codes are not redistributed."
+    },
+    {
       "id": "gdelt",
       "name": "GDELT Project",
       "scope": "global",

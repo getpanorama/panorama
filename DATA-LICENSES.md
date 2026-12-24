@@ -6,12 +6,13 @@ This page says where each dataset comes from and what you may do with it. The cu
 
 ## Commercial use
 
-Yes: you can use all five datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits.
+Yes: you can use all six datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits.
 
 - **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
 - **`global-cities`:** GeoNames, CC BY 4.0, and Wikidata ISO 3166-2 codes, CC0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
 - **`bcb-ptax`:** Banco Central do Brasil, ODbL 1.0. Attribution: "Banco Central do Brasil — PTAX", with a notice that the data is under the ODbL 1.0. **Share-alike applies:** a database you redistribute or adapt from it must stay under the ODbL; charts, reports and software built with it don't (details below).
 - **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
+- **`br-area-codes`:** Anatel open data, free to use with credit to the source. Attribution: "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data."
 - **`weekly-trends`:** Wikimedia pageviews under CC0 (no condition) and GDELT news event data, free for any use including commercial. Attribution: "News event data from the GDELT Project, https://www.gdeltproject.org/. Pageview data from the Wikimedia Foundation (CC0). FIPS to ISO country codes from GeoNames." **GDELT requires the citation and the link** wherever you use or redistribute the news data. No share-alike.
 
 ## Summary
@@ -25,6 +26,7 @@ This matrix is a documentary review of public terms, done on 2026-12-12 for the 
 | `bcb-ptax` | Conditional under the ODbL | Yes, if the applicable ODbL and share-alike conditions are met | Attribution to the Banco Central do Brasil; ODbL notices with the adapted database | Included with conditions |
 | `eurostat-nuts3-population` | Conditional, subject to specific exceptions | Yes with attribution, subject to exceptions | Credit Eurostat, state the adaptation and do not suggest endorsement | Included with conditions |
 | `weekly-trends` | Yes: Wikimedia pageviews are CC0; GDELT allows redistribution in any form | Yes | Cite the GDELT Project with a link; credit GeoNames for the code mapping | Included with conditions |
+| `br-area-codes` | Yes, with credit to Anatel | Yes | Credit Anatel as the source | Included with conditions |
 
 The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which gives the attribution for each one.
 
@@ -74,6 +76,10 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 - **GDELT 1.0 daily event files:** machine-coded news events, counted by the country where they happened, with the number of articles and their average tone. GDELT's terms allow unlimited use, including commercial, and redistribution in any form, provided every use cites the GDELT Project with a link to https://www.gdeltproject.org/. Only these weekly aggregates are stored, never news text or links. [Terms of use](https://www.gdeltproject.org/about.html#termsofuse)
 - **GeoNames `countryInfo.txt`:** maps GDELT's FIPS 10-4 country codes to ISO alpha-2. CC BY 4.0.
 - The lists show what people read and what the news covered, including adult, violent and crime topics, as the sources report them.
+
+## `br-area-codes`
+
+- **Anatel, Códigos Nacionais (`PGCN.csv`):** the file that assigns each Brazilian municipality to its area code. Anatel's open data plan publishes its data under an open licence that allows free use, limited to crediting the source. Panorama keeps only the relation between each code and the states it covers, with how many municipalities each state holds; the file's municipality codes are not redistributed. [Open data plan](https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos)
 
 ## Manifests, hashes and rights records
 

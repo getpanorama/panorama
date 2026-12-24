@@ -17,13 +17,31 @@ export function trendWeek(today) {
   return { from: days[0], to: days[6], days };
 }
 
+/** The reference week and the `count - 1` weeks before it, oldest first: arrays of seven YYYY-MM-DD days. */
+export function trendWeeks(week, count) {
+  return Array.from({ length: count }, (_, index) => week.days.map((day) => {
+    const date = new Date(`${day}T00:00:00Z`); date.setUTCDate(date.getUTCDate() - 7 * (count - 1 - index));
+    return date.toISOString().slice(0, 10);
+  }));
+}
+
+/**
+ * How the last of the weekly totals compares with the average of the ones before it (the baseline), rounded to two
+ * decimals: 3 means three times the usual. `null` without a series or when the baseline is zero (nothing to compare with).
+ */
+export function baselineRatio(weekly) {
+  if (!Array.isArray(weekly) || weekly.length < 2) return null;
+  const baseline = weekly.slice(0, -1).reduce((sum, value) => sum + value, 0) / (weekly.length - 1);
+  return baseline > 0 ? Math.round((weekly.at(-1) / baseline) * 100) / 100 : null;
+}
+
 /** The dataset version follows both files: the Wikipedia rankings and the news attention. */
 export function weeklyTrendsVersionHash({ contentSha256, newsSha256 }) {
   return createHash("sha256").update(JSON.stringify({ contentSha256, newsSha256 })).digest("hex");
 }
 
 /**
- * The importer makes about 2,000 requests; the manifest records one hash per kind of request (siteinfo, top, country,
+ * The importer makes about 3,600 requests; the manifest records one hash per kind of request (siteinfo, top, country,
  * geonames, gdelt): the SHA-256 of the JSON of `[key, responseSha256]` pairs in request order, and how many there were.
  */
 export function summarizeResponses(responses) {

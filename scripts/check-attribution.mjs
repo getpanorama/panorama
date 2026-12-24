@@ -14,8 +14,8 @@ export const requiredCredits = {
   "global-cities": { licenses: ["GeoNames", "CC BY 4.0"], notice: ["GeoNames", "CC BY 4.0"] },
   "bcb-ptax": { licenses: ["ODbL", "Banco Central do Brasil"], notice: ["ODbL", "Banco Central do Brasil", "share-alike"] },
   "eurostat-nuts3-population": { licenses: ["Eurostat", "EFTA", "attribution"], notice: ["Eurostat", "EFTA"] },
-  // No spreadsheet download, so no section in the CSVs' LICENCAS.md.
-  "weekly-trends": { licenses: ["Wikimedia", "CC0", "GDELT", "gdeltproject.org"], notice: ["Wikimedia", "GDELT", "gdeltproject.org"], csv: false },
+  "weekly-trends": { licenses: ["Wikimedia", "CC0", "GDELT", "gdeltproject.org"], notice: ["Wikimedia", "GDELT", "gdeltproject.org"] },
+  "br-area-codes": { licenses: ["Anatel"], notice: ["Anatel"] },
 };
 
 async function datasetManifests(root) {

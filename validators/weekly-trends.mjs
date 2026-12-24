@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { trendLanguages, weeklyTrendsVersionHash } from "../sources/trends/weekly-trends.mjs";
+import { baselineRatio, trendLanguages, weeklyTrendsVersionHash } from "../sources/trends/weekly-trends.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const directory = resolve(root, "datasets/trends/weekly-trends");
@@ -28,6 +28,7 @@ for (const name of ["Wikimedia pageviews", "GDELT Project", "GeoNames"]) {
 }
 if (!manifest.sources.find((source) => source.name === "GDELT Project").attribution.includes("https://www.gdeltproject.org/")) fail("the GDELT credit must link to gdeltproject.org");
 
+const series = (values) => Array.isArray(values) && values.length === 5 && values.every((value) => Number.isInteger(value) && value >= 0);
 const ids = new Set();
 const ranks = new Map();
 for (const row of observations) {
@@ -40,6 +41,8 @@ for (const row of observations) {
     const country = countryById.get(row.countryId);
     if (!country || country.codes.iso2 !== row.countryCode) fail(`${row.id}: unknown country`);
   } else if (row.countryCode !== null || row.countryId !== null || !trendLanguages.includes(row.language)) fail(`${row.id}: a language list has no country and uses a listed edition`);
+  if (row.scope === "country" ? row.weeklyViews !== null || row.baselineRatio !== null : row.weeklyViews !== null && !series(row.weeklyViews)) fail(`${row.id}: weeklyViews must be five weekly totals (null for country lists)`);
+  if (row.baselineRatio !== baselineRatio(row.weeklyViews)) fail(`${row.id}: baselineRatio must follow weeklyViews`);
   const list = row.scope === "language" ? `language:${row.language}` : `country:${row.countryCode}`;
   if (row.id !== `${list}:${row.rank}`) fail(`${row.id}: id must be scope, list and rank`);
   const previous = ranks.get(list);
@@ -52,6 +55,7 @@ for (const row of news) {
   if (!country || country.codes.iso2 !== row.countryCode || seen.has(row.countryCode)) fail(`news ${row.countryCode}: unknown or repeated country`);
   seen.add(row.countryCode);
   if (!Number.isInteger(row.events) || row.events <= 0 || !Number.isInteger(row.articles) || row.articles <= 0 || !(Math.abs(row.averageTone) <= 100)) fail(`news ${row.countryCode}: invalid counts or tone`);
+  if (!series(row.weeklyArticles) || row.weeklyArticles[4] !== row.articles || row.baselineRatio !== baselineRatio(row.weeklyArticles)) fail(`news ${row.countryCode}: weeklyArticles must end with this week's articles and baselineRatio must follow it`);
 }
 const languageRows = observations.filter((row) => row.scope === "language");
 const countryRows = observations.filter((row) => row.scope === "country");

@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: Apache-2.0
+// States, provinces and regions on their own, without the 172,000 places: a browser form that lists a country's
+// states imports this subpath (under 1 MB of data) instead of global/cities (about 19 MB).
+import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
+import { countries } from "./country-data.js";
+import type { AdministrativeDivision } from "./types.js";
+import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
+import { requireText } from "../shared/input.js";
+
+/** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
+export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
+export type { AdministrativeDivision } from "./types.js";
+export type { DeepReadonly } from "../shared/immutable.js";
+
+function findCountry(identifier: string) {
+  const value = requireText(identifier, "identifier");
+  const code = value.toUpperCase();
+  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
+}
+
+let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined;
+
+/**
+ * Returns a first-level division by its GeoNames code (`"BR.27"`) or its ISO 3166-2 code (`"BR-SP"`), case-insensitive.
+ * With a country, the code may leave the country out: `getAdministrativeDivision("SP", "BR")`.
+ * @returns The division; `undefined` when none matches.
+ * @throws {TypeError} When `code` (or `country`, if given) is not a string.
+ */
+export function getAdministrativeDivision(code: string, country?: string): DeepReadonly<AdministrativeDivision> | undefined {
+  divisionIndex ??= new Map(administrativeDivisions.flatMap((division) => [[division.code, division], ...(division.isoCode ? [[division.isoCode, division] as const] : [])]));
+  const key = requireText(code, "code").trim().toUpperCase();
+  const direct = divisionIndex.get(key);
+  if (direct || country === undefined) return direct;
+  const iso2 = findCountry(country)?.codes.iso2;
+  return iso2 ? divisionIndex.get(`${iso2}-${key}`) ?? divisionIndex.get(`${iso2}.${key}`) : undefined;
+}
+
+/**
+ * Returns the first-level divisions of a country (Panorama ID, ISO-2, ISO-3 or numeric code), sorted by code.
+ * @example getAdministrativeDivisions("BR").map((state) => state.name) // ["Acre", "Alagoas", "Amapá", …]
+ * @returns Frozen divisions; `[]` when the country is unknown.
+ * @throws {TypeError} When `identifier` is not a string.
+ */
+export function getAdministrativeDivisions(identifier: string): DeepReadonly<AdministrativeDivision[]> {
+  const country = findCountry(identifier);
+  return freezeSnapshot(country ? administrativeDivisions.filter((division) => division.countryId === country.id) : []) as DeepReadonly<AdministrativeDivision[]>;
+}

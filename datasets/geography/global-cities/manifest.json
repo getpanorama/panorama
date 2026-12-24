@@ -1,10 +1,10 @@
 {
   "id": "global-cities",
   "name": "GeoNames populated places: cities1000 extract",
-  "datasetVersion": "0.3.0",
+  "datasetVersion": "0.3.1",
   "createdAt": "2026-12-11T03:23:44.141Z",
-  "importedAt": "2026-12-23T04:10:55.478Z",
-  "sourceUpdatedAt": "Wed, 23 Dec 2026 02:57:47 GMT",
+  "importedAt": "2026-12-24T04:33:02.770Z",
+  "sourceUpdatedAt": "Thu, 24 Dec 2026 02:47:37 GMT",
   "referencePeriod": null,
   "sources": [
     {
@@ -15,9 +15,9 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
-      "sourceArchiveSha256": "605801ab52c8e9e5d3e3af34bfe104e00d2f522231ffd423c1b6ba382b61568b",
-      "lastModified": "Wed, 23 Dec 2026 02:57:47 GMT",
-      "etag": "\"a9bd4f-6634441748487\""
+      "sourceArchiveSha256": "9e7bf6587c4a2015c391463a8cb4af75a5c759bb015dcb96d328a4a15f073a4a",
+      "lastModified": "Thu, 24 Dec 2026 02:47:37 GMT",
+      "etag": "\"a9c3c2-663583af2bda3\""
     },
     {
       "name": "GeoNames first-level administrative divisions",
@@ -28,8 +28,8 @@
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
       "sourceSha256": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813",
-      "lastModified": "Wed, 23 Dec 2026 02:57:47 GMT",
-      "etag": "\"247d0-663444174886f\""
+      "lastModified": "Thu, 24 Dec 2026 02:47:37 GMT",
+      "etag": "\"247d0-663583af2c18b\""
     },
     {
       "name": "GeoNames second-level administrative divisions",
@@ -39,9 +39,9 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
-      "sourceSha256": "7e45fee0f342680b98a43f86c2b23ca3d4e6ffab9c16c145341820f247031f5d",
-      "lastModified": "Wed, 23 Dec 2026 02:57:47 GMT",
-      "etag": "\"243654-663444174886f\""
+      "sourceSha256": "5fb2703af6f0055f038922f54f6601c7fbedcb1b2c0631da4c233a6f12bcfea7",
+      "lastModified": "Thu, 24 Dec 2026 02:47:37 GMT",
+      "etag": "\"24360b-663583af2c18b\""
     },
     {
       "name": "Wikidata ISO 3166-2 subdivision codes",
@@ -52,7 +52,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "attribution": "Wikidata, https://www.wikidata.org/",
-      "sourceSha256": "2a44599c193596aa2e64eee8a7c96cd7ab2059cf40175c54cd972691104dfcae"
+      "sourceSha256": "7f0105f2acd955ad5ab4507532caa3da7302c99805605cd3b0b503fe89278744"
     }
   ],
   "transformations": [
@@ -62,6 +62,7 @@
     "Removed GeoNames duplicates: places with the same name, country, first-level division and population under two IDs keep only the higher-ranked feature (capital, division seat, plain place), then the lower ID; removedDuplicateSourceIds lists the IDs left out.",
     "Added administrativeLevel2Name from GeoNames admin2Codes: the name of the second-level division (municipality, county or district, depending on the country).",
     "Added isoCode to divisions: the ISO 3166-2 code (Wikidata P300) of the Wikidata item whose GeoNames ID (P1566) matches the division, when exactly one code of that item belongs to the division's country.",
+    "Named BR-DF \"Distrito Federal\", its official name, where GeoNames has the English \"Federal District\"; every other division keeps the GeoNames name.",
     "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."
   ],
   "limitations": [
@@ -86,6 +87,7 @@
     "713652",
     "1332083",
     "1335232",
+    "1431384",
     "1688035",
     "1807104",
     "1810671",
@@ -120,17 +122,18 @@
     "10630881",
     "11258566",
     "11980175",
-    "13732293"
+    "13732293",
+    "13734198"
   ],
   "counts": {
-    "places": 172366,
+    "places": 172388,
     "countries": 246,
     "administrativeDivisions": 3803,
     "divisionsWithIsoCode": 3295
   },
-  "contentSha256": "200389ef1ac3c6412705f4f5f133b084279c96206d565cc668d0470052c414a4",
-  "divisionsSha256": "a25c33cf98d532141e380f780db53910aca91f81f0cbf3ba6dd6eef2995c5759",
-  "versionHash": "81bb841eb81bd128cb0e9bd400a9c9fa729a1ead25e7ecf4842adc4b1822fc2a",
+  "contentSha256": "f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a",
+  "divisionsSha256": "ac8bf0cff52f13336cd0cdc2864c84d3649402d275b7f02328580fbbb034b4ff",
+  "versionHash": "6caa0f685ef9fd3165cbf58120be4364d43743827b38eb68a472887b602cd767",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

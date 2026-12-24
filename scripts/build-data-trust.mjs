@@ -53,7 +53,7 @@ function page() {
     const status = t.statuses[dataset.rightsReview?.status] ?? dataset.rightsReview?.status;
     const reviewedAt = dataset.rightsReview?.reviewedAt ? ` (${t.reviewed} ${dataset.rightsReview.reviewedAt})` : "";
     lines.push(`## ${dataset.name}`, "",
-      `| | |`, `|---|---|`,
+      `| Item | Value |`, `|---|---|`,
       `| ${t.dataset} | \`${dataset.id}\` |`,
       `| ${t.version} | ${dataset.version} |`,
       `| ${t.imported} | ${day(dataset.importedAt)} |`,

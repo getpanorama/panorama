@@ -39,7 +39,6 @@ test("invalid usage exits 2, explains the problem on stderr and writes nothing",
   await inTemporaryDirectory(async (directory) => {
     const cases = [
       [["export", "bcb-ptax", "--fromat", "csv"], /Unknown option: --fromat/],
-      [["export", "bcb-ptax", "--format=csv"], /Unknown option: --format=csv/],
       [["export", "bcb-ptax", "--json"], /Unknown option: --json/],
       [["export", "bcb-ptax", "--output", "--format", "csv"], /Missing value for --output/],
       [["export", "bcb-ptax", "--output"], /Missing value for --output/],
@@ -79,12 +78,19 @@ test("write failures exit 1 with a message instead of a stack trace", async () =
 
 test("a format that contradicts the output extension is written as requested, with a warning", async () => {
   await inTemporaryDirectory(async (directory) => {
-    const mismatch = invoke(["export", "bcb-ptax", "--output", "quotes.csv"], directory);
+    const mismatch = invoke(["export", "bcb-ptax", "--format", "json", "--output", "quotes.csv"], directory);
     assert.equal(mismatch.status, 0);
     assert.match(mismatch.stderr, /Warning: writing JSON to a \.csv file/);
     assert.ok(Array.isArray(JSON.parse(await readFile(join(directory, "quotes.csv"), "utf8"))));
     const match = invoke(["export", "bcb-ptax", "--format", "csv", "--output", "quotes.csv"], directory);
     assert.deepEqual([match.status, match.stderr], [0, ""]);
+    // Without --format, a .csv name means CSV; "--format=csv", "CSV" and "help" are understood too.
+    const inferred = invoke(["export", "bcb-ptax", "--output", "inferred.csv"], directory);
+    assert.deepEqual([inferred.status, inferred.stderr], [0, ""]);
+    assert.match(await readFile(join(directory, "inferred.csv"), "utf8"), /^"baseCurrency"/);
+    const equals = invoke(["export", "BCB-PTAX", "--format=CSV", "--output", "equals.csv"], directory);
+    assert.deepEqual([equals.status, equals.stderr], [0, ""]);
+    assert.equal(invoke(["help"]).status, 0);
   });
 });
 

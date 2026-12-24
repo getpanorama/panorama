@@ -16,7 +16,7 @@
 
 ## Compatibility
 
-Supported runtimes: Node.js 18.20 or later with `import`, and `require()` from Node.js 20.19 (through each subpath's `default` condition, which points at the same ES modules); Bun, Deno and browsers through a bundler. CI runs the installed package on the oldest of those versions. Raising the minimum is announced in the changelog.
+Supported runtimes: Node.js 18.20 or later with `import`, and `require()` from Node.js 20.19 on the 20.x line or 22.12 and later (through each subpath's `default` condition, which points at the same ES modules); Bun, Deno and browsers through a bundler. CI runs the installed package on the oldest of those versions. Raising the minimum is announced in the changelog.
 
 Release candidates use pre-release suffixes (`-alpha.N`, `-rc.N`). Removed IDs go through deprecation and a migration table, unless the law or a license requires removal. Since `1.0.0`, deprecated functions and fields keep working until the next major version; see the [changelog](../CHANGELOG.md).
 

@@ -10,6 +10,8 @@ export interface CountryOrArea {
     readonly geoNames: string;
     readonly naturalEarthEnglish: string | null;
     readonly naturalEarthPortuguese: string | null;
+    /** Modern English name from Unicode CLDR ("Türkiye", "Czechia"); null where CLDR has none. `name` uses it unless it is a disambiguation form. */
+    readonly cldrEnglish: string | null;
     /** Brazilian Portuguese name from Unicode CLDR; null where CLDR has none. */
     readonly cldrPortuguese: string | null;
   };

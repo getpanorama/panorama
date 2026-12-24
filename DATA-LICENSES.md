@@ -11,17 +11,17 @@ Yes: you can use all six datasets in commercial products, for free, as long as y
 - **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
 - **`global-cities`:** GeoNames, CC BY 4.0, and Wikidata ISO 3166-2 codes, CC0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
 - **`bcb-ptax`:** Banco Central do Brasil, ODbL 1.0. Attribution: "Banco Central do Brasil — PTAX", with a notice that the data is under the ODbL 1.0. **Share-alike applies:** a database you redistribute or adapt from it must stay under the ODbL; charts, reports and software built with it don't (details below).
-- **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
+- **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date, with a disclaimer that Eurostat is not responsible for the adapted data. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
 - **`br-area-codes`:** Anatel open data, free to use with credit to the source. Attribution: "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data."
 - **`weekly-trends`:** Wikimedia pageviews under CC0 (no condition) and GDELT news event data, free for any use including commercial. Attribution: "News event data from the GDELT Project, https://www.gdeltproject.org/. Pageview data from the Wikimedia Foundation (CC0). FIPS to ISO country codes from GeoNames." **GDELT requires the citation and the link** wherever you use or redistribute the news data. No share-alike.
 
 ## Summary
 
-This matrix is a documentary review of public terms, done on 2026-12-12 for the distributed subset. It is not legal advice, and it gives no assurance for uses outside that subset.
+This matrix is a documentary review of public terms, done between 2026-12-12 and 2026-12-23 for the distributed subset. It is not legal advice, and it gives no assurance for uses outside that subset.
 
 | Dataset | Redistribution | Commercial use | Main attribution and restrictions | Decision |
 |---|---|---|---|---|
-| `global-countries` | Conditional on the files and the scope stated in the manifest | Yes under the terms consulted, if the conditions are met | Natural Earth, GeoNames and Twemoji; credits and the graphics license ship with the SVGs | Included with conditions |
+| `global-countries` | Conditional on the files and the scope stated in the manifest | Yes under the terms consulted, if the conditions are met | Natural Earth, GeoNames, Twemoji and Unicode CLDR; credits, the graphics license and the Unicode notice ship with the data | Included with conditions |
 | `global-cities` | Conditional, for the GeoNames `cities1000` extract and Wikidata ISO codes | Yes under CC BY 4.0 | Credit GeoNames, link to the source and state the adaptation; not a complete official registry | Included with conditions |
 | `bcb-ptax` | Conditional under the ODbL | Yes, if the applicable ODbL and share-alike conditions are met | Attribution to the Banco Central do Brasil; ODbL notices with the adapted database | Included with conditions |
 | `eurostat-nuts3-population` | Conditional, subject to specific exceptions | Yes with attribution, subject to exceptions | Credit Eurostat, state the adaptation and do not suggest endorsement | Included with conditions |
@@ -58,7 +58,7 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 - **What the ODbL requires, separately from the code license:**
   1. **Attribution:** credit the Banco Central do Brasil as the source.
   2. **License notice:** when you redistribute the PTAX files (JSON, CSV), state that they are under the ODbL 1.0 and include the license text or its address. This package includes the text in `LICENSES/ODbL-1.0.txt`.
-  3. **Share-alike:** the files `datasets/economics/bcb-ptax/*` and `cotacoes-ptax-banco-central.csv` are a **derivative database** (selection, normalization and renaming of fields). If you redistribute them, or publish a database adapted from them, it must stay under the ODbL.
+  3. **Share-alike:** the files `datasets/economics/bcb-ptax/*`, `cotacoes-ptax-banco-central.csv` and `cotacoes-ptax-historico.csv` are a **derivative database** (selection, normalization and renaming of fields). If you redistribute them, or publish a database adapted from them, it must stay under the ODbL.
   4. **Produced works** (charts, reports, analyses) made with this data do not need to be under the ODbL, but must state where the data comes from.
   5. **Software that queries the database** does not become ODbL. Panorama's code stays under Apache-2.0.
   6. **Don't mix PTAX with other data in the same file**: that could extend share-alike to the whole.
@@ -79,7 +79,7 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 
 ## `br-area-codes`
 
-- **Anatel, Códigos Nacionais (`PGCN.csv`):** the file that assigns each Brazilian municipality to its area code. Anatel's open data plan publishes its data under an open licence that allows free use, limited to crediting the source. Panorama keeps only the relation between each code and the states it covers, with how many municipalities each state holds; the file's municipality codes are not redistributed. [Open data plan](https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos)
+- **Anatel, Códigos Nacionais (`PGCN.csv`):** the file that assigns each Brazilian municipality to its area code. Anatel's open data plan publishes its data under an open license that allows free use, limited to crediting the source. Panorama keeps only the relation between each code and the states it covers, with how many municipalities each state holds; the file's municipality codes are not redistributed. [Open data plan](https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos)
 
 ## Manifests, hashes and rights records
 

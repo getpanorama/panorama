@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// `panorama mcp`: a Model Context Protocol server over stdio, with no dependencies. AI assistants (Claude, ChatGPT,
-// Cursor, …) call its tools to answer with Panorama's offline data, and every answer carries its source and license.
+// `panorama mcp`: a Model Context Protocol server over stdio, with no dependencies. AI assistants that run local MCP
+// servers (Claude Desktop, Claude Code, Cursor, VS Code, …) call its tools to answer with Panorama's offline data, and
+// every answer carries its source and license.
 // Protocol: JSON-RPC 2.0, one message per line on stdin and stdout; logs go to stderr only.
 import { createInterface } from "node:readline";
 
 const supportedVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const maxLimit = 200;
 
-const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in about 100 languages, Central Bank of Brazil PTAX exchange rates, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
+const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in 104 languages, Central Bank of Brazil PTAX exchange rates, the population of European NUTS 3 regions, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
 The data are dated snapshots, not live: each answer says when it was imported. Each answer includes "attribution": keep it when you publish the data.`;
 
 const text = { type: "string" };
@@ -23,8 +24,8 @@ const tools = [
     description: "Facts about one country or territory: ISO codes, capital, area, continent, currencies, languages, calling codes, top-level domain, postal code format, time zones, neighbors and flag. Optionally the name in another language.",
     inputSchema: { type: "object", properties: { country: countryProperty, language: languageProperty }, required: ["country"] },
     async run({ country, language }, api) {
-      const record = await findCountry(api, country);
-      if (!record) return notFound(`No country or territory matches "${country}". Try search_countries.`);
+      const { record, error } = await findCountry(api, country);
+      if (!record) return notFound(error);
       const localName = language ? await api.names.getCountryName(record.codes.iso2, language) : undefined;
       return { data: { ...record, ...(language ? { localName: localName ?? null, localNameLanguage: api.names.resolveCountryNameLocale(language) ?? null } : {}) }, datasets: ["global-countries"] };
     },
@@ -46,7 +47,7 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
-        continent: { ...text, description: "Continent code: AF, AN, AS, EU, NA, OC or SA." },
+        continent: { ...text, description: "Continent code (AF, AN, AS, EU, NA, OC, SA) or English name (\"Europe\")." },
         currency: { ...text, description: "ISO 4217 currency code, such as \"EUR\"." },
         language: { ...text, description: "Language code spoken in the country, such as \"pt\" or \"es\"." },
         callingCode: { ...text, description: "Calling code, such as \"+1\" or \"351\"." },
@@ -54,12 +55,15 @@ const tools = [
       },
     },
     async run({ continent, currency, language, callingCode, namesLanguage }, api) {
-      const digits = callingCode ? String(callingCode).replace(/\D/g, "") : "";
+      const digits = callingCode ? String(callingCode).replace(/\D/g, "").replace(/^00(?=\d)/, "") : "";
       const lang = language ? String(language).toLowerCase() : "";
-      const list = api.countries.countries.filter((country) => (!continent || country.continent === String(continent).toUpperCase())
+      const continentCode = continent ? continentCodes[normalize(continent)] ?? String(continent).toUpperCase() : "";
+      if (continentCode && !Object.values(continentCodes).includes(continentCode)) return notFound(`continent must be one of AF, AN, AS, EU, NA, OC or SA (or its English name).`);
+      const list = api.countries.countries.filter((country) => (!continentCode || country.continent === continentCode)
         && (!currency || country.currencies.some((entry) => entry.code === String(currency).toUpperCase()))
         && (!lang || country.languages.some((tag) => tag.toLowerCase() === lang || tag.toLowerCase().startsWith(`${lang}-`)))
-        && (!digits || country.callingCodes.some((code) => code.replace(/\D/g, "") === digits)));
+        && (!digits || country.callingCodes.some((code) => code.replace(/\D/g, "") === digits || code.split("-")[0].replace(/\D/g, "") === digits)));
+      if (!list.length) return notFound("No country matches these filters. Use ISO codes: currency \"EUR\", language \"pt\", calling code \"+351\".");
       const names = namesLanguage ? await api.names.loadCountryNames(namesLanguage) : undefined;
       return { data: { count: list.length, countries: list.map((country) => ({ ...summary(country), ...(names ? { localName: names[country.codes.iso2] ?? null } : {}) })) }, datasets: ["global-countries"] };
     },
@@ -67,7 +71,7 @@ const tools = [
   {
     name: "translate_names",
     title: "Names in another language",
-    description: "Names of countries (ISO alpha-2), currencies (ISO 4217) or languages (ISO 639) in about 100 languages, from Unicode CLDR. Leave codes out to get every name of that kind.",
+    description: "Names of countries (ISO alpha-2), currencies (ISO 4217) or languages (ISO 639) in 104 languages, from Unicode CLDR. Leave codes out to get every name of that kind.",
     inputSchema: {
       type: "object",
       properties: { kind: { type: "string", enum: ["country", "currency", "language"] }, language: languageProperty, codes: { type: "array", items: text, description: "Codes to translate; all when omitted." } },
@@ -75,14 +79,17 @@ const tools = [
     },
     async run({ kind, language, codes }, api) {
       const loaders = { country: api.names.loadCountryNames, currency: api.names.loadCurrencyNames, language: api.names.loadLanguageNames };
-      const load = loaders[kind];
+      const load = Object.hasOwn(loaders, kind) ? loaders[kind] : undefined;
       if (!load) return notFound(`kind must be country, currency or language.`);
       const names = await load(language);
       if (!names) return notFound(`No names for the language "${language}". Supported: ${api.names.countryNameLocales.join(", ")}.`);
       const wanted = Array.isArray(codes) && codes.length ? codes.map(String) : Object.keys(names);
       const data = Object.fromEntries(wanted.map((code) => {
-        const key = kind === "language" ? code.toLowerCase() : code.toUpperCase();
-        return [code, names[key] ?? names[key.split("-")[0]] ?? null];
+        // Same tag forms as the library: "pt_BR" and "pt-br" are "pt-BR"; a regional tag falls back to its language.
+        const tag = code.trim().replace(/_/g, "-");
+        const key = kind === "language" ? tag.toLowerCase() : tag.toUpperCase();
+        const base = key.split("-")[0];
+        return [code, (Object.hasOwn(names, key) ? names[key] : Object.hasOwn(names, base) ? names[base] : null) ?? null];
       }));
       return { data: { language: api.names.resolveCountryNameLocale(language), names: data }, datasets: ["global-countries"] };
     },
@@ -93,17 +100,17 @@ const tools = [
     description: "First-level divisions of a country (states, provinces, regions) with their ISO 3166-2 codes where known.",
     inputSchema: { type: "object", properties: { country: countryProperty }, required: ["country"] },
     async run({ country }, api) {
-      const record = await findCountry(api, country);
-      if (!record) return notFound(`No country or territory matches "${country}".`);
+      const { record, error } = await findCountry(api, country);
+      if (!record) return notFound(error);
       const cities = await api.cities();
       const divisions = cities.getAdministrativeDivisions(record.codes.iso2).map((division) => ({ name: division.name, isoCode: division.isoCode ?? null, code: division.code }));
-      return { data: { country: summary(record), count: divisions.length, divisions }, datasets: ["global-cities"] };
+      return { data: { country: summary(record), count: divisions.length, divisions }, datasets: ["global-cities", "global-countries"] };
     },
   },
   {
     name: "get_area_codes",
     title: "Brazilian area codes (DDD)",
-    description: "Brazilian area codes (DDD) from Anatel: the states one code covers (code), or the codes used in a state (state). Pair it with the calling code +55. A few codes cover two states (61: Goiás and the Federal District).",
+    description: "Brazilian area codes (DDD) from Anatel: the states one code covers (code), or the codes used in a state (state). Pair it with the calling code +55. A few codes cover two states (61: Goiás and the Distrito Federal).",
     inputSchema: {
       type: "object",
       properties: {
@@ -127,46 +134,48 @@ const tools = [
   {
     name: "find_places",
     title: "Cities and places",
-    description: "Populated places of one country (over 1,000 inhabitants, plus division seats), largest first. Filter by part of the name, by state (ISO 3166-2 code or name) or by minimum population.",
+    description: "Populated places of one country (over 1,000 inhabitants, plus division seats), largest first. Filter by part of the name, by state (ISO 3166-2 code or name) or by minimum population. Names are GeoNames English names (\"Munich\", \"Rome\").",
     inputSchema: {
       type: "object",
       properties: {
         country: countryProperty,
         name: { ...text, description: "Part of the place name, ignoring case and accents." },
-        state: { ...text, description: "State or province: ISO 3166-2 code (\"BR-SP\") or name." },
+        state: { ...text, description: "State or province: ISO 3166-2 code (\"BR-SP\"), its suffix (\"SP\") or English name." },
         minPopulation: { type: "integer", minimum: 0 },
         limit: limitProperty,
       },
       required: ["country"],
     },
     async run({ country, name, state, minPopulation, limit }, api) {
-      const record = await findCountry(api, country);
-      if (!record) return notFound(`No country or territory matches "${country}".`);
+      const { record, error } = await findCountry(api, country);
+      if (!record) return notFound(error);
       const cities = await api.cities();
       let division;
       if (state) {
         const wanted = normalize(state);
-        division = cities.getAdministrativeDivisions(record.codes.iso2).find((item) => normalize(item.isoCode ?? "") === wanted || normalize(item.name) === wanted || normalize(item.code) === wanted);
+        const withCountry = normalize(`${record.codes.iso2}-${state}`);
+        division = cities.getAdministrativeDivisions(record.codes.iso2).find((item) => [item.isoCode ?? "", item.name, item.code].some((value) => { const candidate = normalize(value); return candidate === wanted || candidate === withCountry; }));
         if (!division) return notFound(`No state or province of ${record.name} matches "${state}". Try get_states.`);
       }
       const query = name ? normalize(name) : "";
       const places = cities.getCitiesByCountry(record.codes.iso2)
         .filter((place) => place.featureCode !== "PPLX"
           && (!division || place.administrativeCodes.level1 === division.admin1Code)
-          && (!query || normalize(place.name).includes(query))
+          && (!query || normalize(place.name).includes(query) || normalize(place.asciiName ?? "").includes(query))
           && (minPopulation === undefined || (place.population ?? 0) >= minPopulation))
-        .sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
+        // A place named exactly as asked comes first ("Rome" before "Romeno"), then by size.
+        .sort((a, b) => (query ? Number(exactPlace(b, query)) - Number(exactPlace(a, query)) : 0) || (b.population ?? 0) - (a.population ?? 0));
       const shown = places.slice(0, clampLimit(limit)).map((place) => ({
         name: place.name, state: cities.getCityAdministrativeDivision(place)?.name ?? null, municipality: place.administrativeLevel2Name ?? null,
         population: place.population, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone,
       }));
-      return { data: { country: summary(record), total: places.length, places: shown }, datasets: ["global-cities"] };
+      return { data: { country: summary(record), total: places.length, places: shown }, datasets: ["global-cities", "global-countries"] };
     },
   },
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates.",
+    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays.",
     inputSchema: {
       type: "object",
       properties: {
@@ -177,17 +186,26 @@ const tools = [
     },
     async run({ currency, from, to }, api) {
       const ptax = await api.ptax();
-      if (currency && (from || to)) {
-        const history = ptax.getCurrencyQuoteHistory(String(currency).toUpperCase(), { from, to });
-        return { data: { currency: String(currency).toUpperCase(), count: history.length, quotes: history }, datasets: ["bcb-ptax"] };
+      const code = currency ? (currencyWords[normalize(currency)] ?? String(currency).trim().toUpperCase()) : undefined;
+      const known = [...new Set(ptax.getCurrencyQuotes().map((quote) => quote.baseCurrency))];
+      if (code && !known.includes(code)) return notFound(`PTAX covers ${known.join(", ")}; "${currency}" is not one of them.`);
+      if ((from || to) && !code) return notFound("Give a currency for a history between dates; without one, the answer is the latest closing of every currency.");
+      if (code && from && to && from > to) return notFound(`"from" (${from}) is after "to" (${to}); swap them.`);
+      if (code && (from || to)) {
+        const history = ptax.getCurrencyQuoteHistory(code, { from, to });
+        if (!history.length) {
+          const all = ptax.getCurrencyQuoteHistory(code);
+          return notFound(`No PTAX closing for ${code} in that range. History covers ${all[0]?.referenceDate} to ${all.at(-1)?.referenceDate}; there is no bulletin on weekends or Brazilian holidays, so widen the range to reach the previous business day.`);
+        }
+        return { data: { currency: code, count: history.length, quotes: history }, datasets: ["bcb-ptax"] };
       }
-      return { data: ptax.getCurrencyQuotes(currency ? String(currency).toUpperCase() : undefined), datasets: ["bcb-ptax"] };
+      return { data: ptax.getCurrencyQuotes(code), datasets: ["bcb-ptax"] };
     },
   },
   {
     name: "get_trends",
     title: "Weekly trends",
-    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry the four previous weeks (weeklyViews, weeklyArticles) and baselineRatio: this week divided by the average of the four before (3 means three times the usual; null when there is nothing to compare with, as in country reading lists). Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
+    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry five weeks, oldest first, the last being this week (weeklyViews, weeklyArticles), and baselineRatio: this week divided by the average of the four before (3 means three times the usual; null when there is nothing to compare with, as in country reading lists). Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
     inputSchema: {
       type: "object",
       properties: {
@@ -207,23 +225,69 @@ const tools = [
       const order = (rows) => sort === "baselineRatio" ? [...rows].sort((a, b) => (b.baselineRatio ?? -1) - (a.baselineRatio ?? -1)) : [...rows];
       let record;
       if (country) {
-        record = await findCountry(api, country);
-        if (!record) return notFound(`No country or territory matches "${country}".`);
+        const found = await findCountry(api, country);
+        if (!found.record) return notFound(found.error);
+        record = found.record;
       }
       if (source === "news") {
         const rows = record ? trends.getNewsAttention(record.codes.iso2) : order(trends.getNewsAttention()).slice(0, max);
-        return { data: { week, countries: rows.map((row) => ({ ...row, countryName: api.countries.getCountry(row.countryCode)?.name ?? null })) }, datasets: ["weekly-trends"] };
+        return { data: { week, countries: rows.map((row) => ({ ...row, countryName: api.countries.getCountry(row.countryCode)?.name ?? null })) }, datasets: ["weekly-trends", "global-countries"] };
       }
       if (source !== "wikipedia") return notFound("source must be wikipedia or news.");
       if (record) {
         const rows = trends.getCountryWikipediaTrends(record.codes.iso2);
         if (!rows.length) return notFound(`Wikimedia publishes no reading list for ${record.name} (too few readers to share it safely). Try a language edition instead.`);
-        return { data: { week, country: summary(record), articles: order(rows).slice(0, max) }, datasets: ["weekly-trends"] };
+        return { data: { week, country: summary(record), articles: order(rows).slice(0, max) }, datasets: ["weekly-trends", "global-countries"] };
       }
       if (!language) return notFound(`Give a language (${trends.wikipediaTrendLanguages.join(", ")}) or a country.`);
       const rows = trends.getWikipediaTrends(language);
       if (!rows.length) return notFound(`No weekly list for the "${language}" Wikipedia. Editions: ${trends.wikipediaTrendLanguages.join(", ")}.`);
       return { data: { week, language: rows[0].language, articles: order(rows).slice(0, max) }, datasets: ["weekly-trends"] };
+    },
+  },
+  {
+    name: "get_region_population",
+    title: "European regional population",
+    description: "Population on 1 January of European NUTS 3 regions (Eurostat; the year is in each answer): one region by NUTS code (\"PT11A\") or by name (\"Porto\"), or every region of a country, largest first. Covers the EU, EFTA and candidate countries.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        region: { ...text, description: "NUTS 3 code (\"DE212\") or part of the region name, ignoring case and accents." },
+        country: { ...countryProperty, description: `${countryProperty.description} NUTS country codes such as \"EL\" (Greece) work too.` },
+        limit: limitProperty,
+      },
+    },
+    async run({ region, country, limit }, api) {
+      const europe = await api.europe();
+      let rows;
+      const regionText = region === undefined ? "" : String(region).trim();
+      if (regionText) {
+        const code = regionText.toUpperCase();
+        const wanted = normalize(region);
+        const exact = europe.getEuropeanRegionalPopulation().filter((row) => row.regionCode === code || normalize(row.regionName) === wanted);
+        // A two- or three-letter value that is no region is a country ("PT"), as in the library; only longer text is
+        // searched inside names, so "PT" never finds "Kempten".
+        rows = exact.length ? exact
+          : regionText.length <= 3 ? europe.getEuropeanRegionalPopulation(regionText)
+          : europe.getEuropeanRegionalPopulation().filter((row) => normalize(row.regionName).includes(wanted));
+        if (country !== undefined) {
+          const inCountry = new Set(europe.getEuropeanRegionalPopulation(String(country).trim()).map((row) => row.regionCode));
+          rows = rows.filter((row) => inCountry.has(row.regionCode));
+        }
+        if (!rows.length) return notFound(`No NUTS 3 region matches "${region}"${country !== undefined ? ` in "${country}"` : ""}. Pass only a country to list its regions.`);
+      } else if (country !== undefined) {
+        rows = europe.getEuropeanRegionalPopulation(String(country).trim());
+        if (!rows.length) {
+          const { record } = await findCountry(api, country);
+          rows = record ? europe.getEuropeanRegionalPopulation(record.codes.iso2) : [];
+        }
+        if (!rows.length) return notFound(`No Eurostat NUTS 3 data for "${country}". The dataset covers the EU, EFTA and candidate countries.`);
+      } else {
+        return notFound("Give a region (NUTS 3 code or name) or a country.");
+      }
+      const sorted = [...rows].sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+      const shown = sorted.slice(0, clampLimit(limit)).map(({ regionCode, regionName, countryCode, value, referencePeriod, observationStatus }) => ({ regionCode, regionName, countryCode, population: value, year: referencePeriod, observationStatus }));
+      return { data: { total: rows.length, regions: shown }, datasets: ["eurostat-nuts3-population"] };
     },
   },
   {
@@ -248,20 +312,67 @@ function clampLimit(limit) {
   return Number.isInteger(limit) ? Math.min(Math.max(limit, 1), maxLimit) : 20;
 }
 function summary(country) {
-  return { code: country.codes.iso2, iso3: country.codes.iso3, name: country.name, portugueseName: country.names.cldrPortuguese ?? null, flag: country.flagEmoji ?? null };
+  return { code: country.codes.iso2, iso3: country.codes.iso3, name: country.name, portugueseName: brazilianPortugueseName(country), flag: country.flagEmoji ?? null };
 }
 function notFound(message) {
   return { error: message };
 }
+const continentCodes = { af: "AF", africa: "AF", an: "AN", antarctica: "AN", as: "AS", asia: "AS", eu: "EU", europe: "EU", na: "NA", "north america": "NA", oc: "OC", oceania: "OC", sa: "SA", "south america": "SA" };
+// Common names and codes that are not ISO codes or snapshot names; ISO codes always win.
+// Everyday words for the PTAX currencies, in English and Portuguese, so "dólar" works as well as "USD".
+const currencyWords = { dolar: "USD", dollar: "USD", "dolar americano": "USD", "us dollar": "USD", euro: "EUR", libra: "GBP", "libra esterlina": "GBP", pound: "GBP", iene: "JPY", yen: "JPY", "franco suico": "CHF", "swiss franc": "CHF", "dolar canadense": "CAD", "canadian dollar": "CAD", "dolar australiano": "AUD", "australian dollar": "AUD", "coroa dinamarquesa": "DKK", "coroa norueguesa": "NOK", "coroa sueca": "SEK" };
+const countryAliases = { uae: "AE", drc: "CD", ksa: "SA", scotland: "GB", wales: "GB", "northern ireland": "GB", "holy see": "VA", "the gambia": "GM", "the bahamas": "BS", "czech republic": "CZ", palestine: "PS", holanda: "NL", inglaterra: "GB", escocia: "GB", "pais de gales": "GB", "irlanda do norte": "GB", "gra-bretanha": "GB", "gra bretanha": "GB", eua: "US", "estados unidos da america": "US", "coreia do sul": "KR", "coreia do norte": "KP", birmania: "MM", suazilandia: "SZ", "costa do marfim": "CI", "republica tcheca": "CZ", "republica checa": "CZ", tchequia: "CZ", russia: "RU", uk: "GB", "great britain": "GB", britain: "GB", england: "GB", holland: "NL", usa: "US", burma: "MM", swaziland: "SZ", "cape verde": "CV", "east timor": "TL", "ivory coast": "CI", "cote divoire": "CI", "cote d ivoire": "CI" };
+/** The library's pt-BR rule (getCountry with locale "pt-BR"): CLDR, unless CLDR uses a disambiguation form. */
+function brazilianPortugueseName(country) {
+  const cldr = country.names.cldrPortuguese?.replace(/, RAE da China$/, ""); // "Hong Kong, RAE da China" is plain "Hong Kong"
+  const naturalEarth = country.names.naturalEarthPortuguese;
+  if (cldr && !(naturalEarth && /\s-\s|\(|, RAE /.test(cldr))) return cldr;
+  return naturalEarth ?? cldr ?? null;
+}
+const exactPlace = (place, query) => normalize(place.name) === query || normalize(place.asciiName ?? "") === query;
+/** Resolves a code or a name to one country; an ambiguous or unknown name gets an error that says what to pass. */
 async function findCountry(api, value) {
   const query = String(value ?? "").trim();
-  if (!query) return undefined;
-  return api.countries.getCountry(query) ?? api.countries.searchCountries(query)[0];
+  if (!query) return { error: "Give a country: an ISO code such as \"BR\" or a name." };
+  const direct = api.countries.getCountry(/^\d{1,2}$/.test(query) ? query.padStart(3, "0") : query);
+  if (direct) return { record: direct };
+  const key = normalize(query).replace(/[’']/g, "");
+  if (Object.hasOwn(countryAliases, key)) return { record: api.countries.getCountry(countryAliases[key]) };
+  if (/^[A-Za-z]{2,3}$/.test(query)) return { error: `"${query}" is not an ISO 3166 country code. Use alpha-2 ("GB") or alpha-3 ("GBR"), or a name; search_countries finds codes.` };
+  for (const locale of ["en", "pt-BR"]) {
+    const code = await api.names.findCountryCodeByName(query, locale) ?? await api.names.findCountryCodeByName(query.replace(/'/g, "’"), locale);
+    if (code) return { record: api.countries.getCountry(code) };
+  }
+  const matches = api.countries.searchCountries(query);
+  const exact = matches.filter((country) => [country.name, ...Object.values(country.names ?? {})].some((name) => typeof name === "string" && normalize(name) === normalize(query)));
+  if (exact.length === 1) return { record: exact[0] };
+  if (matches.length === 1) return { record: matches[0] };
+  if (matches.length > 1) return { error: `"${query}" matches ${matches.slice(0, 8).map((country) => `${country.codes.iso2} (${country.name})`).join(", ")}${matches.length > 8 ? ", …" : ""}. Pass the code.` };
+  return { error: `No country or territory matches "${query}". Try search_countries with part of the name.` };
+}
+/** Checks arguments against the tool's input schema, so a wrong type or name gets a clear error instead of a silent default. */
+function invalidArguments(tool, args) {
+  if (typeof args !== "object" || args === null || Array.isArray(args)) return "arguments must be an object.";
+  const properties = tool.inputSchema.properties ?? {};
+  for (const [name, value] of Object.entries(args)) {
+    if (!Object.hasOwn(properties, name)) return `Unknown argument "${name}". ${tool.name} takes: ${Object.keys(properties).join(", ") || "no arguments"}.`;
+    if (value === undefined || value === null) continue;
+    const schema = properties[name];
+    if (schema.type === "string" && typeof value !== "string" && typeof value !== "number") return `${name} must be a string.`;
+    if (schema.type === "integer" && (!Number.isInteger(value) || (schema.minimum !== undefined && value < schema.minimum) || (schema.maximum !== undefined && value > schema.maximum))) {
+      return `${name} must be an integer${schema.minimum !== undefined ? ` from ${schema.minimum}` : ""}${schema.maximum !== undefined ? ` to ${schema.maximum}` : ""}.`;
+    }
+    if (schema.type === "array" && (!Array.isArray(value) || value.some((item) => typeof item !== "string"))) return `${name} must be a list of strings.`;
+    if (schema.enum && !schema.enum.includes(value)) return `${name} must be one of ${schema.enum.join(", ")}.`;
+  }
+  return undefined;
 }
 function attributionFor(api, ids) {
   return ids.map((id) => api.catalog.getDataset(id)).filter(Boolean).map((dataset) => ({
     dataset: dataset.id, version: dataset.version, importedAt: dataset.importedAt,
-    credits: dataset.sources.map((source) => source.attribution ?? `${source.name} (${source.license})`),
+    credits: [...new Set(dataset.sources.map((source) => source.attribution ?? `${source.name} (${source.license})`))],
+    licenses: [...new Set(dataset.sources.map((source) => `${source.name}: ${source.license}${source.licenseUrl ? ` (${source.licenseUrl})` : ""}`))],
+    changes: "Adapted by Panorama: records selected and normalized; see the dataset's transformations.",
   }));
 }
 
@@ -292,7 +403,16 @@ export async function handleMcpMessage(message, api, version) {
     case "tools/call": {
       const tool = tools.find((candidate) => candidate.name === message.params?.name);
       if (!tool) return fail(-32602, `Unknown tool: ${message.params?.name}`);
-      const args = message.params?.arguments ?? {};
+      const given = message.params?.arguments ?? {};
+      const invalid = invalidArguments(tool, given);
+      if (invalid) return reply({ content: [{ type: "text", text: invalid }], isError: true });
+      // A null argument means "not given", and a number in a text field is that text: the tools then see one shape.
+      const properties = tool.inputSchema.properties ?? {};
+      // Text is trimmed like the library trims it; an empty text is refused rather than read as "no filter".
+      const args = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== null && value !== undefined)
+        .map(([name, value]) => [name, properties[name]?.type === "string" ? String(value).trim() : Array.isArray(value) ? value.map((item) => String(item).trim()) : value]));
+      const empty = Object.keys(args).find((name) => args[name] === "");
+      if (empty) return reply({ content: [{ type: "text", text: `${empty} is empty: give a value or leave it out.` }], isError: true });
       for (const field of tool.inputSchema.required ?? []) {
         if (args[field] === undefined || args[field] === "") return reply({ content: [{ type: "text", text: `Missing argument: ${field}` }], isError: true });
       }
@@ -302,7 +422,11 @@ export async function handleMcpMessage(message, api, version) {
         const structured = { data: result.data, attribution: attributionFor(api, result.datasets) };
         return reply({ content: [{ type: "text", text: JSON.stringify(structured) }], structuredContent: structured });
       } catch (error) {
-        return reply({ content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true });
+        // A TypeError or RangeError from the library explains a bad value; anything else could carry local file
+        // paths, which must not reach the assistant: the details go to stderr only.
+        if (error instanceof TypeError || error instanceof RangeError) return reply({ content: [{ type: "text", text: error.message }], isError: true });
+        process.stderr.write(`panorama mcp: ${error instanceof Error ? error.stack : String(error)}\n`);
+        return reply({ content: [{ type: "text", text: "Internal error in the Panorama server; the details are in its log." }], isError: true });
       }
     }
     default:
@@ -322,6 +446,7 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
     ptax: once(() => load("src/economics/ptax.js")),
     trends: once(() => load("src/trends/index.js")),
     areaCodes: once(() => load("src/brazil/area-codes.js")),
+    europe: once(() => load("src/europe/index.js")),
   };
   const lines = createInterface({ input, crlfDelay: Infinity });
   const pending = [];

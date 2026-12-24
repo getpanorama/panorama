@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -92,6 +92,11 @@
       "types": "./dist-public/src/global/cities.d.ts",
       "import": "./dist-public/src/global/cities.js",
       "default": "./dist-public/src/global/cities.js"
+    },
+    "./global/divisions": {
+      "types": "./dist-public/src/global/divisions.d.ts",
+      "import": "./dist-public/src/global/divisions.js",
+      "default": "./dist-public/src/global/divisions.js"
     },
     "./global/cities/load": {
       "types": "./dist-public/src/global/city-loader.d.ts",

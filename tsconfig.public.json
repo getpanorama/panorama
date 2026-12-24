@@ -23,6 +23,7 @@
     "src/global/boundaries.ts",
     "src/global/country-data.ts",
     "src/global/cities.ts",
+    "src/global/divisions.ts",
     "src/global/city-files.ts",
     "src/global/city-loaders.ts",
     "src/global/city-loader.ts",

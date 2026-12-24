@@ -23,10 +23,11 @@ export interface PlaceFile {
 export function expandPlaces(file: unknown): GlobalCity[] {
   const data = file as PlaceFile;
   if (data?.format !== "panorama-places/1" || !Array.isArray(data.rows)) throw new Error("Not a panorama-places/1 file");
-  return data.rows.map(([sourceId, name, asciiName, level1, level2, level2Name, latitude, longitude, featureCode, population, timezone, sourceModifiedAt]) => ({
+  // Records come out frozen: freezing each one here is several times faster than a generic deep freeze afterwards.
+  return data.rows.map(([sourceId, name, asciiName, level1, level2, level2Name, latitude, longitude, featureCode, population, timezone, sourceModifiedAt]) => Object.freeze({
     id: `panorama:global:place:geonames:${sourceId}`, sourceId, name, asciiName: asciiName === 0 ? name : asciiName,
     countryId: data.countryId, countryCode: data.countryCode,
-    administrativeCodes: { level1, level2 }, administrativeLevel2Name: level2Name, latitude, longitude, featureCode, population,
+    administrativeCodes: Object.freeze({ level1, level2 }), administrativeLevel2Name: level2Name, latitude, longitude, featureCode, population,
     timezone: data.timezones[timezone] as string, sourceModifiedAt,
   }));
 }

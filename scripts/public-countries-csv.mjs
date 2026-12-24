@@ -1,23 +1,48 @@
 // SPDX-License-Identifier: Apache-2.0
 // The public countries spreadsheet. It takes only the geography snapshot, so no other dataset can reach it.
+// It is meant for people opening it by double-click in Excel or Google Sheets set to Brazilian Portuguese:
+// Portuguese names first, the most wanted columns on the left, technical ones on the right, and no cell that a
+// spreadsheet would read as a formula or a number ("+1-876" becomes -875 in Excel).
 const continentNames = { AF: "África", AN: "Antártida", AS: "Ásia", EU: "Europa", NA: "América do Norte", OC: "Oceania", SA: "América do Sul" };
-const columns = ["id", "nome", "codigo_iso2", "codigo_iso3", "bandeira_emoji", "caminho_imagem_bandeira", "capital", "continente", "area_km2", "idiomas", "codigos_de_idioma", "moedas", "fusos_horarios", "codigo_iso_numerico", "ddi", "dominio_internet", "formato_codigo_postal", "padrao_codigo_postal"];
+const columns = [
+  "nome", "nome_em_ingles", "codigo_iso2", "codigo_iso3", "bandeira_emoji", "capital", "continente", "moedas",
+  "idiomas", "ddi_sem_mais", "dominio_internet", "area_km2", "fusos_horarios", "codigos_de_moeda", "codigos_de_idioma",
+  "codigo_iso_numerico", "formato_codigo_postal", "padrao_codigo_postal", "caminho_imagem_bandeira", "id",
+];
 
 function quote(value) {
   if (value === null || value === undefined) return "";
   // Decimal comma, like the other spreadsheets: they are meant for software set to Brazilian Portuguese.
   const text = typeof value === "number" ? String(value).replace(".", ",")
-    : Array.isArray(value) ? value.join("|") : typeof value === "object" ? JSON.stringify(value) : String(value);
+    : Array.isArray(value) ? value.join(", ") : typeof value === "object" ? JSON.stringify(value) : String(value);
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-export function publicCountriesCsv(countries) {
-  const rows = countries.map((country) => [
-    country.id, country.name, country.codes.iso2, country.codes.iso3, country.flagEmoji, country.flagImage,
-    country.capital, continentNames[country.continent] ?? country.continent, country.areaKm2,
-    country.languageNamesPortuguese?.map((name, index) => name ?? country.languages[index]) ?? country.languages, country.languages, country.currencies.map((currency) => currency.name ? `${currency.name} (${currency.code})` : currency.code),
-    country.timeZones ?? [],
-    country.codes.isoNumeric, country.callingCodes ?? [], country.topLevelDomain, country.postalCode?.format, country.postalCode?.pattern,
+/** "+1-876" → "1 876": digits only, so no spreadsheet does arithmetic on it. */
+const dialCode = (code) => code.replace(/^\+/, "").replace("-", " ");
+
+/**
+ * @param countries the countries.json records
+ * @param currencyNames Portuguese currency names by ISO 4217 code (currency-names/pt.json); English names when omitted
+ */
+export function publicCountriesCsv(countries, currencyNames = {}) {
+  // The library's pt-BR rule (getCountry with locale "pt-BR"): CLDR, unless CLDR uses a disambiguation form.
+  const portugueseName = (country) => {
+    const cldr = country.names?.cldrPortuguese?.replace(/, RAE da China$/, ""); // "Hong Kong, RAE da China" is plain "Hong Kong"
+    const naturalEarth = country.names?.naturalEarthPortuguese;
+    if (cldr && !(naturalEarth && /\s-\s|\(|, RAE /.test(cldr))) return cldr;
+    return naturalEarth ?? cldr ?? country.name;
+  };
+  const collator = new Intl.Collator("pt-BR");
+  const sorted = [...countries].sort((a, b) => collator.compare(portugueseName(a), portugueseName(b)) || (a.codes.iso2 < b.codes.iso2 ? -1 : 1));
+  const rows = sorted.map((country) => [
+    portugueseName(country), country.name, country.codes.iso2, country.codes.iso3, country.flagEmoji, country.capital,
+    continentNames[country.continent] ?? country.continent,
+    country.currencies.map((currency) => currencyNames[currency.code] ?? currency.name ?? currency.code),
+    country.languageNamesPortuguese?.map((name, index) => name ?? country.languages[index]) ?? country.languages,
+    (country.callingCodes ?? []).map(dialCode), country.topLevelDomain, country.areaKm2, country.timeZones ?? [],
+    country.currencies.map((currency) => currency.code), country.languages,
+    country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.id,
   ]);
   return `\ufeff${[columns.map(quote).join(";"), ...rows.map((row) => row.map(quote).join(";"))].join("\r\n")}\r\n`;
 }

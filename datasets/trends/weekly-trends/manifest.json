@@ -1,9 +1,9 @@
 {
   "id": "weekly-trends",
   "name": "Weekly trends: most read Wikipedia articles and news attention by country",
-  "datasetVersion": "0.2.0",
+  "datasetVersion": "0.2.2",
   "createdAt": "2026-12-23T17:45:42.845Z",
-  "importedAt": "2026-12-23T22:44:30.886Z",
+  "importedAt": "2026-12-24T04:56:02.719Z",
   "sourceUpdatedAt": null,
   "referencePeriod": {
     "from": "2026-12-14",
@@ -40,7 +40,7 @@
   "sourceResponses": {
     "siteinfo": {
       "requests": 62,
-      "sha256": "036c635abd8d4ce1b543bf63f9d914c62494e0b158ef7e85313f0aadb3729b71"
+      "sha256": "c16b1e1c9a3c400675c3359afe83c9eff0106a1f985c0a99ed7381b867da61f3"
     },
     "top": {
       "requests": 210,
@@ -48,11 +48,11 @@
     },
     "article": {
       "requests": 1500,
-      "sha256": "87b212cd16c3f790f7453b12b9ab4fbe228f3595f35356fe7c319d1a635f5be6"
+      "sha256": "8570cfe167495d7ef01afc21bbd7288ef0612f4eeb00201e35f5b12d000f7d12"
     },
     "country": {
-      "requests": 1764,
-      "sha256": "8d80d24e4c530027b71dcad9bc7faa7fbf8caaacc6bf396b55251663c4961a2d"
+      "requests": 1750,
+      "sha256": "b46703a70e4dd5827313c09aa520a3c195a9a70eef8da08d26e85ef13f9df6bb"
     },
     "geonames": {
       "requests": 1,
@@ -86,11 +86,11 @@
     "wikipediaCountryArticles": 960,
     "wikipediaLanguages": 30,
     "wikipediaCountries": 75,
-    "newsCountries": 234
+    "newsCountries": 233
   },
-  "contentSha256": "7f61bd7f346e4291b4ed87cd4bc7389460f5d00c9512ec8adbcf5c7054179166",
-  "newsSha256": "5e46f090ca262ba4c0d320987e32f0c2bd9e34af254f48b467bd8c98e75f25c3",
-  "versionHash": "90f227406c33ef563c40fedd1c89066a05b9b04f5f538e6959eb51c7ae60e3c2",
+  "contentSha256": "8d28c40ffd03887e78ce270b1b4a499ea44d275f55d0721d47ce835c2d922ce7",
+  "newsSha256": "c3ae89ada60f4b11adc255e7ba5ff4653740b8c773129c59d36d8246c4af5cb7",
+  "versionHash": "0f92f7d9b9a179e40fcfe73b235ef8526f1853b121fc18bac82baa72d9d583a9",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

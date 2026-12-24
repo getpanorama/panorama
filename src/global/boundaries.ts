@@ -17,7 +17,7 @@ let boundaryIndex: Map<string, DeepReadonly<CountryBoundary>> | undefined;
  * Returns the boundary of a country or area: a GeoJSON Polygon or MultiPolygon in `geometry`, with the Natural Earth name,
  * sovereign entity and notes. Boundaries follow Natural Earth's cartographic conventions, not a legal position.
  * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code (codes are case-insensitive).
- * @returns The frozen boundary, or `undefined` for an unknown country or one without a boundary (78 of 252 have none).
+ * @returns The frozen boundary, or `undefined` for an unknown country or one without a boundary (76 of 250 have none).
  * @throws {TypeError} When `identifier` is not a string.
  * @example getCountryBoundary("BR")?.geometry.type // "Polygon"
  */

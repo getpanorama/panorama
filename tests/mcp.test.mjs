@@ -26,6 +26,10 @@ function session(messages) {
     child.stdin.end(messages.map((message) => (typeof message === "string" ? message : JSON.stringify(message))).join("\n") + "\n");
   });
 }
+// PTAX history is a rolling year refreshed every week: take a range from the data, never a fixed month.
+const { getCurrencyQuoteHistory } = await import(resolve(root, "dist-public/src/economics/ptax.js"));
+const usdHistory = getCurrencyQuoteHistory("USD");
+const [rangeFrom, rangeTo] = [usdHistory.at(-30).referenceDate, usdHistory.at(-10).referenceDate];
 const call = (id, name, args) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
 const initialize = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } };
 
@@ -38,7 +42,7 @@ test("the MCP server negotiates the protocol and lists read-only tools with inpu
   assert.equal(init.serverInfo.name, "panorama");
   assert.ok(init.capabilities.tools);
   const tools = byId.get(2).result.tools;
-  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["find_places", "get_area_codes", "get_country", "get_exchange_rates", "get_states", "get_trends", "list_countries", "list_sources", "search_countries", "translate_names"]);
+  assert.deepEqual(tools.map((tool) => tool.name).sort(), ["find_places", "get_area_codes", "get_country", "get_exchange_rates", "get_region_population", "get_states", "get_trends", "list_countries", "list_sources", "search_countries", "translate_names"]);
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object", tool.name);
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
@@ -59,7 +63,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
     call(4, "list_countries", { currency: "EUR", namesLanguage: "pt-BR" }),
     call(5, "translate_names", { kind: "currency", language: "ja", codes: ["BRL"] }),
     call(6, "get_states", { country: "MX" }),
-    call(7, "get_exchange_rates", { currency: "USD", from: "2026-01-01", to: "2026-01-31" }),
+    call(7, "get_exchange_rates", { currency: "USD", from: rangeFrom, to: rangeTo }),
     call(8, "list_countries", { callingCode: "+1" }),
     call(9, "list_sources", {}),
     call(10, "search_countries", { query: "guine", limit: 2 }),
@@ -70,6 +74,16 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
     call(15, "get_trends", { source: "news", sort: "baselineRatio", limit: 5 }),
     call(16, "get_area_codes", { code: "(61)" }),
     call(17, "get_area_codes", { state: "sp" }),
+    call(18, "get_region_population", { region: "PT11A" }),
+    call(19, "get_region_population", { country: "EL", limit: 3 }),
+    call(20, "get_area_codes", { code: null, state: "SP" }),
+    call(21, "search_countries", { query: 5 }),
+    call(22, "get_country", { country: "Holanda" }),
+    call(23, "get_region_population", { region: "PT" }),
+    call(24, "get_exchange_rates", { currency: "dólar", from: "2026-06-30", to: "2026-01-01" }),
+    call(25, "list_countries", { currency: "  " }),
+    call(26, "get_country", { country: "Czech Republic" }),
+    call(27, "translate_names", { kind: "language", language: "es", codes: ["pt_BR"] }),
   ]);
   assert.equal(stderr, "");
   const data = (id) => {
@@ -91,9 +105,11 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.equal(data(5).data.names.BRL, "ブラジル レアル");
   const mexico = data(6);
   assert.ok(mexico.data.count >= 30 && mexico.data.divisions.some((division) => division.isoCode === "MX-JAL"));
-  const january = data(7);
-  assert.ok(january.data.count > 15 && january.data.quotes.every((quote) => quote.referenceDate.startsWith("2026-01")));
-  assert.ok(data(8).data.countries.some((country) => country.code === "CA"));
+  const range = data(7);
+  assert.equal(range.data.count, 21);
+  assert.ok(range.data.quotes.every((quote) => quote.referenceDate >= rangeFrom && quote.referenceDate <= rangeTo));
+  const plusOne = data(8).data.countries.map((country) => country.code);
+  assert.ok(["CA", "US", "JM", "DO"].every((code) => plusOne.includes(code)), "+1 includes codes such as +1-876 (Jamaica)");
   assert.ok(data(9).data.length >= 4 && data(9).data.every((dataset) => dataset.sources.length && dataset.version));
   assert.equal(data(10).data.length, 2);
   assert.deepEqual(data(11).data.names, { "pt-BR": "portugués", ja: "japonés" });
@@ -112,6 +128,19 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.ok(data(16).attribution[0].credits.some((credit) => credit.includes("Anatel")));
   assert.deepEqual(data(17).data.areaCodes.map((row) => row.areaCode), ["11", "12", "13", "14", "15", "16", "17", "18", "19"]);
   assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
+  assert.equal(data(18).data.regions[0].regionCode, "PT11A");
+  assert.ok(data(18).attribution[0].credits.some((credit) => credit.includes("Eurostat")));
+  const greece = data(19).data;
+  assert.ok(greece.total > 3 && greece.regions.length === 3 && greece.regions.every((row) => row.countryCode === "GR"));
+  assert.ok(greece.regions[0].population >= greece.regions[1].population, "largest first");
+  assert.equal(data(20).data.state, "SP", "a null argument counts as not given");
+  assert.ok(!byId.get(21).result.isError, "a number in a text field is read as text");
+  assert.equal(data(22).data.codes.iso2, "NL");
+  assert.ok(data(23).data.regions.every((row) => row.countryCode === "PT"), "a country code is a country, not a name search");
+  assert.match(byId.get(24).result.content[0].text, /after "to"/);
+  assert.match(byId.get(25).result.content[0].text, /currency is empty/);
+  assert.equal(data(26).data.codes.iso2, "CZ");
+  assert.equal(data(27).data.names.pt_BR, "portugués");
 });
 
 test("MCP errors are reported to the model, not thrown", async () => {
@@ -122,10 +151,26 @@ test("MCP errors are reported to the model, not thrown", async () => {
     { jsonrpc: "2.0", id: 5, method: "resources/list" },
     call(6, "find_places", { country: "BR", state: "Narnia" }),
     call(7, "translate_names", { kind: "country", language: "tlh" }),
+    call(8, "get_country", { country: "UK" }),
+    call(9, "get_country", { country: "EL" }),
+    call(10, "get_country", { country: "Congo" }),
+    call(11, "translate_names", { kind: "toString", language: "pt" }),
+    call(12, "find_places", { country: "US", minPopulation: "abc" }),
+    call(13, "get_exchange_rates", { from: rangeFrom }),
+    call(14, "get_exchange_rates", { currency: "ARS" }),
+    call(15, "get_area_codes", { areaCode: "11" }),
+    call(16, "find_places", { country: "BR", state: "SP", limit: 1 }),
+    call(17, "get_area_codes", { code: "+55" }),
   ]);
   assert.equal(status, 0);
   assert.equal(byId.get(null).error.code, -32700);
-  for (const id of [2, 3, 6, 7]) assert.equal(byId.get(id).result.isError, true, String(id));
+  for (const id of [2, 3, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17]) assert.equal(byId.get(id).result.isError, true, String(id));
+  assert.equal(byId.get(8).result.structuredContent.data.codes.iso2, "GB", "UK is the United Kingdom, not a name search");
+  assert.match(byId.get(9).result.content[0].text, /not an ISO 3166 country code/);
+  assert.match(byId.get(10).result.content[0].text, /CD .*CG|CG .*CD/, "an ambiguous name lists the candidates");
+  assert.match(byId.get(12).result.content[0].text, /minPopulation must be an integer/);
+  assert.match(byId.get(15).result.content[0].text, /Unknown argument "areaCode".*code, state/);
+  assert.equal(byId.get(16).result.structuredContent.data.places[0].name, "São Paulo", "a bare state suffix works");
   assert.match(byId.get(3).result.content[0].text, /Missing argument: country/);
   assert.equal(byId.get(4).error.code, -32602);
   assert.equal(byId.get(5).error.code, -32601);

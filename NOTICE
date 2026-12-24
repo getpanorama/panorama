@@ -19,16 +19,20 @@ The Apache License 2.0 (LICENSE) covers the Panorama source code only. It does
 not cover the third-party data and graphics distributed with it, which remain
 under the terms of their sources, listed in DATA-LICENSES.md.
 
-Data licences, by dataset:
+Data licenses, by dataset:
 - global-countries: Natural Earth (public domain), GeoNames (CC BY 4.0),
-  Twemoji graphics (CC BY 4.0; "Twemoji graphics © Twitter, Inc. and other contributors").
+  Twemoji graphics (CC BY 4.0; "Twemoji graphics © Twitter, Inc. and other contributors"),
+  Unicode CLDR country, currency and language names (Unicode License v3,
+  © Unicode, Inc.; notice in LICENSES/Unicode-3.0.txt), IANA tz time zones
+  (public domain).
 - global-cities: GeoNames (CC BY 4.0), Wikidata ISO 3166-2 codes (CC0 1.0).
 - bcb-ptax: Open Database License (ODbL) 1.0, text in LICENSES/ODbL-1.0.txt.
   The PTAX files (JSON and CSV) are a derivative database. If you redistribute
   them or an adapted database, it must stay under the ODbL (share-alike), with
   attribution to Banco Central do Brasil. The ODbL does not apply to the code.
 - eurostat-nuts3-population: Eurostat reuse policy (source acknowledgement;
-  adaptation stated; commercial reuse limited to EU, EFTA and candidate
+  adaptation stated, with a disclaimer that Eurostat is not responsible for
+  the adapted data; commercial reuse limited to EU, EFTA and candidate
   countries).
 - weekly-trends: Wikimedia pageviews (CC0 1.0); news event data from the
   GDELT Project, https://www.gdeltproject.org/ (citation and link required);

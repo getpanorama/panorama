@@ -18,7 +18,7 @@ type Manifest = {
 export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population" | "weekly-trends" | "br-area-codes";
 
 export interface PublicDataset {
-  id: string; name: string; version: string; importedAt: string; contentSha256: string;
+  id: PublicDatasetId; name: string; version: string; importedAt: string; contentSha256: string;
   referencePeriod: { from: string; to: string } | null; counts: Manifest["counts"];
   packageSubpath: string;
   /** Spreadsheet file names. They are not in the npm package: download them from the GitHub Release of the installed
@@ -60,7 +60,7 @@ function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): Pu
   if (!descriptor) throw new Error(`Missing formal schema for public dataset ${manifest.id}.`);
   const sources = manifest.sources ?? (manifest.source ? [manifest.source] : []);
   return {
-    id: manifest.id, name: manifest.name, version: manifest.datasetVersion, importedAt: manifest.importedAt,
+    id: manifest.id as PublicDatasetId, name: manifest.name, version: manifest.datasetVersion, importedAt: manifest.importedAt,
     contentSha256: manifest.contentSha256, referencePeriod: manifest.referencePeriod ?? null,
     counts: structuredClone(manifest.counts), packageSubpath, downloads: [...downloads],
     rightsReview: { ...manifest.rightsReview, evidence: [...manifest.rightsReview.evidence] },

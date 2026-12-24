@@ -55,8 +55,12 @@ async function mainArticleFilter(project) {
     for (const namespace of Object.values(info.namespaces)) if (namespace.id !== 0) for (const name of [namespace.name, namespace.canonical]) if (name) prefixes.add(name.toLowerCase());
     for (const alias of info.namespacealiases) if (alias.id !== 0) prefixes.add(alias.alias.toLowerCase());
     const mainPage = info.general.mainpage.replaceAll(" ", "_");
+    // Where the main page lives in the project namespace ("Wikipedia:Hauptseite"), the bare title is a redirect to it
+    // that readers type; it is the main page too, not an article.
+    const colonAt = mainPage.indexOf(":");
+    const bareMainPage = colonAt > 0 && prefixes.has(mainPage.slice(0, colonAt).replaceAll("_", " ").toLowerCase()) ? mainPage.slice(colonAt + 1) : mainPage;
     filters.set(project, (title) => {
-      if (title === mainPage || title === "-") return false;
+      if (title === mainPage || title === bareMainPage || title === "-") return false;
       const colon = title.indexOf(":");
       return colon < 0 || !prefixes.has(title.slice(0, colon).replaceAll("_", " ").toLowerCase());
     });
@@ -67,6 +71,7 @@ const articleUrl = (project, title) => `https://${project}.org/wiki/${encodeURIC
 const top = (views, limit) => [...views].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, limit);
 
 const observations = [];
+const editionsByDay = new Map();
 // 1. The 50 most read articles of each language edition: daily top lists summed over the week.
 for (const language of trendLanguages) {
   const project = `${language}.wikipedia`;
@@ -75,12 +80,18 @@ for (const language of trendLanguages) {
   for (const day of week.days) {
     const data = await json(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/${project}/all-access/${pathDate(day)}`, `top:${project}:${day}`, { notFoundOk: true });
     await delay(pace);
+    if (data) editionsByDay.set(day, (editionsByDay.get(day) ?? 0) + 1);
     for (const article of data?.items?.[0]?.articles ?? []) if (keep(article.article)) views.set(article.article, (views.get(article.article) ?? 0) + article.views);
   }
   top(views, 50).forEach(([title, total], index) => observations.push({
     id: `language:${language}:${index + 1}`, scope: "language", language, project, countryCode: null, countryId: null,
     rank: index + 1, title: title.replaceAll("_", " "), url: articleUrl(project, title), views: total, article: title,
   }));
+}
+// A day Wikimedia has not published yet (Sunday, early on Monday) would make the week six days long against baselines of
+// seven and skew every ratio: stop instead, and run again later.
+for (const day of week.days) {
+  if ((editionsByDay.get(day) ?? 0) < trendLanguages.length * 0.9) throw new Error(`Wikimedia top lists for ${day} came back for ${editionsByDay.get(day) ?? 0} of ${trendLanguages.length} editions; the day is probably not published yet. Run again later.`);
 }
 // Five weeks of exact daily views (user traffic) per listed article: the series behind baselineRatio. Days without views
 // are absent from the answer and count as zero; an article without any views in the period answers 404.

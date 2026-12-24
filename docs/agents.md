@@ -1,6 +1,6 @@
 # Panorama for AI agents
 
-Panorama provides local snapshots of public data, with sources, reference dates and conditions of use. It is not a hosted service: it has no HTTP endpoints, no MCP server, and no real-time data. The application that integrates the agent decides which functions to expose as tools.
+Panorama provides local snapshots of public data, with sources, reference dates and conditions of use. It is not a hosted service: it has no HTTP endpoints and no real-time data. It includes a local MCP server (`npx -y @getpanorama/data mcp`, see the [CLI](cli.md#use-with-ai-assistants-mcp)); otherwise the application that integrates the agent decides which functions to expose as tools.
 
 ## How to query
 

@@ -4,6 +4,13 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+// The data modules use JSON import attributes, which older Node.js cannot even parse ("Unexpected token 'with'"):
+// say what to do before loading any of them. This file itself stays parseable on old versions.
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (major < 18 || (major === 18 && minor < 20)) {
+  process.stderr.write(`Panorama needs Node.js 18.20 or later; this is ${process.versions.node}. Install the LTS version from https://nodejs.org\n`);
+  process.exit(1);
+}
 // Not import.meta.dirname: it needs Node 20.11, and the package supports Node 18.20.
 const here = dirname(fileURLToPath(import.meta.url));
 const runningFromCheckout = basename(here) === "scripts";
@@ -31,7 +38,7 @@ if (process.argv[2] === "mcp") {
     const entry = datasetModules[id];
     if (!entry) return undefined;
     const [modulePath, recordsName, manifestName] = entry;
-    const module = await import(pathToFileURL(resolve(root, modulePath)));
+    const module = await import(pathToFileURL(resolve(runningFromCheckout ? resolve(root, "dist-public") : root, modulePath)));
     return { records: module[recordsName], manifest: module[manifestName] };
   };
   // A reader such as `head` may close the pipe early; that is not a CLI failure.

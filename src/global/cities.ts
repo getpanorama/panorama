@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+// Every place at once (about 19 MB, 172,000 records). In a browser, use global/cities/load for one country at a time
+// and global/divisions for states and provinces.
 import { cityFiles } from "./city-files.js";
 import { expandPlaces } from "./place-format.js";
 import citiesManifestJson from "../../datasets/geography/global-cities/manifest.json" with { type: "json" };
-import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
 import { countries } from "./country-data.js";
 import type { AdministrativeDivision, GlobalCity, GlobalDatasetManifest } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -10,8 +11,9 @@ import { requireText } from "../shared/input.js";
 
 export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flatMap(expandPlaces));
 export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
-/** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
-export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
+import { getAdministrativeDivision } from "./divisions.js";
+// The divisions live in global/divisions, which loads no places; they are re-exported here as before.
+export { administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions } from "./divisions.js";
 export type { AdministrativeDivision, GlobalCity } from "./types.js";
 export type { GlobalDatasetManifest } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";
@@ -47,20 +49,6 @@ function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
   return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
-}
-
-let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined;
-
-/** Returns a first-level division by its GeoNames code ("BR.27") or its ISO 3166-2 code ("BR-SP"), case-insensitive. */
-export function getAdministrativeDivision(code: string): DeepReadonly<AdministrativeDivision> | undefined {
-  divisionIndex ??= new Map(administrativeDivisions.flatMap((division) => [[division.code, division], ...(division.isoCode ? [[division.isoCode, division] as const] : [])]));
-  return divisionIndex.get(requireText(code, "code").toUpperCase());
-}
-
-/** Returns the first-level divisions of a country (Panorama ID, ISO-2 or ISO-3), sorted by code. */
-export function getAdministrativeDivisions(identifier: string): DeepReadonly<AdministrativeDivision[]> {
-  const country = findCountry(identifier);
-  return freezeSnapshot(country ? administrativeDivisions.filter((division) => division.countryId === country.id) : []) as DeepReadonly<AdministrativeDivision[]>;
 }
 
 /** Returns the first-level division a city belongs to, or undefined when GeoNames gives the city no matching division. */

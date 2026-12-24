@@ -30,7 +30,11 @@ export function trendWeeks(week, count) {
  * decimals: 3 means three times the usual. `null` without a series or when the baseline is zero (nothing to compare with).
  */
 export function baselineRatio(weekly) {
-  if (!Array.isArray(weekly) || weekly.length < 2) return null;
+  // A missing week is unknown, not zero: no ratio rather than a wrong one.
+  if (!Array.isArray(weekly) || weekly.length < 2 || weekly.some((value) => !Number.isFinite(value) || value < 0)) return null;
+  // A week with no views before means the article did not exist or was not counted yet: averaging that zero in would
+  // turn "views fell" into "2× the usual". Compare only with four real weeks.
+  if (weekly.slice(0, -1).some((value) => value === 0)) return null;
   const baseline = weekly.slice(0, -1).reduce((sum, value) => sum + value, 0) / (weekly.length - 1);
   return baseline > 0 ? Math.round((weekly.at(-1) / baseline) * 100) / 100 : null;
 }

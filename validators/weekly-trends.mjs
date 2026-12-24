@@ -50,6 +50,8 @@ for (const row of observations) {
   ranks.set(list, row);
 }
 const seen = new Set();
+// getNewsAttention promises most covered first.
+if (news.some((row, index) => index > 0 && row.articles > news[index - 1].articles)) fail("news must be sorted by articles, most covered first");
 for (const row of news) {
   const country = countryById.get(row.countryId);
   if (!country || country.codes.iso2 !== row.countryCode || seen.has(row.countryCode)) fail(`news ${row.countryCode}: unknown or repeated country`);

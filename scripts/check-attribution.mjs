@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 /** What each dataset's documents must say: its sources, its licence, and the conditions that matter most. */
 export const requiredCredits = {
   "global-countries": {
-    licenses: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors"],
-    notice: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors"],
+    licenses: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors", "Unicode CLDR", "Unicode License v3"],
+    notice: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors", "Unicode CLDR", "Unicode License v3"],
   },
   "global-cities": { licenses: ["GeoNames", "CC BY 4.0"], notice: ["GeoNames", "CC BY 4.0"] },
   "bcb-ptax": { licenses: ["ODbL", "Banco Central do Brasil"], notice: ["ODbL", "Banco Central do Brasil", "share-alike"] },

@@ -42,11 +42,20 @@ export interface AreaCodesManifest {
 export const areaCodes: DeepReadonly<AreaCode[]> = freezeSnapshot(areaCodesJson as AreaCode[]);
 export const areaCodesManifest: DeepReadonly<AreaCodesManifest> = freezeSnapshot(manifestJson as AreaCodesManifest);
 
-/** Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`. */
+/** Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, `"+55 (011)"`. A lone `"+55"` is no area code. */
 function digitsOf(code: string): string {
-  const digits = requireText(code, "areaCode").replace(/\D/g, "");
-  if (digits.length === 4 && digits.startsWith("55")) return digits.slice(2);
-  if (digits.length === 3 && digits.startsWith("0")) return digits.slice(1);
+  const raw = requireText(code, "code").trim();
+  let digits = raw.replace(/\D/g, "");
+  // "0055 11" is the international form dialled from abroad, like "+55 11".
+  const international = raw.startsWith("+") || (raw.startsWith("00") && digits.length > 4);
+  if (international) digits = digits.replace(/^00/, "");
+  if (international) {
+    if (!digits.startsWith("55")) return "";
+    digits = digits.slice(2);
+  } else if (digits.length === 4 && digits.startsWith("55")) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 3 && digits.startsWith("0")) digits = digits.slice(1);
   return digits;
 }
 

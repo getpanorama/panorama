@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+## 1.3.0
+
+Spreadsheets in Portuguese that open safely in Excel, modern country names, a light subpath for states and provinces, corrected calling codes, an MCP server that understands everyday words, and a weekly run that ships data only.
+
+- **Spreadsheets in Portuguese:** `paises-e-territorios.csv` now has the Brazilian Portuguese name in `nome` (sorted by it), the English one in `nome_em_ingles`, Portuguese currency names, and the most useful columns first. Dialing codes come without the plus in `ddi_sem_mais` (`1 876`), so Excel no longer turns `+1-876` into -875. Lists in every spreadsheet are separated by ", " instead of "|". The trends spreadsheets name the ratio `vezes_o_normal`, add `base_pequena` (a usual week under 1,000 views or articles), give country names in Portuguese and drop the repeated `artigos` column; `lugares-povoados-do-mundo.csv` adds `tipo_geonames`, so neighborhoods (PPLX) can be filtered out.
+- **New subpath `global/divisions`:** states and provinces without the 172,000 places (under 1 MB of data instead of about 19 MB). `getAdministrativeDivision("SP", "BR")` takes a short code with its country. `global/cities` re-exports the same functions.
+- **Search finds older names again:** `searchCountries` also searches the Natural Earth and CLDR English names ("Czech Republic", "East Timor", "United States of America"), and a straight apostrophe matches a curly one ("Cote d'Ivoire").
+- **Corrected data:** Sint Maarten's calling code is +1-721 (was +599), Pitcairn's +64 (was the Inmarsat +870), Kosovo has +383, the Dominican Republic adds +1-849 and Jamaica +1-658. Kosovo has its outline. The Federal District is "Distrito Federal". Names spell out "Saint" ("Saint Lucia") and "and" ("São Tomé and Príncipe"); pt-BR names drop CLDR's "RAE da China" ("Hong Kong").
+- **Trends ratios:** `baselineRatio` is `null` when any of the four weeks before had no views, instead of averaging a zero in (an article with weeks 0, 0, 0, 175658, 99571 read "2.27×" though its views fell).
+- **MCP:** `null` arguments count as not given, numbers in text fields are read as text, text is trimmed and an empty value is refused; everyday names work ("Holanda", "Inglaterra", "EUA", "UAE", "dólar"); `get_region_population` reads a two-letter value as a country; a reversed date range says so; errors that are not about the input no longer show local file paths.
+- **CLI:** `panorama datasets` ignores case in the ID; `weekly-trends` shows its news count; `--output=-h` is a file name, not help; a Wikipedia title that starts like a formula is neutralized in CSV; a Node.js older than 18.20 gets a plain message instead of `Unexpected token 'with'`.
+- **Modern country names:** `name` is now the modern English name from Unicode CLDR, as the 1.1 names already were: "Türkiye", "Czechia", "Côte d’Ivoire", "Timor-Leste", "United States", "China", "Eswatini". Where CLDR's plain form is a disambiguation ("Congo - Kinshasa", "Hong Kong SAR China"), Natural Earth's or GeoNames' name stays ("Democratic Republic of the Congo", "Hong Kong"). The new `names.cldrEnglish` holds CLDR's name, and the older forms stay in `names` and in search.
+- **Retired codes removed:** `AN` (Netherlands Antilles, dissolved in 2010) and `CS` (Serbia and Montenegro, 2006) are no longer countries in `global-countries` (now 250), so `+599` and `+381` answer only current countries; news attention drops `CS` too. GeoNames' stray spaces around a few names and capitals are trimmed (`" Willemstad"`).
+- **New MCP tool `get_region_population`:** the population of European NUTS 3 regions by code, name or country, largest first.
+- `find_places` puts a place named exactly as asked first, and matches ASCII names.
+- Weekly trends leave out the bare title that redirects to a wiki's main page (German "Hauptseite").
+- Limitations now say where GeoNames lags behind (Bulgaria still on the lev, Kazakhstan's capital as Nur-Sultan, Vatican City on +379, no calling code for Kosovo) and that Anatel's 2019 file counts a few municipalities fewer than IBGE.
+- `global/cities` loads faster: place records are frozen as they are built.
+- **MCP answers you can trust:** a two- or three-letter input is read only as an ISO code, so `"UK"` is the United Kingdom (it was Ukraine) and `"EL"` is refused instead of becoming El Salvador; an ambiguous name such as `"Congo"` lists the candidates; names in CLDR English and Portuguese work (`"Czechia"`, `"Côte d'Ivoire"`). Arguments are checked against each tool's schema, so a wrong type, an unknown argument or an unknown currency gets an error that says what to pass instead of a silent default. `find_places` accepts a bare state code (`"SP"`), `list_countries` accepts continent names, `get_exchange_rates` explains empty ranges (weekends, coverage) and asks for a currency when dates are given, and answers that show country names also credit `global-countries`, with each source's license.
+- `getCountriesByCallingCode("+1")` now includes the countries with area-specific codes such as Jamaica (`+1-876`) and the Dominican Republic, and `"00351"` is read as `+351`.
+- `getCountry(code, { locale })` accepts `"pt-br"`, `"pt_BR"` and `"pt"` as Brazilian Portuguese.
+- `getAreaCode("+55")` returns `undefined` instead of area code 55, and `"+55 (011)"` is read as 11.
+- `/all` exports the `GlobalDatasetManifest` type, and `PublicDataset.id` is typed as `PublicDatasetId`.
+- CLI: `panorama help`, `--format=csv`, format names and dataset IDs in any case, and CSV chosen from an `.csv` output name when `--format` is left out.
+- Spreadsheets: a Wikipedia title that starts with `=`, `+`, `-` or `@` gets a leading `'`, so it can never run as a formula in Excel or LibreOffice; the PTAX spreadsheets name the ODbL in their source column.
+- Docs: `require()` needs Node.js 20.19+ on the 20.x line or 22.12+; the README example says to save it as `.mjs`; NOTICE lists Unicode CLDR and IANA tz; refreshed sizes and examples.
+- npm versions 0.2.0 and 0.2.1, which still contain the withdrawn ILOSTAT dataset, and the empty 0.0.0-stage placeholder are now deprecated on npm, with a message pointing to `@getpanorama/data@latest`. Nothing changes for 0.3.0 and later.
+
 ## 1.2.0
 
 Weekly trends compared with the usual, the trends as spreadsheets, Brazilian area codes (DDD), one brand pink and a documentation site.

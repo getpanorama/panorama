@@ -19,51 +19,55 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Countries and areas: geographic reference
 
-| | |
+| Item | Value |
 |---|---|
 | Dataset | `global-countries` |
-| Dataset version | 0.6.0 |
-| Imported on | 2026-12-23 |
+| Dataset version | 0.6.10 |
+| Imported on | 2026-12-24 |
 | Reference period | not applicable |
-| Records | `countriesOrAreas` 252, `withBoundary` 174, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 155, `languageNameCodes` 281 |
+| Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 154, `languageNameCodes` 280 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/global` |
-| Content SHA-256 | `c01bf194ae2655367c62d0db9a2c64fe6cd4a131ae9cdfb34e541afde1ee349f` |
+| Content SHA-256 | `64ea4d79d44dd73abbb29cba82e214c7dc9bde5a7c329b83165ffa9c2ddf30ef` |
 | To recompute | `countries` from `@getpanorama/data/global/countries` |
 
 **Sources**
 
 - [Natural Earth](https://www.naturalearthdata.com/): license [Public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 - [GeoNames](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-- [Twemoji flag graphics](https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [Unicode CLDR](https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main): license [Unicode License v3](https://www.unicode.org/license.txt).
+- [Twemoji flag graphics](https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [IANA Time Zone Database](https://www.iana.org/time-zones): license [Public domain](https://data.iana.org/time-zones/tz-link.html).
 
 **Known limitations**
 
 - Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.
 - Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.
+- capital and currencies are GeoNames countryInfo's and can lag behind real changes: in December 2026 it still lists the lev (BGN) for Bulgaria, which adopted the euro on 2026-01-01, and Nur-Sultan as the capital of Kazakhstan (Astana since 2022). Calling codes are GeoNames' too, with the corrections listed in transformations; Vatican City keeps its assigned +379, though calls reach it through Italy's +39.
+- timeZones follow the IANA zone.tab order, not importance: the first zone is not the country's main one (Brazil starts with America/Noronha, Ukraine with Europe/Simferopol).
+- sovereignEntity is Natural Earth's own label (SOVEREIGNT), kept as published; it is not a ruling on sovereignty (Natural Earth labels Palestine's as "Israel").
+- Kosovo's flag emoji (🇽🇰) is not a standard Unicode flag and shows as the letters XK on most systems; its SVG flag renders everywhere.
 - A boundary can be absent if no ISO alpha-3 match was found in the Natural Earth snapshot.
 - postalCode is GeoNames' format and pattern: it checks the shape of a code, not that the code exists, and it can be stricter than what people type (the Brazilian pattern requires the hyphen); it is null where GeoNames lists no postal system.
 - Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.
-- names.cldrPortuguese is null for codes CLDR does not name, such as the retired AN and CS.
 - languageNamesPortuguese holds null for language codes CLDR does not name.
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
-- Name files leave out codes the locale does not name, such as the retired AN and CS; names are CLDR's, not official short or long forms.
 - Language name files leave out rare languages CLDR does not name in that locale (between 51 and 153 of the 281 base codes GeoNames lists).
+- names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.
+- Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.
 
 ## GeoNames populated places: cities1000 extract
 
-| | |
+| Item | Value |
 |---|---|
 | Dataset | `global-cities` |
-| Dataset version | 0.3.0 |
-| Imported on | 2026-12-23 |
+| Dataset version | 0.3.1 |
+| Imported on | 2026-12-24 |
 | Reference period | not applicable |
-| Records | `places` 172,366, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295 |
+| Records | `places` 172,388, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/global/cities` |
-| Content SHA-256 | `200389ef1ac3c6412705f4f5f133b084279c96206d565cc668d0470052c414a4` |
+| Content SHA-256 | `f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a` |
 | To recompute | `cities` from `@getpanorama/data/global/cities` |
 
 **Sources**
@@ -82,7 +86,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Banco Central do Brasil PTAX: daily closing rates over the last year
 
-| | |
+| Item | Value |
 |---|---|
 | Dataset | `bcb-ptax` |
 | Dataset version | 0.2.1 |
@@ -106,7 +110,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Eurostat regional population on 1 January: NUTS level 3
 
-| | |
+| Item | Value |
 |---|---|
 | Dataset | `eurostat-nuts3-population` |
 | Dataset version | 0.1.0 |
@@ -133,16 +137,16 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Weekly trends: most read Wikipedia articles and news attention by country
 
-| | |
+| Item | Value |
 |---|---|
 | Dataset | `weekly-trends` |
-| Dataset version | 0.2.0 |
-| Imported on | 2026-12-23 |
+| Dataset version | 0.2.2 |
+| Imported on | 2026-12-24 |
 | Reference period | 2026-12-14 – 2026-12-20 |
-| Records | `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 234 |
+| Records | `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 233 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/trends` |
-| Content SHA-256 | `7f61bd7f346e4291b4ed87cd4bc7389460f5d00c9512ec8adbcf5c7054179166` |
+| Content SHA-256 | `8d28c40ffd03887e78ce270b1b4a499ea44d275f55d0721d47ce835c2d922ce7` |
 | To recompute | `wikipediaTrends` from `@getpanorama/data/trends` |
 
 **Sources**
@@ -164,16 +168,16 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Brazilian area codes (DDD) and the states they cover
 
-| | |
+| Item | Value |
 |---|---|
 | Dataset | `br-area-codes` |
-| Dataset version | 0.1.0 |
-| Imported on | 2026-12-23 |
+| Dataset version | 0.1.1 |
+| Imported on | 2026-12-24 |
 | Reference period | not applicable |
 | Records | `areaCodes` 67, `states` 27, `municipalities` 5,565 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/brazil/area-codes` |
-| Content SHA-256 | `c5a374c72fe68fc973a11e17bccd794173d49c40a6dd28671bcf9336ef5d9dcd` |
+| Content SHA-256 | `f353225ed9bc93805e4337dae8999e37b240bdf069295ff318df57913a0d32be` |
 | To recompute | `areaCodes` from `@getpanorama/data/brazil/area-codes` |
 
 **Sources**
@@ -183,5 +187,6 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 **Known limitations**
 
 - Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.
+- The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.
 - municipalities counts municipalities per code, not phone numbers or population.
 - A code that covers more than one state lists every state, the state with most municipalities first.

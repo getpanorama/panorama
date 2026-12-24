@@ -1,9 +1,9 @@
 {
   "id": "br-area-codes",
   "name": "Brazilian area codes (DDD) and the states they cover",
-  "datasetVersion": "0.1.0",
+  "datasetVersion": "0.1.1",
   "createdAt": "2026-12-23T23:53:57.956Z",
-  "importedAt": "2026-12-23T23:53:57.956Z",
+  "importedAt": "2026-12-24T04:33:06.923Z",
   "sourceUpdatedAt": "2019-04-09T16:41:52.000Z",
   "sources": [
     {
@@ -30,6 +30,7 @@
   ],
   "limitations": [
     "Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.",
+    "The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.",
     "municipalities counts municipalities per code, not phone numbers or population.",
     "A code that covers more than one state lists every state, the state with most municipalities first."
   ],
@@ -38,7 +39,7 @@
     "states": 27,
     "municipalities": 5565
   },
-  "contentSha256": "c5a374c72fe68fc973a11e17bccd794173d49c40a6dd28671bcf9336ef5d9dcd",
+  "contentSha256": "f353225ed9bc93805e4337dae8999e37b240bdf069295ff318df57913a0d32be",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

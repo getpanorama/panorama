@@ -22,6 +22,23 @@ export const nameLocales = Object.freeze([
   "sr-Latn", "sv", "sw", "ta", "te", "th", "tk", "tr", "uk", "ur", "uz", "vi", "yo", "yue", "yue-Hans", "zh", "zh-Hant", "zu",
 ]);
 
+/**
+ * The English display name of a country record: CLDR's modern name ("Türkiye", "Czechia", "Côte d’Ivoire"), unless
+ * CLDR's plain form is a disambiguation or a symbol form ("Congo - Kinshasa", "Myanmar (Burma)", "Bosnia & Herzegovina",
+ * "Hong Kong SAR China"); then Natural Earth's English name, then GeoNames'.
+ */
+export function englishDisplayName(names) {
+  const cldr = names.cldrEnglish;
+  // One spelling for the Saints, so they sort together: CLDR writes "St. Lucia" next to "Saint Helena".
+  const saint = (name) => name?.replace(/^St\. /, "Saint ");
+  // CLDR's "&" ("São Tomé & Príncipe") is only a short form: spelled out, the name keeps CLDR's accents.
+  if (cldr && !/\s-\s|\(|\bSAR\b/.test(cldr)) return saint(cldr.replace(/ & /g, " and "));
+  return saint(names.naturalEarthEnglish ?? names.geoNames ?? cldr);
+}
+
+/** ISO 3166-1 codes GeoNames still lists but ISO has withdrawn: Netherlands Antilles (2010), Serbia and Montenegro (2006). */
+export const retiredCountryCodes = Object.freeze(["AN", "CS"]);
+
 /** SHA-256 the manifest records for the name files: of `{ kind: { locale: names } }`, kinds and locales in order. */
 export function namesSha256(namesByKind) {
   const ordered = Object.fromEntries(Object.keys(nameKinds).filter((kind) => namesByKind[kind]).map((kind) =>

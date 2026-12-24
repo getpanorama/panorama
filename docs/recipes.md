@@ -17,7 +17,7 @@ const options = countries
 console.log(options.length, options.find((option) => option.value === "DE"));
 ```
 
-The same list in the visitor's language (104 languages, about 2.3 KB each):
+The same list in the visitor's language (104 languages, about 2 KB each):
 
 ```js
 import { countries } from "@getpanorama/data/global/countries";
@@ -66,16 +66,17 @@ console.log(`R$ ${price} ≈ ${dollars} (PTAX of ${usd.referenceDate})`);
 
 ## State, then city: a cascading select
 
-The user picks a state, then a city in it. Divisions and cities are linked by code: a city's `administrativeCodes.level1` is its division's `admin1Code`. `PPLX` places are neighborhoods or districts of a larger city, so leave them out of a city list.
+The user picks a state, then a city in it. States come from `global/divisions`, which loads no places; the cities of one country come from `loadCities`, only when asked. Divisions and cities are linked by code: a city's `administrativeCodes.level1` is its division's `admin1Code`. `PPLX` places are neighborhoods or districts of a larger city, so leave them out of a city list.
 
 ```js
-import { getAdministrativeDivisions, getCitiesByCountry } from "@getpanorama/data/global/cities";
+import { getAdministrativeDivisions } from "@getpanorama/data/global/divisions";
+import { loadCities } from "@getpanorama/data/global/cities/load";
 
 const states = [...getAdministrativeDivisions("BR")].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 const state = states.find((division) => division.code === "BR.29"); // the value the user picked
 if (!state) throw new Error("Unknown state");
 
-const cities = getCitiesByCountry("BR")
+const cities = (await loadCities("BR"))
   .filter((city) => city.featureCode !== "PPLX" && city.administrativeCodes.level1 === state.admin1Code)
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 

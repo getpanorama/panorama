@@ -98,8 +98,7 @@
       },
       "flagImage": {
         "type": [
-          "string",
-          "null"
+          "string"
         ]
       },
       "geoNamesId": {
@@ -143,10 +142,14 @@
           "object"
         ],
         "properties": {
+          "cldrEnglish": {
+            "type": [
+              "string"
+            ]
+          },
           "cldrPortuguese": {
             "type": [
-              "string",
-              "null"
+              "string"
             ]
           },
           "geoNames": {
@@ -168,6 +171,7 @@
           }
         },
         "required": [
+          "cldrEnglish",
           "cldrPortuguese",
           "geoNames",
           "naturalEarthEnglish",

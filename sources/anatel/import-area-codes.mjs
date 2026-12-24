@@ -87,6 +87,7 @@ const manifest = withDistributionMetadata(oldManifest, {
   ],
   limitations: [
     "Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.",
+    "The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.",
     "municipalities counts municipalities per code, not phone numbers or population.",
     "A code that covers more than one state lists every state, the state with most municipalities first.",
   ],

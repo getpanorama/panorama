@@ -77,7 +77,8 @@ test("the countries spreadsheet uses a decimal comma, and the committed copy is 
   assert.equal(vatican.areaKm2, 0.44);
   const [header, ...rows] = generated.replace(/^\ufeff/, "").trimEnd().split("\r\n").map((line) => line.split(";"));
   const area = header.indexOf('"area_km2"');
-  assert.equal(rows.find((row) => row[0] === `"${vatican.id}"`)[area], '"0,44"');
+  const id = header.indexOf('"id"');
+  assert.equal(rows.find((row) => row[id] === `"${vatican.id}"`)[area], '"0,44"');
   assert.ok(rows.every((row) => !row[area].includes(".")));
   // The private checkout keeps another spreadsheet under this name; only an export has the manifest.
   if (existsSync(resolve(root, ".panorama-export.json"))) assert.equal(await readFile(resolve(root, "downloads/paises-e-territorios.csv"), "utf8"), generated);
@@ -253,7 +254,7 @@ test("light subpaths load a small share of the packaged data", () => {
   const size = (path) => readFileSync(path.startsWith("file:") ? new URL(path) : path).length;
   const packaged = listJson(datasetRoot).reduce((sum, path) => sum + size(path), 0);
   for (const specifier of ["@getpanorama/data", "@getpanorama/data/catalog", "@getpanorama/data/global/countries",
-    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/names", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
+    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/divisions", "@getpanorama/data/global/names", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
     "@getpanorama/data/europe", "@getpanorama/data/trends", "@getpanorama/data/brazil/area-codes"]) {
     const loaded = observedDataImports(specifier, undefined, { collapse: false }).reduce((sum, path) => sum + size(path), 0);
     assert.ok(loaded <= packaged * 0.1, `${specifier} loads ${loaded} of ${packaged} packaged data bytes`);
@@ -268,6 +269,7 @@ test("root import loads no record snapshots; domain imports load only their own 
   const domainRecords = {
     "@getpanorama/data/global/cities": ["geography/global-cities/by-country/*", "geography/global-cities/divisions.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/global/cities/load": ["geography/global-countries/countries.json"],
+    "@getpanorama/data/global/divisions": ["geography/global-cities/divisions.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/global/names": [],
     "@getpanorama/data/global/boundaries": ["geography/global-countries/boundaries.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/economics/ptax": ["economics/bcb-ptax/history.json", "economics/bcb-ptax/observations.json"],
@@ -447,4 +449,80 @@ test("the npm package leaves the spreadsheets out, and the catalog names each on
       assert.ok(built.has(name), `${dataset.id}: ${name}`);
     }
   }
+});
+
+test("lookups accept what people write: shared +1 codes, 00 prefixes, lowercase locales and area code forms", async () => {
+  const { getCountriesByCallingCode, getCountry } = await import("@getpanorama/data/global/countries");
+  const plusOne = getCountriesByCallingCode("+1").map((country) => country.codes.iso2);
+  assert.ok(["US", "CA", "JM", "DO", "PR"].every((code) => plusOne.includes(code)), "+1 includes +1-876 and the other NANP areas");
+  assert.deepEqual(getCountriesByCallingCode("1876").map((country) => country.codes.iso2), ["JM"]);
+  assert.deepEqual(getCountriesByCallingCode("00351").map((country) => country.codes.iso2), ["PT"]);
+  for (const locale of ["pt-BR", "pt-br", "pt_BR", "pt"]) assert.equal(getCountry("BR", { locale })?.name, "Brasil", locale);
+  assert.equal(getCountry("BR", { locale: "en" })?.name, "Brazil");
+  const { getAreaCode, getStatesByAreaCode, getAreaCodesByState } = await import("@getpanorama/data/brazil/area-codes");
+  for (const code of ["11", "(11)", "011", "+55 11", "+55 (011)", "55 11"]) assert.equal(getAreaCode(code)?.areaCode, "11", code);
+  for (const code of ["+55", "+1 11", "999", "00"]) assert.equal(getAreaCode(code), undefined, code);
+  assert.deepEqual(getStatesByAreaCode("61").map((state) => state.isoCode), ["BR-GO", "BR-DF"]);
+  assert.equal(getAreaCodesByState("br-sp").length, 9);
+  assert.throws(() => getAreaCode(11), TypeError);
+});
+
+test("trends queries normalize their input, keep their order and return frozen rows", async () => {
+  const t = await import("@getpanorama/data/trends");
+  assert.deepEqual(t.getWikipediaTrends("pt_BR"), t.getWikipediaTrends("PT"));
+  assert.deepEqual(t.getWikipediaTrends("tlh"), []);
+  const brazil = t.getCountryWikipediaTrends("BR");
+  assert.deepEqual(t.getCountryWikipediaTrends("076"), brazil);
+  assert.deepEqual(t.getCountryWikipediaTrends("76"), []);
+  const all = t.getNewsAttention();
+  assert.deepEqual(all.map((row) => row.articles), all.map((row) => row.articles).toSorted((a, b) => b - a), "most covered first");
+  assert.ok(Object.isFrozen(t.getNewsAttention("BR")) && Object.isFrozen(t.wikipediaTrends[0]));
+  assert.throws(() => t.getNewsAttention(null), TypeError);
+  for (const row of t.wikipediaTrends.filter((item) => item.weeklyViews)) {
+    assert.equal(row.weeklyViews.length, 5, row.id);
+    assert.ok(row.baselineRatio === null || Number.isFinite(row.baselineRatio), row.id);
+  }
+});
+
+test("search finds older and keyboard-typed names; pt-BR names avoid CLDR's disambiguation forms", async () => {
+  const { searchCountries, getCountry, getCountriesByCallingCode } = await import("@getpanorama/data/global/countries");
+  for (const [query, iso2] of [["Czech Republic", "CZ"], ["Cote d'Ivoire", "CI"], ["Côte d'Ivoire", "CI"], ["United States of America", "US"], ["East Timor", "TL"]]) {
+    assert.ok(searchCountries(query).some((country) => country.codes.iso2 === iso2), query);
+  }
+  assert.equal(getCountry("CD", { locale: "pt-BR" }).name, "República Democrática do Congo");
+  assert.equal(getCountry("HK", { locale: "pt-BR" }).name, "Hong Kong");
+  assert.equal(getCountry("LC").name, "Saint Lucia");
+  assert.equal(getCountry("ST").name, "São Tomé and Príncipe");
+  assert.deepEqual(getCountriesByCallingCode("+1-721").map((country) => country.codes.iso2), ["SX"]);
+  assert.deepEqual(getCountriesByCallingCode("+383").map((country) => country.codes.iso2), ["XK"]);
+  assert.ok(!getCountriesByCallingCode("+870").some((country) => country.codes.iso2 === "PN"));
+});
+
+test("global/divisions lists states without loading places, and takes a short code with its country", async () => {
+  const divisions = await import("@getpanorama/data/global/divisions");
+  const cities = await import("@getpanorama/data/global/cities");
+  assert.equal(divisions.getAdministrativeDivisions("BR").length, 27);
+  assert.equal(divisions.getAdministrativeDivision("SP", "BR").isoCode, "BR-SP");
+  assert.equal(divisions.getAdministrativeDivision("df", "BRA").name, "Distrito Federal");
+  assert.equal(divisions.getAdministrativeDivision("SP"), undefined);
+  assert.equal(cities.getAdministrativeDivision, divisions.getAdministrativeDivision, "global/cities re-exports the same functions");
+  const { getAreaCode } = await import("@getpanorama/data/brazil/area-codes");
+  assert.equal(getAreaCode("0055 11")?.areaCode, "11");
+});
+
+test("the public countries spreadsheet is in Portuguese and safe to open in a spreadsheet", async () => {
+  const { publicCountriesCsv } = await import("../scripts/public-countries-csv.mjs");
+  const { readFile } = await import("node:fs/promises");
+  const countries = JSON.parse(await readFile(new URL("../datasets/geography/global-countries/countries.json", import.meta.url), "utf8"));
+  const currencies = JSON.parse(await readFile(new URL("../datasets/geography/global-countries/currency-names/pt.json", import.meta.url), "utf8"));
+  const lines = publicCountriesCsv(countries, currencies).replace(/^\ufeff/, "").trimEnd().split("\r\n");
+  const header = lines[0].split(";").map((cell) => cell.slice(1, -1));
+  const rows = lines.slice(1).map((line) => Object.fromEntries(line.split(";").map((cell, index) => [header[index], cell.slice(1, -1)])));
+  assert.deepEqual(header.slice(0, 3), ["nome", "nome_em_ingles", "codigo_iso2"]);
+  const brazil = rows.find((row) => row.codigo_iso2 === "BR");
+  assert.equal(brazil.nome, "Brasil");
+  assert.equal(brazil.moedas, "Real brasileiro");
+  assert.equal(rows.find((row) => row.codigo_iso2 === "JM").ddi_sem_mais, "1 876, 1 658");
+  assert.ok(rows.every((row) => !/^[=+\-@]/.test(row.ddi_sem_mais)), "no dialing code reads as a formula");
+  assert.equal(rows[0].nome, "Afeganistão", "sorted by the Portuguese name");
 });

@@ -4,7 +4,7 @@
  * Prefer domain subpaths when an application only needs one dataset.
  */
 export { getCountry, searchCountries, getCountriesByCallingCode, getCountriesByCurrency, countries, countriesManifest } from "./global/countries.js";
-export type { CountryQueryOptions, PanoramaLocale, CountryOrArea } from "./global/countries.js";
+export type { CountryQueryOptions, PanoramaLocale, CountryOrArea, GlobalDatasetManifest } from "./global/countries.js";
 export type { DeepReadonly } from "./shared/immutable.js";
 export { getCountryBoundary, countryBoundaries } from "./global/boundaries.js";
 export { loadCities, cityCountryCodes } from "./global/city-loader.js";

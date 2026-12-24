@@ -7,21 +7,23 @@ import { requireText } from "../shared/input.js";
 export type PanoramaLocale = "pt-BR" | "en";
 export interface CountryQueryOptions { locale?: PanoramaLocale; }
 function normalize(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("en");
+  // Straight and curly apostrophes are the same letter to a reader: "Côte d'Ivoire" finds "Côte d’Ivoire".
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc`´]/g, "'").trim().toLocaleLowerCase("en");
 }
 /**
  * The CLDR "pt" (Brazilian Portuguese) name first; Natural Earth's where CLDR has none or uses a disambiguation form
- * ("Congo - Kinshasa", "Mianmar (Birmânia)"); then the English name.
+ * ("Congo - Kinshasa", "Mianmar (Birmânia)", "Hong Kong, RAE da China"); then the English name.
  */
 function brazilianPortugueseName(country: DeepReadonly<CountryOrArea>): string {
-  const cldr = country.names.cldrPortuguese;
+  const cldr = country.names.cldrPortuguese?.replace(/, RAE da China$/, ""); // "Hong Kong, RAE da China" is plain "Hong Kong"
   const naturalEarth = country.names.naturalEarthPortuguese;
-  if (cldr && !(naturalEarth && /\s-\s|\(/.test(cldr))) return cldr;
+  if (cldr && !(naturalEarth && /\s-\s|\(|, RAE /.test(cldr))) return cldr;
   return naturalEarth ?? cldr ?? country.name;
 }
 function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: PanoramaLocale): DeepReadonly<CountryOrArea> {
   if (!locale) return country;
-  const name = locale === "pt-BR" ? brazilianPortugueseName(country) : country.names.naturalEarthEnglish ?? country.name;
+  // JavaScript callers often pass "pt-br", "pt_BR" or "pt"; anything else gets the English name.
+  const name = /^pt(?:[-_]br)?$/i.test(String(locale)) ? brazilianPortugueseName(country) : country.name;
   return name === country.name ? country : freezeSnapshot({ ...country, name }) as DeepReadonly<CountryOrArea>;
 }
 /**
@@ -44,7 +46,7 @@ export function getCountry(identifier: string, options: CountryQueryOptions = {}
  * substring; ties keep snapshot order.
  * @returns Frozen matches; `[]` for an empty query or no match.
  * @throws {TypeError} When `query` is not a string.
- * @example searchCountries("uni").map((country) => country.name) // ["United Arab Emirates", "United Kingdom", …, "Reunion", "Tunisia"]
+ * @example searchCountries("uni").map((country) => country.name) // ["U.S. Outlying Islands", "United Arab Emirates", "United Kingdom", "United States", "Réunion", "Tunisia"]
  */
 export function searchCountries(query: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea[]> {
   const normalizedQuery = normalize(requireText(query, "query"));
@@ -57,25 +59,27 @@ export function searchCountries(query: string, options: CountryQueryOptions = {}
     return value.includes(normalizedQuery) ? 3 : 4;
   };
   return freezeSnapshot(countries
-    .map((country, index) => ({ country, index, score: Math.min(...[country.name, country.names.geoNames, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
+    .map((country, index) => ({ country, index, score: Math.min(...[country.name, country.names.geoNames, country.names.naturalEarthEnglish, country.names.cldrEnglish, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
       .filter((name): name is string => Boolean(name)).map(rank)) }))
     .filter(({ score }) => score < 4)
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map(({ country }) => localizedCountry(country, options.locale)));
 }
 /**
- * Countries and areas that use a calling code. `"+1"` returns every country of the North American plan whose code is
- * exactly `+1`; a longer code such as `"+1 684"` or `"1-684"` returns the country with that area code (American Samoa).
+ * Countries and areas that use a calling code. `"+1"` returns every member of the North American plan, the United
+ * States and Canada as well as `+1-876` Jamaica and the other `+1-xxx` codes; a longer code such as `"+1 684"` or
+ * `"1-684"` returns only the country with that area code (American Samoa). A leading `00` counts as `+`.
  * @param code The calling code, with or without `+`, spaces or hyphens: `"+55"`, `"55"`, `"+1-684"`.
  * @returns Frozen matches in snapshot order; `[]` when no country uses the code.
  * @throws {TypeError} When `code` is not a string.
  * @example getCountriesByCallingCode("+351").map((country) => country.codes.iso2) // ["PT"]
  */
 export function getCountriesByCallingCode(code: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea[]> {
-  const digits = requireText(code, "code").replace(/\D/g, "");
+  // "00" is the international prefix ("00351"); "+1" also matches area-specific codes such as "+1-876" (Jamaica).
+  const digits = requireText(code, "code").replace(/\D/g, "").replace(/^00(?=\d)/, "");
   if (!digits) return freezeSnapshot([]) as DeepReadonly<CountryOrArea[]>;
   return freezeSnapshot(countries
-    .filter((country) => country.callingCodes.some((callingCode) => callingCode.replace(/\D/g, "") === digits))
+    .filter((country) => country.callingCodes.some((callingCode) => callingCode.replace(/\D/g, "") === digits || callingCode.split("-")[0].replace(/\D/g, "") === digits))
     .map((country) => localizedCountry(country, options.locale)));
 }
 /**

@@ -21,7 +21,7 @@ Reference data you can cite: offline, typed and sourced.
 
 Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. No API, no scraping, no stale JSON: every dataset ships in the package with its source, date and license.
 
-**What's inside:** 252 countries and territories, 172,366 places around the world, a year of PTAX exchange rates for 10 currencies, the population of 1,338 European regions, and what the world read and what the news covered last week.
+**What's inside:** 250 countries and territories, 172,388 places around the world, a year of PTAX exchange rates for 10 currencies, the population of 1,338 European regions, and what the world read and what the news covered last week.
 
 ```sh
 npm install @getpanorama/data
@@ -41,6 +41,8 @@ const nihon = await getCountryName("JP", "ja"); // "日本", in any of 104 langu
 console.log(japan?.capital, usd?.rateSell, cities.length, nihon);
 ```
 
+Save it as `index.mjs`, or run `npm pkg set type=module` once: the example uses ES modules and top-level `await`.
+
 Using an AI assistant? `npx @getpanorama/data mcp` gives it these datasets as tools, with sources ([setup](docs/cli.md#use-with-ai-assistants-mcp)).
 
 No code? Export any dataset from the terminal, offline:
@@ -53,14 +55,14 @@ npx @getpanorama/data export global-countries --format csv --output countries.cs
 
 | ID | Content | Source | Import |
 |---|---|---|---|
-| `global-countries` | 252 countries and territories, with outlines; country, currency and language names in 104 languages | Natural Earth, GeoNames, Unicode CLDR, IANA | `global/countries`, `global/names` |
-| `global-cities` | 172,366 places and 3,803 states and provinces | GeoNames | `global/cities/load` |
+| `global-countries` | 250 countries and territories, with outlines for 175 (small islands and city-states have none at this scale); country, currency and language names in 104 languages | Natural Earth, GeoNames, Unicode CLDR, IANA | `global/countries`, `global/names` |
+| `global-cities` | 172,388 places and 3,803 states and provinces | GeoNames | `global/cities/load`, `global/divisions` |
 | `bcb-ptax` | daily closing rates, 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
 | `eurostat-nuts3-population` | population of 1,338 European regions | Eurostat | `europe` |
 | `weekly-trends` | last week's most read Wikipedia articles (30 languages, by country) and news attention by country | Wikimedia, GDELT | `trends` |
 | `br-area-codes` | Brazil's 67 area codes (DDD) and the states each one covers | Anatel | `brazil/area-codes` |
 
-Dated snapshots, not live data. Node.js 18.20+ with `import`, 20.19+ with `require()`, zero dependencies. About 62 KB for countries in a bundle; cities load one country at a time, and names one language at a time (about 2.3 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
+Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 74 KB for countries in a bundle; cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
 
 ## Docs
 

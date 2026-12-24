@@ -10,6 +10,8 @@ import zlibSync from "node:zlib";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readCities, writeCityFiles } from "../sources/shared/city-files.mjs";
+import { baselineRatio, trendWeek, trendWeeks } from "../sources/trends/weekly-trends.mjs";
+import { withDistributionMetadata } from "../sources/shared/distribution-metadata.mjs";
 import { citiesRoutes, cldrRoutes, tzdataRoutes, crossrefRoutes, eurostatRoutes, globalRoutes, ilostatRoutes, ptaxRoutes, twemojiRoutes } from "./support/source-fixtures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -467,4 +469,32 @@ test("Brazilian area codes: Latin-1 file, codes that cross a state border, stabl
     assert.notEqual(changed.status, 0);
     assert.match(changed.stderr, /changed the columns/);
   });
+});
+
+test("baselineRatio compares the last week with the average of the ones before, and refuses gaps", () => {
+  assert.equal(baselineRatio([1, 2, 3, 4, 5]), 2);
+  assert.equal(baselineRatio([3, 3, 3, 3, 1]), 0.33);
+  assert.equal(baselineRatio([10, 10, 10, 10, 0]), 0);
+  // A week with no views before is a gap, not a zero: no ratio rather than "2.27×" for an article whose views fell.
+  for (const weekly of [[10, 0, 0, 0, 0], [0, 0, 0, 175658, 99571], [0, 0, 0, 0, 0], [0, 0, 0, 0, 9], [5], null, [1, null, 1, 1, 1], [1, 1, 1, 1, null], [1, 1, 1, 1, Number.NaN]]) {
+    assert.equal(baselineRatio(weekly), null, JSON.stringify(weekly));
+  }
+});
+
+test("trend weeks run Monday to Sunday in UTC and cross the year boundary", () => {
+  assert.equal(trendWeek(new Date("2026-12-20T23:59:00Z")).to, "2026-12-13", "on Sunday the current week is still incomplete");
+  assert.equal(trendWeek(new Date("2026-12-21T00:00:00Z")).to, "2026-12-20");
+  const newYear = trendWeek(new Date("2027-01-04T12:00:00Z"));
+  assert.deepEqual([newYear.from, newYear.to], ["2026-12-28", "2027-01-03"]);
+  const weeks = trendWeeks(trendWeek(new Date("2027-01-06T12:00:00Z")), 5);
+  assert.deepEqual([weeks[0][0], weeks.at(-1).at(-1)], ["2026-11-30", "2027-01-03"]);
+  assert.ok(weeks.every((days) => days.length === 7));
+});
+
+test("reviewed terms compare as a set: importers may list the same sources in another order", () => {
+  const source = (name, license) => ({ name, license, licenseUrl: `https://example.org/${name}` });
+  const reviewed = { id: "x", sources: [source("A", "CC0"), source("B", "CC BY 4.0")], redistribution: { status: "conditional" }, rightsReview: { status: "conditional" } };
+  const reordered = withDistributionMetadata(reviewed, { id: "x", sources: [source("B", "CC BY 4.0"), source("A", "CC0")] });
+  assert.deepEqual(reordered.rightsReview, reviewed.rightsReview);
+  assert.throws(() => withDistributionMetadata(reviewed, { id: "x", sources: [source("A", "CC0"), source("B", "CC BY-SA 4.0")] }), /source terms differ/);
 });

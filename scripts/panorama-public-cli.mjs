@@ -13,6 +13,7 @@ Usage:
   panorama --version
   panorama --help
 
+Without installing, type "npx @getpanorama/data" instead of "panorama" (plain "npx panorama" is someone else's package).
 Only the datasets bundled in this package are used. Run "panorama datasets <id>" for sources, rights and limitations.`;
 
 const isObject = (value) => typeof value === "object" && value !== null;
@@ -67,6 +68,8 @@ function csvFor(rows, { columns, jsonColumns, lists }) {
     if (value === null || value === undefined) return "";
     if (jsonColumns.includes(column)) return quote(JSON.stringify(value));
     if (Array.isArray(value)) return quote(value.join("|"));
+    // A Wikipedia title anyone can edit must not run as a formula in a spreadsheet; codes such as "+55" stay as they are.
+    if (column === "title" && /^[=+\-@\t\r]/.test(String(value))) return quote(`'${value}`);
     return quote(String(value));
   };
   return `${columns.map(quote).join(",")}\r\n${rows.map((row) => columns.map((column) => cell(at(row, column), column)).join(",")).join("\r\n")}\r\n`;
@@ -114,6 +117,7 @@ function recordCount({ counts }) {
 function extraCounts({ counts }) {
   const lines = [];
   if (Number.isInteger(counts.history)) lines.push(`History: ${counts.history} daily closings over the last year, in getCurrencyQuoteHistory`);
+  if (Number.isInteger(counts.newsCountries)) lines.push(`News attention: ${counts.newsCountries} countries, in getNewsAttention (not in this export; see the spreadsheet atencao-do-noticiario-por-pais.csv)`);
   if (Number.isInteger(counts.administrativeDivisions)) lines.push(`States and provinces: ${counts.administrativeDivisions}, in getAdministrativeDivisions`);
   return lines.map((line) => `${line}\n`).join("");
 }
@@ -129,8 +133,11 @@ export async function runPublicCli(context) {
   }
 }
 
-async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
-  if (!args.length || args.includes("--help") || args.includes("-h")) {
+async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr }) {
+  // "--format=csv" means "--format csv".
+  const args = given.flatMap((arg) => /^--(format|output)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
+  // Asked on the arguments as typed, so "--output=-h" is a file name, not a request for help.
+  if (!given.length || given[0] === "help" || given.includes("--help") || given.includes("-h")) {
     stdout.write(`${publicCliUsage}\n`);
     return 0;
   }
@@ -142,7 +149,7 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
   }
   if (args[0] === "datasets") {
     const { values, positionals: [id] } = parseArguments(args.slice(1), { flags: ["--json"], maxPositionals: 1 });
-    const result = id === undefined ? api.listDatasets() : api.getDataset(id);
+    const result = id === undefined ? api.listDatasets() : api.getDataset(id.toLowerCase());
     if (!result) throw new UsageError(`Dataset not found in this package: ${id}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row.rightsReview.status)}`).join("\n")}\n`);
@@ -152,10 +159,11 @@ async function run({ args, api, loadDataset, version, cwd, stdout, stderr }) {
   if (args[0] === "export") {
     const { values: options, positionals: [requestedId] } = parseArguments(args.slice(1), { options: ["--format", "--output"], maxPositionals: 1 });
     if (requestedId === undefined) throw new UsageError("Missing dataset ID for export.");
-    const dataset = api.getDataset(requestedId);
+    const dataset = api.getDataset(requestedId.toLowerCase());
     if (!dataset) throw new UsageError(`Dataset not found in this package: ${requestedId}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     const { id } = dataset;
-    const format = options["--format"] ?? "json";
+    // Without --format, a .csv output file means CSV; everything else defaults to JSON.
+    const format = options["--format"]?.toLowerCase() ?? (extname(options["--output"] ?? "").toLowerCase() === ".csv" ? "csv" : "json");
     if (format !== "json" && format !== "csv") throw new UsageError(`Unsupported format: ${format}. Choose json or csv.`);
     const output = options["--output"];
     if (typeof loadDataset !== "function") throw new Error("Dataset loader is unavailable in this CLI context.");

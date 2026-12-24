@@ -1,6 +1,6 @@
 # Panorama CLI
 
-The `@getpanorama/data` package includes a command line tool (`panorama`; without installing, `npx @getpanorama/data`). It works only on the snapshots in the package. It calls no provider, updates no file, fills in no missing values, and deploys nothing.
+The `@getpanorama/data` package includes a command line tool (`panorama`; without installing, `npx @getpanorama/data`). It lists and exports datasets and runs the MCP server; to look up one record, use the library or the MCP tools. It works only on the snapshots in the package. It calls no provider, updates no file, fills in no missing values, and deploys nothing.
 
 ## Use with AI assistants (MCP)
 
@@ -31,6 +31,7 @@ Tools, all read-only:
 | `get_exchange_rates` | PTAX rates in reais: the latest closing or a date range |
 | `get_trends` | last week's most read Wikipedia articles, by language or by country, and how much the news covered each country, each with the four weeks before; `sort: "baselineRatio"` puts what stands out first |
 | `get_area_codes` | Brazilian area codes (DDD): the states a code covers, or the codes of a state |
+| `get_region_population` | population of European NUTS 3 regions (Eurostat), by code, name or country |
 | `list_sources` | datasets, sources, licenses, versions and limitations |
 
 Ask, for example: "Which cities in São Paulo state have over a million people?", "What did Brazil read on Wikipedia last week, and how much was it in the news?" or "How did the dollar move in reais in January?".
@@ -53,7 +54,7 @@ panorama export global-cities --format json --output places.json
 panorama export bcb-ptax --format csv
 ```
 
-Without `--format`, the output is JSON. `--output` writes the records to the given path and also creates a `<file>.meta.json` sidecar. The sidecar has the original manifest, the snapshot's version and hash, the SHA-256 of the exported file, the period, sources and attributions, the rights review, limitations, schema, keys, format and count. Without `--output`, the records go to stdout and the CLI writes a JSON provenance object to stderr.
+Without `--format`, the output is JSON, or CSV when `--output` ends in `.csv`. `--output` writes the records to the given path and also creates a `<file>.meta.json` sidecar. The sidecar has the original manifest, the snapshot's version and hash, the SHA-256 of the exported file, the period, sources and attributions, the rights review, limitations, schema, keys, format and count. Without `--output`, the records go to stdout and the CLI writes a JSON provenance object to stderr.
 
 CSV is UTF-8, comma-separated, with a header and CRLF line endings, and flat: nested fields become their own columns (`codes.iso2`, `names.cldrPortuguese`, `administrativeCodes.level1`), arrays of simple values are joined with `|` (`timeZones`), and a list of small records becomes parallel columns joined with `|` (`currencies.code`, `currencies.name`). Nulls and missing fields are empty cells. The sidecar lists the columns, and `jsonColumns` names any column that still had to hold JSON (none in the current datasets). The spreadsheets attached to each GitHub Release are a different format: they use `;` and Portuguese column names, for spreadsheet apps in Portuguese locales.
 
@@ -76,7 +77,7 @@ Available IDs:
 | `1` | Read, write or integrity failure |
 | `2` | Invalid usage: command, ID, format, unknown or repeated option, missing value or extra argument |
 
-Errors go to stderr; on invalid usage, nothing is written to stdout or to disk. Options take a space (`--format csv`, not `--format=csv`). To write to a file whose name starts with `-`, use `./-name`. `--format` wins over the extension of `--output`; if they differ, the CLI writes the requested format and warns on stderr.
+Errors go to stderr; on invalid usage, nothing is written to stdout or to disk. Options take a space or an equals sign (`--format csv` or `--format=csv`); format names and dataset IDs ignore case. To write to a file whose name starts with `-`, use `./-name`. `--format` wins over the extension of `--output`; if they differ, the CLI writes the requested format and warns on stderr.
 
 `panorama datasets` loads only the manifests and the lightweight catalog. `panorama export <id>` imports only the requested domain's file, when needed. Exporting `global-cities` or `eurostat-nuts3-population` also loads `global-countries`, which the API needs for territorial relations, but loads no other record snapshot.
 

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Docs: added a country's neighbors recipe.
+
 
 ## 1.3.0
 

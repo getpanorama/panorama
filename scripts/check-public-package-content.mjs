@@ -9,7 +9,7 @@ const allowedDatasets = new Set([
   "global-countries", "global-cities", "bcb-ptax", "eurostat-nuts3-population", "weekly-trends", "br-area-codes",
 ]);
 const expectedPackageFiles = new Set([
-  "dist-public", "!dist-public/downloads", "README.md", "llms.txt", "docs/recipes.md", "NOTICE", "CITATION.cff", "DATA-LICENSES.md", "docs/agents.md",
+  "dist-public", "!dist-public/downloads", "!dist-public/.panorama-public-build", "README.md", "llms.txt", "docs/recipes.md", "NOTICE", "CITATION.cff", "DATA-LICENSES.md", "docs/agents.md",
   "docs/cli.md", "docs/public-api.md", "docs/data-trust.md", "docs/VERSIONING.md",
   "docs/examples/python/README.md", "docs/examples/python/query_countries.py", "docs/examples/typescript/query.ts",
   "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE", "LICENSES/ODbL-1.0.txt", "LICENSES/Unicode-3.0.txt", "GOVERNANCE.md",

@@ -49,7 +49,7 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 | `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `cityCountryCodes` | GeoNames |
 | `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
-| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once, about 19 MB); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
+| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once, about 19 MB of JSON); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Central Bank of Brazil PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
 | `@getpanorama/data/trends` | `getWikipediaTrends(language)`, `getCountryWikipediaTrends(country)`, `getNewsAttention(country?)`, `wikipediaTrendLanguages`, `wikipediaTrends`, `newsAttention`, `weeklyTrendsManifest` | Wikimedia pageviews + GDELT |
@@ -62,7 +62,7 @@ What each import loads: `global/cities` brings every place and division at once;
 
 The subpaths also export the types of their functions and records. Use `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`. Each subpath also has a `default` condition, so `require()` resolves the same ES modules.
 
-Every subpath also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
+Every subpath that returns records (all but the root, `catalog` and `global/names`) also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
 
 ## What the records look like
 
@@ -82,7 +82,7 @@ Trimmed examples; the TypeScript types list every field.
   "administrativeCodes": { "level1": "27", "level2": "3509502" }, "featureCode": "PPL", "population": 1031554,
   "latitude": -22.90556, "longitude": -47.06083, "timezone": "America/Sao_Paulo" }
 
-// getCurrencyQuotes("USD")[0], the closing of 2026-12-23 (each weekly release brings the latest)
+// getCurrencyQuotes("USD")[0]: one closing, as an example (each release brings the latest)
 { "baseCurrency": "USD", "quoteCurrency": "BRL", "referenceDate": "2026-12-23", "rateBuy": 5.6562, "rateSell": 5.6568,
   "observationAt": "2026-12-23 13:09:22.115922", "bulletinType": "Fechamento" }
 ```
@@ -147,7 +147,7 @@ editableCountry.names.geoNames = "The application's local name";
 
 const editableCities = getCitiesByCountry("BR")
   .map((city) => structuredClone(city) as Mutable<GlobalCity>);
-editableCities[0].name = "The application's local name";
+editableCities[0]!.name = "The application's local name";
 ```
 
 The clone is the application's copy, not an update to the snapshot. For a projection only, prefer picking the fields you need over cloning whole objects.

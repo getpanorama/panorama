@@ -4,7 +4,7 @@ What comes next for Panorama, and why. This is a plan, not a promise of dates: p
 
 ## What Panorama is
 
-The stable facts about the world that software needs, offline, versioned and verifiable: countries, their divisions and places, names, flags, codes and time zones. Brazil is the first region done with extra care, linked to that core. Panorama grows deeper in this core before it grows wider.
+The stable facts about the world that software needs, offline, versioned and verifiable: countries, their divisions and places, names, flags, codes and time zones. Brazil is the first region covered in depth, linked to that core. Panorama grows deeper in this core before it grows wider.
 
 The datasets sit in three layers:
 

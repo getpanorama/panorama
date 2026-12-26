@@ -26,8 +26,8 @@ export function getCurrencyQuotes(baseCurrency?: string): DeepReadonly<CurrencyQ
 
 /** Inclusive date range for {@link getCurrencyQuoteHistory}; dates are `YYYY-MM-DD`. */
 export interface CurrencyQuoteHistoryOptions {
-  readonly from?: string;
-  readonly to?: string;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
 }
 
 const isoDate = (value: unknown, parameter: string): string | undefined => {
@@ -47,12 +47,15 @@ const isoDate = (value: unknown, parameter: string): string | undefined => {
  * @param baseCurrency ISO 4217 code such as `"EUR"` (case-insensitive).
  * @param options `from` and `to` as `YYYY-MM-DD`, both inclusive.
  * @returns Frozen quotes; `[]` for an unknown currency, a range with no bulletin, or `from` after `to`.
- * @throws {TypeError} When `baseCurrency`, `from` or `to` is not a string.
+ * @throws {TypeError} When `baseCurrency`, `from` or `to` is not a string, or `options` is not an object.
  * @throws {RangeError} When `from` or `to` is not a real `YYYY-MM-DD` date.
  * @example getCurrencyQuoteHistory("USD", { from: "2026-12-01", to: "2026-12-31" })
  */
 export function getCurrencyQuoteHistory(baseCurrency: string, options: CurrencyQuoteHistoryOptions = {}): DeepReadonly<CurrencyQuote[]> {
   const code = requireText(baseCurrency, "baseCurrency").toUpperCase();
+  if (options !== null && options !== undefined && (typeof options !== "object" || Array.isArray(options))) {
+    throw new TypeError("options must be an object such as { from: \"2026-12-01\" }");
+  }
   const { from: fromOption, to: toOption } = options ?? {};
   const from = isoDate(fromOption, "from");
   const to = isoDate(toOption, "to");

@@ -31,13 +31,17 @@ const legacyLanguages: Readonly<Record<string, string>> = { nb: "no", iw: "he", 
  * @example resolveCountryNameLocale("pt-AO") // "pt-PT"
  */
 export function resolveCountryNameLocale(locale: string): string | undefined {
-  const parts = requireText(locale, "locale").replace(/_/g, "-").split("-").filter(Boolean);
+  const all = requireText(locale, "locale").replace(/_/g, "-").split("-").filter(Boolean);
+  // Extensions and private use ("fr-CA-u-nu-latn", "en-x-test") start at a one-letter subtag and do not name a locale.
+  const singleton = all.findIndex((part, index) => index > 0 && part.length === 1);
+  const parts = singleton === -1 ? all : all.slice(0, singleton);
   // Browsers still send legacy or macrolanguage tags: Norwegian Bokmål "nb", old Hebrew "iw", Indonesian "in", Tagalog "tl".
   const language = legacyLanguages[(parts[0] ?? "").toLowerCase()] ?? (parts[0] ?? "").toLowerCase();
   if (parts.length) parts[0] = language;
   const script = parts.slice(1).find((part) => /^[a-z]{4}$/i.test(part));
   const region = parts.slice(1).find((part) => /^([a-z]{2}|\d{3})$/i.test(part))?.toUpperCase();
-  const candidates = [parts.join("-"), script ? `${language}-${script}` : "", ...(language === "pt" && region && region !== "BR" ? ["pt-PT"] : []),
+  // "en-Latn-GB" and "en-GB-oxendict" are British English: try the language with the region alone too.
+  const candidates = [parts.join("-"), script ? `${language}-${script}` : "", region ? `${language}-${region}` : "", ...(language === "pt" && region && region !== "BR" ? ["pt-PT"] : []),
     ...(language === "es" && region && !spainSpanishRegions.has(region) ? ["es-419"] : []),
     ...(language === "zh" && !script && region && traditionalChineseRegions.has(region) ? ["zh-Hant"] : []), language];
   for (const candidate of candidates) {
@@ -143,8 +147,9 @@ export async function getCountryName(code: string, locale: string): Promise<stri
   return names && Object.hasOwn(names, wanted) ? names[wanted] : undefined;
 }
 
-// The Turkish dotless "ı" folds to "i", so "ırak" finds Irak like "IRAK" does.
-const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("en").replace(/ı/g, "i");
+// The Turkish dotless "ı" folds to "i", so "ırak" finds Irak like "IRAK" does; straight and curly apostrophes match
+// ("Côte d'Ivoire" finds CLDR's "Côte d’Ivoire"), and NFKD folds fullwidth letters.
+const normalize = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc`´]/g, "'").trim().toLocaleLowerCase("en").replace(/ı/g, "i");
 
 /**
  * Finds the ISO alpha-2 code of a country by its exact name in one language, ignoring case and accents.

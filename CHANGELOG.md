@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.3
+
+A sturdier MCP server and command line, better name matching, and a plainer README.
+
+- Docs: the README lists the datasets in plain groups (the world, Brazil, also included) without the internal layer terms; the reasoning behind the groups stays in the roadmap.
+- `findCountryCodeByName` matches a straight apostrophe ("Côte d'Ivoire"); `searchCountries` folds the Turkish dotless "ı" and fullwidth letters; `resolveCountryNameLocale` keeps the region in tags such as `en-Latn-GB` and `fr-CA-u-nu-latn`.
+- `getWikipediaTrends("nb-NO")` gives the Norwegian edition and `"zh-yue"` (Cantonese) gives `[]` instead of the Chinese list. `getCurrencyQuoteHistory` refuses options that are not an object (a date passed in their place returned the whole year), and its option types accept an explicit `undefined`, as does `locale`. `getCityAdministrativeDivision` throws a `TypeError` for something that is not a place.
+- `getAdministrativeDivision` documents that a short code is read as ISO 3166-2 first (in Japan, ISO "13" is Tokyo and GeoNames "13" is Hyōgo). `DeepReadonly` is exported from `global/data` and `brazil/area-codes` too.
+- MCP: quits quietly when the client goes away (it crashed on EPIPE); refuses a request with a null id; answers batches; says when a language for names is unknown or an argument would be ignored (`language` with news trends, `code` with `state`); caps `translate_names` at 300 codes.
+- CLI: an export with a directory in the way stops before touching anything (it could replace the file and then fail); `--output -h` is a missing value, not a request for help; unknown options are always quoted.
+- Docs: corrected place count and flag note in DATA-LICENSES.md, the bundle size, and the PTAX example.
+
 ## 1.3.2
 
 Clearer guidance for AI assistants and contributors, a nearest-city recipe from an outside contributor, a fixed spreadsheet and PTAX rates up to 2026-12-24.

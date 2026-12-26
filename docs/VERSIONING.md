@@ -22,4 +22,4 @@ Release candidates use pre-release suffixes (`-alpha.N`, `-rc.N`). Removed IDs g
 
 ## Withdrawing a dataset over unresolved rights
 
-If a dataset's redistribution terms cannot be confirmed at the official source, it is withdrawn from the distribution in the next version, even if that removes a subpath (`@getpanorama/data/labor`, in the case of ILOSTAT). Before `1.0.0` this bumps the MINOR version and is announced in the changelog. Versions already published stay available; marking them with `npm deprecate` is a separate decision, made after an impact analysis.
+If a dataset's redistribution terms cannot be confirmed at the official source, it is withdrawn from the distribution in the next version, even if that removes a subpath (`@getpanorama/data/labor`, in the case of ILOSTAT). It is announced in the changelog and, because a license requires it, does not wait for a new MAJOR version. Versions already published stay available; marking them with `npm deprecate` is a separate decision, made after an impact analysis.

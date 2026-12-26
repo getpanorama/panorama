@@ -25,7 +25,7 @@ const trendLanguageAliases: Readonly<Record<string, string>> = { nb: "no", nn: "
 export function getWikipediaTrends(language: string): DeepReadonly<WikipediaTrend[]> {
   const [first = "", second = ""] = requireText(language, "language").replace(/_/g, "-").split("-").map((part) => part.toLowerCase());
   // Browsers send "nb-NO" for Norwegian (the "no" edition) and a few legacy tags; "zh-yue" is Cantonese, not Chinese.
-  const wanted = /^[a-z]{3}$/.test(second) && first === "zh" ? second : (trendLanguageAliases[first] ?? first);
+  const wanted = /^[a-z]{3}$/.test(second) && first === "zh" ? second : (Object.hasOwn(trendLanguageAliases, first) ? trendLanguageAliases[first]! : first);
   return freezeSnapshot(wikipediaTrends.filter((row) => row.scope === "language" && row.language === wanted));
 }
 

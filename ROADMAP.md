@@ -30,7 +30,7 @@ The datasets sit in three layers:
 
 - **Browser explorer:** a static page on GitHub Pages to look up the data without installing anything, and without a server.
 - **Changes between versions:** show what was added, removed or changed in a dataset from one version to the next.
-- **Python package:** today Python reads the package's CSV and JSON files; a dedicated package only if there is demand.
+- **Python package:** today Python reads the spreadsheets attached to each release; a dedicated package only if there is demand.
 
 ## How a new dataset gets in
 

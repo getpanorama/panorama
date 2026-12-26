@@ -4,7 +4,11 @@ The exports are offline and deterministic for the same local files. The root `@g
 
 ## Requirements
 
-Node.js 18.20 or later, no dependencies. The package is made of ES modules: use `import` from Node.js 18.20, or `require()` from Node.js 20.19 (20.x line) or 22.12 and later, which load ES modules natively (some of those releases print an experimental warning). Types work from TypeScript 5.0 with `moduleResolution` set to `NodeNext` or `Bundler`; a CommonJS TypeScript project (`.cts`, or `"type": "commonjs"`) needs TypeScript 5.8 or later with `module: nodenext`, and the old `node10` resolution (the default for `module: commonjs`) does not find the subpath types. It also runs on Bun, on Deno and in the browser through a bundler. On Node.js 18.20 and on 20.x before 20.19, importing prints an experimental warning about JSON modules; it is harmless. The data files use JSON import attributes: Vite, esbuild, webpack and Bun read them as they are, Rollup needs `@rollup/plugin-json`. Jest in its default CommonJS mode cannot load ES modules; use Vitest or Jest's ES module mode. On Cloudflare Workers, countries, names and divisions fit the free plan's size limit, but importing places bundles every country (about 5 MB gzipped), because Workers does not split code.
+- **Node.js:** 18.20 or later, no dependencies. The package is made of ES modules: use `import` from Node.js 18.20, or `require()` from Node.js 20.19 (20.x line) or 22.12 and later, which load ES modules natively (some of those releases print an experimental warning). On Node.js 18.20 and on 20.x before 20.19, importing prints an experimental warning about JSON modules; it is harmless.
+- **TypeScript:** 5.0 or later with `moduleResolution` set to `NodeNext` or `Bundler`. A CommonJS TypeScript project (`.cts`, or `"type": "commonjs"`) needs TypeScript 5.8 or later with `module: nodenext`; the old `node10` resolution (the default for `module: commonjs`) does not find the subpath types.
+- **Bun, Deno and browsers:** through a bundler. The data files use JSON import attributes: Vite, esbuild, webpack and Bun read them as they are; Rollup needs `@rollup/plugin-json`.
+- **Jest:** its default CommonJS mode cannot load ES modules; use Vitest or Jest's ES module mode.
+- **Cloudflare Workers:** countries, names and divisions fit the free plan's size limit, but importing places bundles every country (about 5 MB gzipped), because Workers does not split code.
 
 ```js
 const { getCountry } = require("@getpanorama/data/global/countries"); // Node.js 20.19+ (20.x) or 22.12+
@@ -27,7 +31,9 @@ Install size is about 24 MB, most of it places, but a bundle only carries the pa
 | `trends` | about 140 KB, plus the country catalog |
 | `brazil/area-codes` | about 2 KB |
 
-For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once and returns them without `await`; use it in scripts and servers that query many countries. For states and provinces alone, `global/divisions` loads no places.
+For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once (about 19 MB of JSON before compression) and returns them without `await`; use it in scripts and servers that query many countries. For states and provinces alone, `global/divisions` loads no places.
+
+`global/cities`, `europe` and `trends` also load the country catalog, to resolve `countryId` and codes; no subpath loads another domain's records. On Node, `@getpanorama/data/all` loads every dataset; in a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included.
 
 ## When another package fits better
 
@@ -49,71 +55,29 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 | `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `cityCountryCodes` | GeoNames |
 | `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
-| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once, about 19 MB of JSON); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
+| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Central Bank of Brazil PTAX |
-| `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS3 |
+| `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS 3 |
 | `@getpanorama/data/trends` | `getWikipediaTrends(language)`, `getCountryWikipediaTrends(country)`, `getNewsAttention(country?)`, `wikipediaTrendLanguages`, `wikipediaTrends`, `newsAttention`, `weeklyTrendsManifest` | Wikimedia pageviews + GDELT |
 | `@getpanorama/data/brazil/area-codes` | `getAreaCode(code)`, `getStatesByAreaCode(code)`, `getAreaCodesByState(state)`, `areaCodes`, `areaCodesManifest` | Anatel |
 | `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadata of the six included datasets only |
 
-What each import loads: `global/cities` brings every place and division at once; in the browser, prefer `global/cities/load`, which loads one country per call. On Node, `@getpanorama/data/all` loads every dataset. In a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included; the domain subpath still makes the dependency explicit.
+`@getpanorama/data/package.json` is exported too, for tools that read the installed version. Each subpath also has a `default` condition, so `require()` resolves the same ES modules.
 
-`@getpanorama/data/global/cities`, `@getpanorama/data/europe` and `@getpanorama/data/trends` use the country catalog to resolve `countryId`/codes. Those dependencies also load the country snapshot; they do not load PTAX records or other domains. `global/countries` and `economics/ptax` are isolated from other record snapshots. Country outlines live only in `global/boundaries`, `global/cities/load` loads one country's places on demand and `global/names` one language on demand; the [bundle size](#bundle-size) table has the numbers.
+### Types
 
-The subpaths also export the types of their functions and records. Use `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`. Each subpath also has a `default` condition, so `require()` resolves the same ES modules.
+The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`.
 
 Every subpath that returns records (all but the root, `catalog` and `global/names`) also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
 
-## What the records look like
+## Common behavior
 
-Trimmed examples; the TypeScript types list every field.
-
-```jsonc
-// getCountry("BR")
-{ "id": "panorama:global:country:cef00b15-…", "name": "Brazil", "codes": { "iso2": "BR", "iso3": "BRA", "isoNumeric": "076" },
-  "names": { "geoNames": "Brazil", "naturalEarthPortuguese": "Brasil", "cldrPortuguese": "Brasil", … },
-  "capital": "Brasilia", "currencies": [{ "code": "BRL", "name": "Real" }], "flagEmoji": "🇧🇷", "timeZones": ["America/Noronha", …, "America/Sao_Paulo", …] }
-
-// getAdministrativeDivision("BR.29")
-{ "code": "BR.29", "countryCode": "BR", "admin1Code": "29", "name": "Goiás", "asciiName": "Goias", "geoNamesId": "3462372" }
-
-// a place from getCitiesByCountry("BR")
-{ "id": "panorama:global:place:geonames:3467865", "name": "Campinas", "countryCode": "BR",
-  "administrativeCodes": { "level1": "27", "level2": "3509502" }, "featureCode": "PPL", "population": 1031554,
-  "latitude": -22.90556, "longitude": -47.06083, "timezone": "America/Sao_Paulo" }
-
-// getCurrencyQuotes("USD")[0]: one closing, as an example (each release brings the latest)
-{ "baseCurrency": "USD", "quoteCurrency": "BRL", "referenceDate": "2026-12-23", "rateBuy": 5.6562, "rateSell": 5.6568,
-  "observationAt": "2026-12-23 13:09:22.115922", "bulletinType": "Fechamento" }
-```
-
-Countries also carry `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and `postalCode` (`{ format: "#####-###", pattern: "^(?:\\d{5}-\\d{3})$" }`, or `null`), all from GeoNames. `searchCountries` puts exact names first, then names that start with the query, then any match.
-
-## Flag images
-
-Every country has an SVG flag (Twemoji, CC BY 4.0: credit "Flags: Twemoji by Twitter, Inc. and contributors, CC BY 4.0"). `flagImage` is its name inside the package (`"flags/br.svg"`); import it as `@getpanorama/data/flags/br.svg`. With a bundler: `new URL("@getpanorama/data/flags/br.svg", import.meta.url)`, or Vite's `?url` suffix. Next to the visible country name, give the image an empty `alt=""`; on its own, `alt` should be the country name. `flagEmoji` is plain text: Windows does not draw flag emoji and shows the two letters ("BR"), and a screen reader reads it aloud, so keep it out of the start of an option label.
-
-`@getpanorama/data/package.json` is exported too, for tools that read the installed version.
-
-## Results and filters
-
-- `locale: "pt-BR"` uses the Brazilian Portuguese name from Unicode CLDR (`names.cldrPortuguese`, 250 countries and territories): `AM` is "Armênia", `SG` "Singapura". Where CLDR has no name, or uses a disambiguation form ("Congo - Kinshasa", "Mianmar (Birmânia)"), the Natural Earth 1:110m name is used instead (`names.naturalEarthPortuguese`). Without `locale`, `name` is the modern English name from CLDR (`names.cldrEnglish`: "Türkiye", "Czechia", "Côte d’Ivoire"), or Natural Earth's where CLDR uses a disambiguation form; the older forms stay in `names` and in search ("Turkey" still finds Türkiye). `locale` changes only `name`: other fields stay as the source has them (`capital` is still "Brasilia"). Any other `locale` value is ignored and gives the English name (TypeScript allows only `"pt-BR"` and `"en"`). For other languages, including European Portuguese, use [`global/names`](#country-names-in-other-languages): `await getCountryName("KE", "pt-PT")` is "Quénia". Every function in `global/names`, like every `load*` function, returns a promise.
-- `searchCountries` ignores case and accents and also searches the CLDR names: "singapura", "SINGAPURA" and "Armênia" find the country, and so does "singapore".
-- `timeZones` lists the country's IANA time zones (tzdata 2026f, `zone.tab`), such as `"America/Sao_Paulo"`, in `zone.tab` order: the first is not the main one (Brazil's starts with `America/Noronha`); use them directly with `Intl.DateTimeFormat`. A zone newer than the runtime's tzdata is refused by its `Intl`: `America/Coyhaique` (tzdata 2025b) throws `RangeError` on Node 22.12.0 (checked in CI) and works with tzdata 2025b or newer (`process.versions.tz`). It is empty where `zone.tab` does not list the code (for example, `XK`).
-- `languageNamesPortuguese` holds the Portuguese name of each code in `languages`, in the same order (CLDR; `null` where there is no name).
-
-- Places come from GeoNames as they are. `featureCode` is the [GeoNames feature code](https://www.geonames.org/export/codes.html): mostly `PPLC` (capital), `PPLA` to `PPLA5` (seat of an administrative division), `PPL` (populated place) and `PPLX` (a section of a larger place, such as a district of São Paulo). Leave out `PPLX` in a city list: `.filter((city) => city.featureCode !== "PPLX")`. Some names have no accents (`"Agua Rasa"`), as GeoNames records them, and `population` can be `null`.
-- PTAX `observationAt` is the time of the bulletin as the Central Bank publishes it: `YYYY-MM-DD HH:mm:ss` with fractional seconds, Brasília local time, with no offset (not ISO 8601). Use `referenceDate` for the day. `bulletinType` keeps the source's Portuguese term; the package ships only closing bulletins, `"Fechamento"`.
-- Lookups by identifier return `undefined` when there is no country; list functions return `[]` for a filter without results.
-- `getCurrencyQuotes` takes an ISO currency code such as `USD` and returns the latest closing rate, in Brazilian reais; without an argument, the latest of each currency.
-- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` returns the daily closing rates of the period, oldest first, with inclusive `YYYY-MM-DD` dates. Without `from` and `to`, it returns the whole last year. Dates in another format, or that do not exist (`2026-02-30`), throw `RangeError`; with `from` after `to`, the result is `[]`; days without a bulletin simply do not appear.
-- `getEuropeanRegionalPopulation` takes a NUTS3 code or the parent country by Panorama ID, ISO code or NUTS prefix (`EL` is the same as `GR`). A country query returns the NUTS3 regions observed for 2025.
-- Filtered lists return `[]` for unknown identifiers or filters without matches. An unknown currency and an unrecognized country return `[]`. The API does not tell these cases apart from a valid filter without data. Single lookups return `undefined` when they find no record; they do not throw for an ordinary absence.
-- Missing required text arguments, or ones of another type, throw `TypeError` naming the parameter; the `load*` functions and `global/names` reject their promise instead. In optional filters (`getCurrencyQuotes(code?)`, `getNewsAttention(country?)`, `getEuropeanRegionalPopulation(code?)`), only `undefined` means "no filter": `getNewsAttention(getCountry("XX")?.codes.iso2)` returns every country, so check a lookup before passing it on. Empty text is treated as an unknown value and returns `[]`.
-- A "city" in the API (`loadCities`, `GlobalCity`) is a GeoNames populated place: towns, district seats and, with `featureCode` `PPLX`, neighborhoods. Brazilian places carry their municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name.
-- Snapshots, manifests and returned collections are deeply frozen at runtime and typed read-only. Queries build a new result list but reuse frozen records instead of copying large objects.
-- `getCitiesByCountry()` builds a per-country index on demand on the first query; later calls reuse the index, still returning new arrays and frozen records.
-- `listDatasets()`, `getDataset()` and `getSchemaCatalog()` return mutable copies of the metadata. Changing them affects neither the internal metadata nor the snapshots.
+- **Nothing found:** single lookups return `undefined`; they do not throw for an ordinary absence. Filtered lists return `[]` for unknown identifiers or filters without matches: an unknown currency and an unrecognized country return `[]`, and the API does not tell these cases apart from a valid filter without data. Empty text is treated as an unknown value.
+- **Wrong arguments:** missing required text arguments, or ones of another type, throw `TypeError` naming the parameter; the `load*` functions and `global/names` reject their promise instead. Malformed dates throw `RangeError`.
+- **Optional filters** (`getCurrencyQuotes(code?)`, `getNewsAttention(country?)`, `getEuropeanRegionalPopulation(code?)`): only `undefined` means "no filter". `getNewsAttention(getCountry("XX")?.codes.iso2)` returns every country, so check a lookup before passing it on.
+- **Promises:** every `load*` function and every function in `global/names` returns a promise; the rest answer synchronously.
+- **Frozen data:** snapshots, manifests and returned collections are deeply frozen at runtime and typed read-only. Queries build a new result list but reuse frozen records instead of copying large objects. `getCitiesByCountry()` builds a per-country index on the first query and reuses it, still returning new arrays.
+- **Catalog copies:** `listDatasets()`, `getDataset()` and `getSchemaCatalog()` return mutable copies of the metadata. Changing them affects neither the internal metadata nor the snapshots.
 
 ### If you need to edit a record
 
@@ -132,7 +96,8 @@ To edit records themselves, clone them first:
 ```ts
 import { getCountry } from "@getpanorama/data/global/countries";
 import { getCitiesByCountry } from "@getpanorama/data/global/cities";
-import type { CountryOrArea, GlobalCity } from "@getpanorama/data/all";
+import type { CountryOrArea } from "@getpanorama/data/global/countries";
+import type { GlobalCity } from "@getpanorama/data/global/cities";
 
 type Mutable<T> = T extends readonly (infer Item)[]
   ? Mutable<Item>[]
@@ -151,6 +116,27 @@ editableCities[0]!.name = "The application's local name";
 ```
 
 The clone is the application's copy, not an update to the snapshot. For a projection only, prefer picking the fields you need over cloning whole objects.
+
+## Countries
+
+```jsonc
+// getCountry("BR"), trimmed; the TypeScript types list every field
+{ "id": "panorama:global:country:cef00b15-…", "name": "Brazil", "codes": { "iso2": "BR", "iso3": "BRA", "isoNumeric": "076" },
+  "names": { "geoNames": "Brazil", "naturalEarthPortuguese": "Brasil", "cldrPortuguese": "Brasil", … },
+  "capital": "Brasilia", "currencies": [{ "code": "BRL", "name": "Real" }], "flagEmoji": "🇧🇷", "timeZones": ["America/Noronha", …, "America/Sao_Paulo", …] }
+```
+
+Countries also carry `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and `postalCode` (`{ format: "#####-###", pattern: "^(?:\\d{5}-\\d{3})$" }`, or `null`), all from GeoNames.
+
+- **Names:** without `locale`, `name` is the modern English name from CLDR (`names.cldrEnglish`: "Türkiye", "Czechia", "Côte d’Ivoire"), or Natural Earth's where CLDR uses a disambiguation form. The older forms stay in `names` and in search ("Turkey" still finds Türkiye).
+- **`locale: "pt-BR"`** uses the Brazilian Portuguese name from Unicode CLDR (`names.cldrPortuguese`, 250 countries and territories): `AM` is "Armênia", `SG` "Singapura". Where CLDR has no name, or uses a disambiguation form ("Congo - Kinshasa", "Mianmar (Birmânia)"), the Natural Earth 1:110m name is used instead (`names.naturalEarthPortuguese`). `locale` changes only `name`: other fields stay as the source has them (`capital` is still "Brasilia"). Any other `locale` value is ignored and gives the English name (TypeScript allows only `"pt-BR"` and `"en"`). For other languages, including European Portuguese, use [`global/names`](#country-names-in-other-languages).
+- **Search:** `searchCountries` ignores case and accents and also searches the CLDR names: "singapura", "SINGAPURA" and "Armênia" find the country, and so does "singapore". Exact names come first, then names that start with the query, then any match.
+- **Time zones:** `timeZones` lists the country's IANA time zones (tzdata 2026f, `zone.tab`), such as `"America/Sao_Paulo"`, in `zone.tab` order: the first is not the main one (Brazil's starts with `America/Noronha`); use them directly with `Intl.DateTimeFormat`. A zone newer than the runtime's tzdata is refused by its `Intl`: `America/Coyhaique` (tzdata 2025b) throws `RangeError` on Node 22.12.0 (checked in CI) and works with tzdata 2025b or newer (`process.versions.tz`). It is empty where `zone.tab` does not list the code (for example, `XK`).
+- **Languages:** `languageNamesPortuguese` holds the Portuguese name of each code in `languages`, in the same order (CLDR; `null` where there is no name).
+
+### Flag images
+
+Every country has an SVG flag from Twemoji (CC BY 4.0; the credit line is in [DATA-LICENSES.md](../DATA-LICENSES.md)). `flagImage` is its name inside the package (`"flags/br.svg"`); import it as `@getpanorama/data/flags/br.svg`. With a bundler: `new URL("@getpanorama/data/flags/br.svg", import.meta.url)`, or Vite's `?url` suffix. Next to the visible country name, give the image an empty `alt=""`; on its own, `alt` should be the country name. `flagEmoji` is plain text: Windows does not draw flag emoji and shows the two letters ("BR"), and a screen reader reads it aloud, so keep it out of the start of an option label.
 
 ## Country names in other languages
 
@@ -175,6 +161,67 @@ await getLanguageName("pt-BR", "es"); // "portugués": a tag uses its base langu
 - Currency names cover every currency the countries use, in every language. Language names cover the base codes the countries list (280); CLDR does not name rare ones such as `abx` or `cbk`, from 51 to 152 of them depending on the language, and those return `undefined`.
 - To sort a list for people, use `Intl.Collator` with the same locale: `Object.entries(names).sort(([, a], [, b]) => collator.compare(a, b))`.
 
+## States and places
+
+```jsonc
+// getAdministrativeDivision("BR.29")
+{ "code": "BR.29", "countryCode": "BR", "admin1Code": "29", "name": "Goiás", "asciiName": "Goias", "geoNamesId": "3462372" }
+
+// a place from getCitiesByCountry("BR")
+{ "id": "panorama:global:place:geonames:3467865", "name": "Campinas", "countryCode": "BR",
+  "administrativeCodes": { "level1": "27", "level2": "3509502" }, "featureCode": "PPL", "population": 1031554,
+  "latitude": -22.90556, "longitude": -47.06083, "timezone": "America/Sao_Paulo" }
+```
+
+- A "city" in the API (`loadCities`, `GlobalCity`) is a GeoNames populated place: towns, district seats and, with `featureCode` `PPLX`, neighborhoods.
+- `featureCode` is the [GeoNames feature code](https://www.geonames.org/export/codes.html): mostly `PPLC` (capital), `PPLA` to `PPLA5` (seat of an administrative division), `PPL` (populated place) and `PPLX` (a section of a larger place, such as a district of São Paulo). Leave out `PPLX` in a city list: `.filter((city) => city.featureCode !== "PPLX")`.
+- Places come from GeoNames as they are: some names have no accents (`"Agua Rasa"`), as GeoNames records them, and `population` can be `null`.
+- Brazilian places carry their municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name.
+- `getCityAdministrativeDivision(city)` returns the state or province of a place; `getAdministrativeDivision` takes the ISO 3166-2 code (`"BR-SP"`), the abbreviation with the country (`"SP", "BR"`) or the GeoNames code (`"BR.27"`).
+
+## Exchange rates (PTAX)
+
+```jsonc
+// getCurrencyQuotes("USD")[0]: one closing, as an example (each release brings the latest)
+{ "baseCurrency": "USD", "quoteCurrency": "BRL", "referenceDate": "2026-12-23", "rateBuy": 5.6562, "rateSell": 5.6568,
+  "observationAt": "2026-12-23 13:09:22.115922", "bulletinType": "Fechamento" }
+```
+
+- `getCurrencyQuotes` takes an ISO currency code such as `USD` and returns the latest closing rate, in Brazilian reais; without an argument, the latest of each currency.
+- `getCurrencyQuoteHistory("USD", { from: "2026-01-01", to: "2026-06-30" })` returns the daily closing rates of the period, oldest first, with inclusive `YYYY-MM-DD` dates. Without `from` and `to`, it returns the whole last year. Dates in another format, or that do not exist (`2026-02-30`), throw `RangeError`; with `from` after `to`, the result is `[]`; days without a bulletin simply do not appear.
+- `observationAt` is the time of the bulletin as the Central Bank publishes it: `YYYY-MM-DD HH:mm:ss` with fractional seconds, Brasília local time, with no offset (not ISO 8601). Use `referenceDate` for the day.
+- `bulletinType` keeps the source's Portuguese term; the package ships only closing bulletins, `"Fechamento"`.
+
+## Brazilian area codes
+
+`@getpanorama/data/brazil/area-codes` has Brazil's 67 area codes (DDD) and the states each one covers, from Anatel. It pairs with the calling codes of `global/countries`: `getCountriesByCallingCode("+55")` is Brazil, and the area code narrows it to a state.
+
+```ts
+import { getAreaCode, getStatesByAreaCode, getAreaCodesByState } from "@getpanorama/data/brazil/area-codes";
+
+getStatesByAreaCode("21")[0]?.isoCode; // "BR-RJ"
+getAreaCode("(61)")?.states.map((state) => state.isoCode); // ["BR-GO", "BR-DF"]: 61 also covers the Goiás towns around Brasília
+getAreaCodesByState("SP").map((row) => row.areaCode); // ["11", "12", …, "19"]
+```
+
+- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"` or `"+55 11"`. States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
+- Four codes cover two states: 61 (Goiás and the Federal District) and 42, 47 and 49 (Paraná and Santa Catarina, for towns on the border). `states` lists the state with most municipalities first, with `municipalities` for each.
+- Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/cities`.
+- Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. The `ddd-por-estado.csv` spreadsheet is attached to each Release.
+
+## European regional population
+
+`@getpanorama/data/europe` has the population of 1,338 NUTS 3 regions (Eurostat's small statistical areas: provinces, counties and similar), on 1 January 2025.
+
+```jsonc
+// getEuropeanRegionalPopulation("PT111")[0]
+{ "regionCode": "PT111", "regionName": "Alto Minho", "countryCode": "PT", "countryId": "panorama:global:country:08f7b9c4-…",
+  "nutsLevel": 3, "referencePeriod": "2025", "value": 243852, "unit": "people", "observationStatus": null }
+```
+
+- `getEuropeanRegionalPopulation` takes a NUTS 3 code or the parent country by Panorama ID, ISO code or NUTS prefix (`EL` is the same as `GR`). A country query returns the NUTS 3 regions observed for 2025.
+- `countryId` links each region to its country record. NUTS regions are statistical areas and do not always match a country's states or provinces.
+
 ## Weekly trends
 
 `@getpanorama/data/trends` holds one week, Monday to Sunday (UTC): what people read on Wikipedia and how much the news covered each country. Each release ships the latest complete week; `weeklyTrendsManifest.referencePeriod` says which.
@@ -198,24 +245,7 @@ unusual[3]; // { title: "Raoni Metuktire", weeklyViews: [3896, 545, 302, 253, 42
 - **Compared with the usual:** each language-list article has `weeklyViews`, its exact views in the four weeks before and in the reference week (oldest first), and `baselineRatio`, the reference week divided by the average of the four before: `3` is three times the usual, `0.5` half. News rows have `weeklyArticles` and `baselineRatio` the same way. `baselineRatio` is `null` when there is nothing to compare with: any of the four weeks before has no views (an article created or renamed in that time); country reading lists have no daily series, so both fields are `null` there. `weeklyViews` counts the title only, not its redirects.
 - The lists show what people read, including adult, violent and crime topics, and can hold some automated traffic. The same topic can appear twice under redirect titles.
 - **Spreadsheets:** each Release attaches `em-alta-na-wikipedia.csv` and `atencao-do-noticiario-por-pais.csv`, with the five weeks as five columns, oldest first.
-- Using the news data? Cite "GDELT Project, https://www.gdeltproject.org/": its terms require it.
-
-## Brazilian area codes
-
-`@getpanorama/data/brazil/area-codes` has Brazil's 67 area codes (DDD) and the states each one covers, from Anatel. It pairs with the calling codes of `global/countries`: `getCountriesByCallingCode("+55")` is Brazil, and the area code narrows it to a state.
-
-```ts
-import { getAreaCode, getStatesByAreaCode, getAreaCodesByState } from "@getpanorama/data/brazil/area-codes";
-
-getStatesByAreaCode("21")[0]?.isoCode; // "BR-RJ"
-getAreaCode("(61)")?.states.map((state) => state.isoCode); // ["BR-GO", "BR-DF"]: 61 also covers the Goiás towns around Brasília
-getAreaCodesByState("SP").map((row) => row.areaCode); // ["11", "12", …, "19"]
-```
-
-- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"` or `"+55 11"`. States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
-- Four codes cover two states: 61 (Goiás and the Federal District) and 42, 47 and 49 (Paraná and Santa Catarina, for towns on the border). `states` lists the state with most municipalities first, with `municipalities` for each.
-- Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/cities`.
-- Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. Credit "Anatel" when you use the data. The `ddd-por-estado.csv` spreadsheet is attached to each Release.
+- Using the news data? GDELT's terms require a citation; the exact text is in [DATA-LICENSES.md](../DATA-LICENSES.md).
 
 ## Provenance
 

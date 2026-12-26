@@ -19,17 +19,15 @@ Reference data you can cite: offline, typed and sourced.
 
 </div>
 
-Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. No API, no scraping, no stale JSON: every dataset ships in the package with its source, date and license.
-
-**What's inside:** 250 countries and territories and 172,388 places, with states and provinces, names in 104 languages, flags and time zones. For Brazil, a year of PTAX exchange rates for 10 currencies and the 67 area codes. Also the population of 1,338 European regions, and what the world read and what the news covered last week.
+Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript, offline. Every dataset ships in the package with its source, date and license: no API, no scraping, and every snapshot dated.
 
 ```sh
 npm install @getpanorama/data
 ```
 
-Each dataset has its own import path; the root `@getpanorama/data` only lists the datasets. Save the example as `index.mjs` (`.mts` for TypeScript), or run `npm pkg set type=module` once: it uses ES modules and top-level `await`.
+Each dataset has its own import path. The example uses ES modules and top-level `await`: save it as `index.mjs` (`.mts` for TypeScript), or run `npm pkg set type=module` once.
 
-```ts
+```js
 // index.mjs
 import { getCountry } from "@getpanorama/data/global/countries";
 import { loadCities } from "@getpanorama/data/global/cities/load";
@@ -44,46 +42,34 @@ const nihon = await getCountryName("JP", "ja"); // "日本", in any of 104 langu
 console.log(japan?.capital, usd?.rateSell, cities.length, nihon);
 ```
 
-Returned records and lists are frozen: to sort, sort a copy (`[...list].sort(…)`).
+Records and lists come frozen: to sort, sort a copy (`[...list].sort(…)`).
 
-Using an AI assistant? `npx @getpanorama/data mcp` gives it these datasets as tools, with sources ([setup](docs/cli.md#use-with-ai-assistants-mcp)).
+## What's inside
 
-No code? Download the [spreadsheets](https://github.com/getpanorama/panorama/releases/latest) (in Portuguese, ready for Excel and Google Sheets; [how to open them](https://getpanorama.github.io/docs/start/sheets/)), or export any dataset from the terminal, offline:
-
-```sh
-npx @getpanorama/data export global-countries --format csv --output countries.csv
-```
-
-## Datasets
-
-**The world**
-
-| ID | Content | Source | Import |
+| Dataset | What's in it | Source | Import |
 |---|---|---|---|
-| `global-countries` | 250 countries and territories, with outlines for 175 (small islands and city-states have none at this scale); country, currency and language names in 104 languages | Natural Earth, GeoNames, Unicode CLDR, IANA | `global/countries`, `global/names` |
+| `global-countries` | 250 countries and territories: codes, capitals, currencies, languages, flags, outlines; names in 104 languages | Natural Earth, GeoNames, CLDR, IANA | `global/countries`, `global/names` |
 | `global-cities` | 172,388 places and 3,803 states and provinces | GeoNames | `global/cities/load`, `global/divisions` |
+| `bcb-ptax` | Brazil: the Central Bank's official daily exchange rates (PTAX) for 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
+| `br-area-codes` | Brazil: the 67 area codes (DDD) and their states | Anatel | `brazil/area-codes` |
+| `eurostat-nuts3-population` | Population of 1,338 European regions (NUTS 3: provinces, counties and similar areas) | Eurostat | `europe` |
+| `weekly-trends` | Last week's most read Wikipedia articles, and how much the news covered each country (GDELT) | Wikimedia, GDELT | `trends` |
 
-**Brazil**
+Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 74 KB gzipped for countries in a bundle; cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
 
-| ID | Content | Source | Import |
-|---|---|---|---|
-| `bcb-ptax` | daily closing rates, 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
-| `br-area-codes` | Brazil's 67 area codes (DDD) and the states each one covers | Anatel | `brazil/area-codes` |
+## Without writing code
 
-**Also included**
+**AI assistants:** `npx -y @getpanorama/data mcp` gives Claude, Cursor and other MCP clients these datasets as tools, with sources ([setup](docs/cli.md#use-with-ai-assistants-mcp)).
 
-| ID | Content | Source | Import |
-|---|---|---|---|
-| `eurostat-nuts3-population` | population of 1,338 European regions | Eurostat | `europe` |
-| `weekly-trends` | last week's most read Wikipedia articles (30 languages, by country) and news attention by country | Wikimedia, GDELT | `trends` |
+**Spreadsheets:** [download them](https://getpanorama.github.io/docs/start/sheets/) for Excel and Google Sheets, in Portuguese, with a guide to opening them.
 
-Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 74 KB gzipped for countries in a bundle; cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
+**Command line:** `npx @getpanorama/data export global-countries --output countries.json` writes any dataset with its provenance, offline ([CLI](docs/cli.md)).
 
 ## Docs
 
 **[getpanorama.github.io](https://getpanorama.github.io)**: guides, every dataset, search.
 
-[API](docs/public-api.md) · [Recipes](docs/recipes.md) · [CLI](docs/cli.md) · [Data transparency](docs/data-trust.md) · [Data licenses](DATA-LICENSES.md) · [Spreadsheets](https://github.com/getpanorama/panorama/releases/latest) · [Python](docs/examples/python/README.md) · [llms.txt](llms.txt)
+[API](docs/public-api.md) · [Recipes](docs/recipes.md) · [CLI](docs/cli.md) · [Data transparency](docs/data-trust.md) · [Data licenses](DATA-LICENSES.md) · [Spreadsheets](https://getpanorama.github.io/docs/start/sheets/) · [Python](docs/examples/python/README.md) · [llms.txt](llms.txt)
 
 Need far more cities or live rates? [Another package may fit better](docs/public-api.md#when-another-package-fits-better).
 

@@ -27,7 +27,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Reference period | not applicable |
 | Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
-| Import | `@getpanorama/data/global` |
+| Import | `@getpanorama/data/global/countries` |
 | Content SHA-256 | `f5a2b3281a241dbc17967000e3e1b6b7e3bfdddd22731400e6741cc2cf580e5d` |
 | To recompute | `countries` from `@getpanorama/data/global/countries` |
 

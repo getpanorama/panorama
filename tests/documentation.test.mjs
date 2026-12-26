@@ -15,12 +15,13 @@ const shipped = (path) => packageJson.files.some((entry) => !entry.startsWith("!
   && !packageJson.files.some((entry) => entry.startsWith("!") && under(path, entry.slice(1)));
 const documents = [...packageJson.files.filter((path) => path.endsWith(".md")), "docs/agents.md"];
 
-test("the README's summary of what is inside matches the manifests", async () => {
+test("the README's table of what is inside matches the manifests", async () => {
   const readme = await read("README.md");
   const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
   const number = (value) => value.toLocaleString("en-US");
-  const summary = readme.split("\n").find((line) => line.startsWith("**What's inside:**"));
-  assert.ok(summary, "README.md has a summary line");
+  // The "What's inside" table states the main counts.
+  const summary = readme.slice(readme.indexOf("## What's inside"), readme.indexOf("## Without writing code"));
+  assert.ok(summary.includes("| Dataset |"), "README.md has the What's inside table");
   assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} countries and territories`), summary);
   assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} places`), summary);
   assert.ok(summary.includes(`${(await counts("economics/bcb-ptax")).currencies} currencies`), summary);
@@ -120,7 +121,7 @@ test("the README example runs against the package and its dataset table matches 
   const { listDatasets } = await import("@getpanorama/data");
   for (const file of ["README.md"]) {
     const readme = await read(file);
-    const [, example] = readme.match(/```ts\n([\s\S]*?)```/);
+    const [, example] = readme.match(/```js\n([\s\S]*?)```/);
     const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, `${file}: ${result.stderr}`);
     assert.doesNotMatch(result.stdout, /undefined/, file);

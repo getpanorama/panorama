@@ -1,8 +1,8 @@
 # Changelog
 
 ## Unreleased
-- Docs: added a country's neighbors recipe.
 
+- Docs: a recipe for a country's neighbors, by [@Uk4g](https://github.com/Uk4g) ([#29](https://github.com/getpanorama/panorama/pull/29)). Thank you!
 
 ## 1.3.0
 

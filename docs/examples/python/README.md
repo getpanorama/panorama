@@ -1,14 +1,26 @@
 # Panorama with Python
 
-Panorama has no maintained Python SDK. The CSV spreadsheets work in any language: download them from the [latest release](https://github.com/getpanorama/panorama/releases/latest), under **Assets** (they are not in the npm package). This example uses only the Python standard library.
+Panorama has no maintained Python SDK. The CSV spreadsheets work in any language: download them from the [latest release](https://github.com/getpanorama/panorama/releases/latest), under **Assets** (they are not in the npm package). These examples use only the Python standard library.
 
-Once you have the spreadsheet, pass its path with `--csv`. From the repository root, after `npm run build`, the script also finds the file on its own, without `--csv`:
+Once you have a spreadsheet, pass its path with `--csv`. From the repository root, the scripts also find the file on their own, without `--csv` (`query_countries.py` after `npm run build`):
+
+### Query a country
 
 ```sh
 python3 docs/examples/python/query_countries.py --csv paises-e-territorios.csv --code BR
 ```
 
-The public CSV includes names, codes, capital, languages, currencies, area and flag. It does not include population by country. For another country, pass its ISO alpha-2 code with `--code`.
+The countries CSV includes names, codes, capital, languages, currencies, area and flag. It does not include population by country. For another country, pass its ISO alpha-2 code with `--code`.
+
+### List a country's most populous places
+
+The populated-places spreadsheet (`lugares-povoados-do-mundo.csv`) lists cities, towns and other places worldwide. This script prints a country's 10 most populous places, skipping neighborhoods (`PPLX` in the `tipo_geonames` column) and rows without an informed population:
+
+```sh
+python3 docs/examples/python/list_cities.py --csv lugares-povoados-do-mundo.csv --code BR
+```
+
+Pass another ISO alpha-2 code with `--code`. An unknown code exits with an error message.
 
 The spreadsheets use `;` as the separator, decimal commas and Portuguese column names. To read one with pandas:
 

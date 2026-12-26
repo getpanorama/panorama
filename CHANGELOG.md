@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a Python example listing a country's most populous places, by [@harshavardhan194](https://github.com/harshavardhan194) ([#32](https://github.com/getpanorama/panorama/pull/32)). Thank you!
+
 ## 1.3.1
 
 Corrected facts for Bulgaria, Kazakhstan and Kosovo, flag images you can import, clearer answers from the MCP server and the command line, a state-and-city recipe by IBGE code, and the first recipe from an outside contributor.

@@ -22,6 +22,16 @@ python3 docs/examples/python/list_cities.py --csv lugares-povoados-do-mundo.csv 
 
 Pass another ISO alpha-2 code with `--code`. An unknown code exits with an error message.
 
+### Look up a Brazilian area code (DDD)
+
+The area-code spreadsheet (`ddd-por-estado.csv`) lists each Brazilian DDD with the states it covers and how many municipalities use it. When a code spans more than one state, every state is listed with the total count:
+
+```sh
+python3 docs/examples/python/ddd_lookup.py --csv ddd-por-estado.csv --ddd 11
+```
+
+Pass another DDD with `--ddd`. An unknown code exits with an error message.
+
 The spreadsheets use `;` as the separator, decimal commas and Portuguese column names. To read one with pandas:
 
 ```python

@@ -18,6 +18,10 @@ try {
     "--csv", resolve(root, "dist-public/downloads/lugares-povoados-do-mundo.csv"), "--code", "BR"], { cwd: root, encoding: "utf8" });
   if (!places.includes("Salvador (Bahia)")) throw new Error(`list_cities.py printed an unexpected list:\n${places}`);
   process.stdout.write(places);
+  const areaCode = execFileSync(process.env.PYTHON ?? "python3", [resolve(root, "docs/examples/python/ddd_lookup.py"),
+    "--csv", resolve(root, "dist-public/downloads/ddd-por-estado.csv"), "--ddd", "11"], { cwd: root, encoding: "utf8" });
+  if (!areaCode.includes("São Paulo")) throw new Error(`ddd_lookup.py printed an unexpected result:\n${areaCode}`);
+  process.stdout.write(areaCode);
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }

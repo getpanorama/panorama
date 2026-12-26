@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- Docs: the README reads top to bottom: what it is, install and an example, one table of what is inside, then the ways to use it without code. The AI guide no longer repeats `llms.txt`: it keeps an example and the rules for answering.
+- Docs: the README table explains PTAX, NUTS 3 and GDELT in a few words and sends spreadsheet users to the guide that opens them; a contradiction about reading CSVs from Python is fixed; the Python guide's headings are in order; `llms.txt` lists every source's terms.
+- Docs: the API reference is organized by dataset (countries, names, states and places, exchange rates, area codes, European regions, trends), after the common behavior; the license page ends with a plain table of what each dataset lets you do.
+- `getDataset("global-countries").packageSubpath` is now `@getpanorama/data/global/countries`, the recommended import (`@getpanorama/data/global` still works).
+- A test compares every count stated in the documents (places, countries, languages, area codes…) with the data, so a stale number fails the build.
+- `global/names`: a locale such as `"constructor"` no longer breaks `resolveCountryNameLocale` and the `load*Names` functions (it reached `Object.prototype`). A new test feeds odd inputs to every public function and checks the contract: a frozen result, `undefined` or `[]`, or a `TypeError`/`RangeError`, never another error.
+
 ## 1.3.3
 
 A sturdier MCP server and command line, better name matching, and a plainer README.

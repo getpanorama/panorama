@@ -36,7 +36,9 @@ export function resolveCountryNameLocale(locale: string): string | undefined {
   const singleton = all.findIndex((part, index) => index > 0 && part.length === 1);
   const parts = singleton === -1 ? all : all.slice(0, singleton);
   // Browsers still send legacy or macrolanguage tags: Norwegian Bokmål "nb", old Hebrew "iw", Indonesian "in", Tagalog "tl".
-  const language = legacyLanguages[(parts[0] ?? "").toLowerCase()] ?? (parts[0] ?? "").toLowerCase();
+  const lower = (parts[0] ?? "").toLowerCase();
+  // Object.hasOwn: "constructor" or "__proto__" must not reach Object.prototype.
+  const language = Object.hasOwn(legacyLanguages, lower) ? legacyLanguages[lower]! : lower;
   if (parts.length) parts[0] = language;
   const script = parts.slice(1).find((part) => /^[a-z]{4}$/i.test(part));
   const region = parts.slice(1).find((part) => /^([a-z]{2}|\d{3})$/i.test(part))?.toUpperCase();

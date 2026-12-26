@@ -14,6 +14,10 @@ try {
   execFileSync(process.execPath, [resolve(temporary, "query.js")], { cwd: root, stdio: "inherit" });
   execFileSync(process.env.PYTHON ?? "python3", [resolve(root, "docs/examples/python/query_countries.py"),
     "--csv", resolve(root, "dist-public/downloads/paises-e-territorios.csv"), "--code", "BR"], { cwd: root, stdio: "inherit" });
+  const places = execFileSync(process.env.PYTHON ?? "python3", [resolve(root, "docs/examples/python/list_cities.py"),
+    "--csv", resolve(root, "dist-public/downloads/lugares-povoados-do-mundo.csv"), "--code", "BR"], { cwd: root, encoding: "utf8" });
+  if (!places.includes("Salvador (Bahia)")) throw new Error(`list_cities.py printed an unexpected list:\n${places}`);
+  process.stdout.write(places);
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }

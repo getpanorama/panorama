@@ -26,14 +26,14 @@ Tell us in an issue: the next snapshot picks up the fix, and we credit you in th
 1. For anything large, open an issue first. Security issues go through [SECURITY.md](SECURITY.md), never a public issue.
 2. Fork, branch from `main`, and set up with Node.js 22.12 or later: `npm ci` (the build and tests need it; the published package runs on Node.js 18.20 or later).
 3. Sign off every commit with `git commit -s`. This is the [Developer Certificate of Origin](https://developercertificate.org/): you confirm you wrote the change or have the right to submit it. There is no CLA. Forgot? `git commit --amend -s`, or `git rebase --signoff <base>` for several commits.
-4. Before pushing, run the same checks as CI: `npm test`, `npm run data:validate`, `node scripts/check-spdx.mjs` and `git diff --check`. New code files start with `// SPDX-License-Identifier: Apache-2.0`.
+4. Before pushing, run the same checks as CI: `npm test`, `npm run data:validate`, `node scripts/check-spdx.mjs` and `git diff --check`. For a change to `docs/recipes.md` or other docs only, `npm run build && node --test tests/documentation.test.mjs` (a few seconds) is enough; CI runs the rest. New JavaScript and TypeScript files start with `// SPDX-License-Identifier: Apache-2.0`; the Python and R examples need no header.
 5. Update the docs and `CHANGELOG.md` (and `docs/VERSIONING.md` for API or schema changes), then open the pull request against `main` with a `type(scope): description` title. Keep it small, with one purpose.
 
 By contributing, you license your work under Apache-2.0 (section 5 of the license). Data keeps the license of its source ([DATA-LICENSES.md](DATA-LICENSES.md)).
 
 ## What happens next
 
-CI runs the tests on three Node versions, the DCO, leak and secret scans, the package content check and the dependency review. A maintainer reviews the change; requests for changes are normal. Once approved, the pull request is squash-merged with you as the author and your `Signed-off-by` kept. The maintainer then brings it into the next release through an audited export, and you are thanked by name in the release notes and the changelog (say so in the pull request if you'd rather not be named). There is no guaranteed response time. How decisions are made is in [GOVERNANCE.md](GOVERNANCE.md).
+CI runs the tests on three Node versions, the DCO, leak and secret scans, the package content check and the dependency review. A maintainer reviews the change; requests for changes are normal. Once approved, the pull request is squash-merged with you as the author and your `Signed-off-by` kept. The maintainer then brings it into the next release through an audited export, and you are thanked by name in the release notes and the changelog (say so in the pull request if you'd rather not be named). On your first pull request, the CI jobs wait until a maintainer approves them (a GitHub rule for new contributors), so pending checks are normal. There is no guaranteed response time, but reviews usually come within a few days. How decisions are made is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Rules that keep the data trustworthy
 

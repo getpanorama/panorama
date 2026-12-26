@@ -46,7 +46,7 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         if: env.FULL_RUN == 'true'
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Clean build
         if: env.FULL_RUN == 'true'
         run: |
@@ -80,6 +80,9 @@ jobs:
       - name: Verify isolated consumer, exports, types, and CLI
         if: env.FULL_RUN == 'true'
         run: node scripts/verify-public-consumer.mjs
+      - name: Run the TypeScript and Python examples
+        if: env.FULL_RUN == 'true' && matrix.node == '24.x'
+        run: node scripts/test-public-examples.mjs
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: env.FULL_RUN == 'true' && matrix.node == '24.x'
         with:
@@ -261,7 +264,7 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         if: github.repository == 'getpanorama/panorama'
       - run: npm run build
         if: github.repository == 'getpanorama/panorama'

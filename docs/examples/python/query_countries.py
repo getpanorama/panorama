@@ -6,7 +6,7 @@ import csv
 from pathlib import Path
 
 # Where the repository puts it after `npm run build`; pass --csv for a spreadsheet downloaded from a release.
-DEFAULT_CSV = Path(__file__).resolve().parents[3] / "dist-public/downloads/paises-e-territorios.csv"
+DEFAULT_CSV = Path(__file__).resolve().parents[3] / "downloads/paises-e-territorios.csv"
 
 
 def main() -> None:

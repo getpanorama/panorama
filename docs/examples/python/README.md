@@ -2,7 +2,7 @@
 
 Panorama has no maintained Python SDK. The CSV spreadsheets work in any language: download them from the [latest release](https://github.com/getpanorama/panorama/releases/latest), under **Assets** (they are not in the npm package). These examples use only the Python standard library.
 
-Once you have a spreadsheet, pass its path with `--csv`. From the repository root, the scripts also find the file on their own, without `--csv` (`query_countries.py` after `npm run build`):
+Once you have a spreadsheet, pass its path with `--csv`. From the repository root, the scripts also find the file on their own, without `--csv`:
 
 ### Query a country
 

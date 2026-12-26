@@ -1,9 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.3.2
 
+Clearer guidance for AI assistants and contributors, a nearest-city recipe from an outside contributor, a fixed spreadsheet and PTAX rates up to 2026-12-24.
+
+- Data: PTAX closing rates refreshed; the history now runs from 2025-12-26 to 2026-12-24.
+- Docs: the README and the roadmap say what Panorama is, group the datasets into the world core, Brazil and extras, and add the rules a new dataset must meet: it links to the core, changes slowly and fits a layer.
 - Docs: a Python example listing a country's most populous places, by [@harshavardhan194](https://github.com/harshavardhan194) ([#32](https://github.com/getpanorama/panorama/pull/32)). Thank you!
 - Docs: a recipe for the nearest city to a coordinate, by [@zaiduuxd](https://github.com/zaiduuxd) ([#35](https://github.com/getpanorama/panorama/pull/35)). Thank you!
+- Docs for AI assistants: `llms.txt` separates the MCP tool names from the JavaScript functions, says that returned arrays are frozen (copy before sorting), that `loadCities` takes codes, how to get the PTAX rate in force on a weekend and that `getCountriesByCurrency` includes territories; the example in the AI guide now runs a country, state and cities lookup.
+- Contributing: a quick check for docs-only changes, a note that a first pull request's CI waits for approval, and a PR template that a docs-only change can fill in. The Python examples default to the spreadsheets in `downloads/` (no build needed), and CI now runs them.
+- Spreadsheets: the news attention spreadsheet names Hong Kong and Macau without "RAE da China", as the other spreadsheets already did (1.3.1 shipped a copy made before that fix). Validation now fails when a committed spreadsheet differs from what the data produces.
+- MCP: `translate_names` says which codes have no name (an unknown code, or a rare language the locale does not name) instead of returning `null` without a word.
+- The language-name limitation states its numbers from the data (51 to 152 of 280 codes; it said 153 of 281).
+- CI installs dependencies with `--ignore-scripts`, so no dependency runs code at install time.
 
 ## 1.3.1
 

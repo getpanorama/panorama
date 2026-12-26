@@ -52,9 +52,9 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.
 - languageNamesPortuguese holds null for language codes CLDR does not name.
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
-- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 153 of the 281 base codes GeoNames lists).
 - names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.
 - Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.
+- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
 
 ## GeoNames populated places: cities1000 extract
 
@@ -89,13 +89,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Item | Value |
 |---|---|
 | Dataset | `bcb-ptax` |
-| Dataset version | 0.2.1 |
-| Imported on | 2026-12-23 |
-| Reference period | 2025-12-23 – 2026-12-23 |
-| Records | `currencies` 10, `observations` 10, `history` 2,500 |
+| Dataset version | 0.2.2 |
+| Imported on | 2026-12-26 |
+| Reference period | 2025-12-26 – 2026-12-24 |
+| Records | `currencies` 10, `observations` 10, `history` 2,490 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/economics/ptax` |
-| Content SHA-256 | `5607b5886bdd16f02e9a07b3196822b5e9a6ec7e4ac1e6828bb62d566e75b11b` |
+| Content SHA-256 | `61d54794aaa68c08c4833fd38e0c3ba402fcdaf69ccf4d95ee5d833b7aaf6136` |
 | To recompute | `currencyQuotes` from `@getpanorama/data/economics/ptax` |
 
 **Sources**

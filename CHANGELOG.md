@@ -1,8 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.3.1
+
+Corrected facts for Bulgaria, Kazakhstan and Kosovo, flag images you can import, clearer answers from the MCP server and the command line, a state-and-city recipe by IBGE code, and the first recipe from an outside contributor.
 
 - Docs: a recipe for a country's neighbors, by [@Uk4g](https://github.com/Uk4g) ([#29](https://github.com/getpanorama/panorama/pull/29)). Thank you!
+- **Flag images you can import:** `@getpanorama/data/flags/br.svg` resolves in Node.js and bundlers (it was shipped but not exported). `@getpanorama/data/package.json` is exported too.
+- **Data:** Bulgaria's currency is the euro (EUR) and Kazakhstan's capital is Astana; GeoNames still had the lev and Nur-Sultan. Kosovo's `isoNumeric` is `null` instead of `"0"`, since it has no ISO numeric code. These corrections are listed in the dataset manifest and drop out automatically when GeoNames catches up.
+- Validation: the build now fails if a data update changes the fields of a record or breaks a link between datasets (neighbours, a place's country). Inconsistencies inside the source data are listed in a report and never block: they are the source's, and Panorama passes the data on as published.
+- `getCityAdministrativeDivision` is also in `global/divisions`, so a browser form using `loadCities` finds a city's state without loading every place.
+- The "State, then city" recipe lists one entry per municipality with its IBGE code, instead of places that included districts with repeated names and neighborhoods.
+- `getAdministrativeDivision("BR-SP", "US")` is `undefined`: a full state code must belong to the country given.
+- `global/names` understands the legacy tags browsers send (`nb`, `iw`, `in`, `tl`, `ji`, `mo`), and `findCountryCodeByName` folds the Turkish dotless "ı".
+- `loadCities`, `loadCountryNames` and the other promise functions reject a bad argument instead of throwing before the promise exists. `getCurrencyQuoteHistory("USD", { from: "2026-13-01" })` gets the documented message, and `null` options count as none.
+- **MCP:** a malformed date gets a clear message (it was "Invalid time value", or a wrong advice to swap the dates); a range partly outside the history says what is covered; `find_places` says when no place has exactly the name asked ("Roma": names are in English, try "Rome"); `list_countries` refuses a calling code with no digits (it listed all 250 countries); `get_region_population` accepts a country name with a region; long inputs are no longer echoed back in full.
+- **CLI:** `panorama mcp --help` prints help instead of waiting silently; an export is written under temporary names and renamed at the end, so a failure leaves nothing half-written; replacing a file says so; at a terminal, the provenance is one line instead of a long JSON object (scripts reading stderr still get the JSON); a write error is one line, not a stack trace; IDs in error messages are quoted.
+- Spreadsheets: every text cell that starts like a formula gets a leading `'`, not only Wikipedia titles (no current row is affected; the code columns that start with `+` or `@` on purpose stay as they are).
+- Importers: the GeoNames country file is checked against its header, Eurostat must return only the totals asked for, and places sort the same on any machine.
+- Docs: `llms.txt` and the AI guide point to `global/divisions` for states, mark the async functions, describe the record fields and the PTAX unit, and fix the outline count (175); the API reference covers flag images, CommonJS TypeScript, Jest, Rollup and Cloudflare Workers; the CLI guide adds the Windows MCP setup and says how to open exports in a spreadsheet.
 
 ## 1.3.0
 

@@ -84,7 +84,7 @@ const allCities = text.trimEnd().split("\n").map((line) => {
     featureCode: row[7], population: population || null,
     timezone: row[17] || null, sourceModifiedAt: row[18] || null,
   };
-}).filter(Boolean).sort((a, b) => a.countryCode.localeCompare(b.countryCode) || a.name.localeCompare(b.name));
+}).filter(Boolean).sort((a, b) => a.countryCode.localeCompare(b.countryCode, "en") || a.name.localeCompare(b.name, "en"));
 // GeoNames sometimes lists one place twice: same name, country, state and population under two IDs.
 // Keep the higher-ranked feature (capital, then seat of a division, then plain place), then the older ID.
 const featureRank = (code) => { const index = ["PPLC", "PPLA", "PPLA2", "PPLA3", "PPLA4", "PPLA5", "PPLG", "PPL"].indexOf(code); return index === -1 ? 99 : index; };

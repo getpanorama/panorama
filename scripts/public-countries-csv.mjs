@@ -10,12 +10,17 @@ const columns = [
   "codigo_iso_numerico", "formato_codigo_postal", "padrao_codigo_postal", "caminho_imagem_bandeira", "id",
 ];
 
-function quote(value) {
+// Text cells that start like a formula get a leading apostrophe; the postal format ("@@ ##") is a code that starts
+// with "@" on purpose and stays as it is. No row needs the guard today: it is there for names GeoNames users can edit.
+const codeColumns = new Set(["formato_codigo_postal", "padrao_codigo_postal"]);
+
+function quote(value, column) {
   if (value === null || value === undefined) return "";
   // Decimal comma, like the other spreadsheets: they are meant for software set to Brazilian Portuguese.
   const text = typeof value === "number" ? String(value).replace(".", ",")
     : Array.isArray(value) ? value.join(", ") : typeof value === "object" ? JSON.stringify(value) : String(value);
-  return `"${text.replaceAll('"', '""')}"`;
+  const safe = typeof value !== "number" && !codeColumns.has(column) && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
 }
 
 /** "+1-876" → "1 876": digits only, so no spreadsheet does arithmetic on it. */
@@ -44,5 +49,5 @@ export function publicCountriesCsv(countries, currencyNames = {}) {
     country.currencies.map((currency) => currency.code), country.languages,
     country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.id,
   ]);
-  return `\ufeff${[columns.map(quote).join(";"), ...rows.map((row) => row.map(quote).join(";"))].join("\r\n")}\r\n`;
+  return `\ufeff${[columns.map((column) => quote(column)).join(";"), ...rows.map((row) => row.map((value, index) => quote(value, columns[index])).join(";"))].join("\r\n")}\r\n`;
 }

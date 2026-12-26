@@ -18,6 +18,12 @@ Claude Desktop, Cursor, VS Code and other clients take the same command in their
 { "mcpServers": { "panorama": { "command": "npx", "args": ["-y", "@getpanorama/data", "mcp"] } } }
 ```
 
+On native Windows, `npx` is `npx.cmd`, so wrap it with `cmd /c`: `claude mcp add panorama -- cmd /c npx -y @getpanorama/data mcp`, or in the settings file:
+
+```json
+{ "mcpServers": { "panorama": { "command": "cmd", "args": ["/c", "npx", "-y", "@getpanorama/data", "mcp"] } } }
+```
+
 Tools, all read-only:
 
 | Tool | Answers |
@@ -54,9 +60,9 @@ panorama export global-cities --format json --output places.json
 panorama export bcb-ptax --format csv
 ```
 
-Without `--format`, the output is JSON, or CSV when `--output` ends in `.csv`. `--output` writes the records to the given path and also creates a `<file>.meta.json` sidecar. The sidecar has the original manifest, the snapshot's version and hash, the SHA-256 of the exported file, the period, sources and attributions, the rights review, limitations, schema, keys, format and count. Without `--output`, the records go to stdout and the CLI writes a JSON provenance object to stderr.
+Without `--format`, the output is JSON, or CSV when `--output` ends in `.csv`. `--output` writes the records to the given path and also creates a `<file>.meta.json` sidecar. The sidecar has the original manifest, the snapshot's version and hash, the SHA-256 of the exported file, the period, sources and attributions, the rights review, limitations, schema, keys, format and count. Without `--output`, the records go to stdout; at a terminal the CLI prints a one-line provenance summary to stderr, and when stderr is redirected or piped it writes the full JSON provenance object there instead. Both files are written under temporary names and renamed at the end, so a failed export changes nothing; an existing file is replaced, with a note on stderr. On Windows PowerShell, use `--output` rather than `>`, which re-encodes the text.
 
-CSV is UTF-8, comma-separated, with a header and CRLF line endings, and flat: nested fields become their own columns (`codes.iso2`, `names.cldrPortuguese`, `administrativeCodes.level1`), arrays of simple values are joined with `|` (`timeZones`), and a list of small records becomes parallel columns joined with `|` (`currencies.code`, `currencies.name`). Nulls and missing fields are empty cells. The sidecar lists the columns, and `jsonColumns` names any column that still had to hold JSON (none in the current datasets). The spreadsheets attached to each GitHub Release are a different format: they use `;` and Portuguese column names, for spreadsheet apps in Portuguese locales.
+CSV is UTF-8, comma-separated, with a header and CRLF line endings, and flat: nested fields become their own columns (`codes.iso2`, `names.cldrPortuguese`, `administrativeCodes.level1`), arrays of simple values are joined with `|` (`timeZones`), and a list of small records becomes parallel columns joined with `|` (`currencies.code`, `currencies.name`). Nulls and missing fields are empty cells. The sidecar lists the columns, and `jsonColumns` names any column that still had to hold JSON (none in the current datasets). The CSV has no byte-order mark and keeps values exactly as in the JSON, so calling codes (`+55`, `+1-684`) and postal formats (`@@ ##`) start with `+` or `@`. A spreadsheet app may read those as numbers or formulas: to open data in Excel or Google Sheets, use the spreadsheets attached to each GitHub Release instead. They use `;`, Portuguese column names, a byte-order mark and calling codes without the plus, for spreadsheet apps in Portuguese locales. In this CSV, a `title` that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so a Wikipedia title anyone can edit never runs as a formula.
 
 Available IDs:
 

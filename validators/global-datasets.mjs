@@ -151,6 +151,36 @@ for (const city of cities) {
   if (cityIds.has(city.id)) fail(`duplicate city ID ${city.id}`);
   cityIds.add(city.id);
 }
+// Record shape: the public types promise exactly these fields. A new or missing field must be a deliberate change here,
+// in the types and in the changelog, never a side effect of a data update.
+const recordShapes = [
+  ["country", countries, "areaKm2,callingCodes,capital,codes,continent,currencies,flagEmoji,flagImage,geoNamesId,id,languageNamesPortuguese,languages,name,names,neighbourCodes,neighbourIds,postalCode,timeZones,topLevelDomain"],
+  ["place", cities, "administrativeCodes,administrativeLevel2Name,asciiName,countryCode,countryId,featureCode,id,latitude,longitude,name,population,sourceId,sourceModifiedAt,timezone"],
+  ["division", divisions, "admin1Code,asciiName,code,countryCode,countryId,geoNamesId,isoCode,name"],
+];
+for (const [label, records, expected] of recordShapes) {
+  for (const record of records) {
+    const keys = Object.keys(record).sort().join(",");
+    if (keys !== expected) fail(`${label} ${record.id ?? record.code}: fields changed (${keys})`);
+  }
+}
+// Our joins and transformations: what Panorama derives must agree with itself.
+const countryByCode = new Map(countries.map((country) => [country.codes.iso2, country]));
+for (const country of countries) {
+  const { iso2 } = country.codes;
+  if (country.codes.isoNumeric !== null && !/^\d{3}$/.test(country.codes.isoNumeric)) fail(`${iso2}: isoNumeric must be three digits or null`);
+  if (country.currencies.some((currency) => !/^[A-Z]{3}$/.test(currency.code))) fail(`${iso2}: invalid currency code`);
+  if (country.languages.some((tag) => !/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(tag))) fail(`${iso2}: invalid language tag`);
+  if (country.neighbourCodes.length !== country.neighbourIds.length) fail(`${iso2}: neighbourCodes and neighbourIds differ in length`);
+  country.neighbourCodes.forEach((code, index) => {
+    if (code === iso2 || countryByCode.get(code)?.id !== country.neighbourIds[index]) fail(`${iso2}: neighbour ${code} is unknown or does not match its ID`);
+  });
+}
+for (const city of cities) {
+  if (countryByCode.get(city.countryCode)?.id !== city.countryId) fail(`${city.id}: countryCode and countryId point to different countries`);
+  const { level1, level2 } = city.administrativeCodes ?? {};
+  if ((level1 !== null && typeof level1 !== "string") || (level2 !== null && typeof level2 !== "string")) fail(`${city.id}: administrative codes must be strings or null`);
+}
 const quoteCurrencies = new Set();
 for (const quote of quotes) {
   if (!/^[A-Z]{3}$/.test(quote.baseCurrency) || quote.quoteCurrency !== "BRL" || !/^\d{4}-\d{2}-\d{2}$/.test(quote.referenceDate)) fail(`invalid PTAX identity/date ${JSON.stringify(quote)}`);

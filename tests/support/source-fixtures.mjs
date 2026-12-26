@@ -67,7 +67,7 @@ export function eurostatRoutes(observations, updated) {
     updated,
     id: ["freq", "unit", "sex", "age", "geo", "time"],
     size: [1, 1, 1, 1, observations.length, 1],
-    dimension: { geo: category(observations.map((row) => [row.regionCode, row.regionName])), time: category([["2025", "2025"]]) },
+    dimension: { freq: category([["A", "Annual"]]), unit: category([["NR", "Number"]]), sex: category([["T", "Total"]]), age: category([["TOTAL", "Total"]]), geo: category(observations.map((row) => [row.regionCode, row.regionName])), time: category([["2025", "2025"]]) },
     value: Object.fromEntries(observations.map((row, index) => [index, row.value])),
     status: Object.fromEntries(observations.flatMap((row, index) => row.observationStatus === null ? [] : [[index, row.observationStatus]])),
   }) }];
@@ -153,9 +153,13 @@ export function citiesRoutes(cities, divisions = []) {
 }
 
 export function globalRoutes(countries, observations, boundaries = []) {
+  // The snapshot holds the corrected facts; GeoNames still has the old ones, so the source served here does too.
+  const geoNamesStale = { BG: { currency: { code: "BGN", name: "Lev" } }, KZ: { capital: "Nur-Sultan" } };
   const countryInfo = countries.map((country) => {
     const row = Array(19).fill("");
-    const [currency] = country.currencies;
+    const stale = geoNamesStale[country.codes.iso2] ?? {};
+    const currency = stale.currency ?? country.currencies[0];
+    if (stale.capital) country = { ...country, capital: stale.capital };
     Object.assign(row, { 0: country.codes.iso2, 1: country.codes.iso3, 2: country.codes.isoNumeric ?? "", 4: country.names.geoNames, 5: country.capital ?? "",
       6: country.areaKm2 ?? "", 8: country.continent ?? "", 10: currency?.code ?? "", 11: currency?.name ?? "", 15: country.languages.join(","),
       16: country.geoNamesId ?? "", 17: country.neighbourCodes.join(","), 9: country.topLevelDomain ?? "", 12: (country.callingCodes ?? []).join(" and "),
@@ -170,7 +174,7 @@ export function globalRoutes(countries, observations, boundaries = []) {
   }));
   const indicatorCodes = [...new Set(observations.map((row) => row.indicatorCode))];
   return [
-    { match: ["countryInfo.txt"], body: countryInfo.join("\n") },
+    { match: ["countryInfo.txt"], body: ["#ISO\tISO3\tISO-Numeric\tfips\tCountry\tCapital\tArea(in sq km)\tPopulation\tContinent\ttld\tCurrencyCode\tCurrencyName\tPhone\tPostal Code Format\tPostal Code Regex\tLanguages\tgeonameid\tneighbours\tEquivalentFipsCode", ...countryInfo].join("\n") },
     { match: ["ne_110m_admin_0_countries.geojson"], body: JSON.stringify({ features }) },
     ...indicatorCodes.map((code) => ({ match: ["api.worldbank.org", code], body: JSON.stringify([{ lastupdated: "2026-11-11" },
       observations.filter((row) => row.indicatorCode === code).map((row) => ({ countryiso3code: row.countryCode, date: row.referencePeriod, value: row.value }))]) })),

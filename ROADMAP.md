@@ -12,8 +12,9 @@ What comes next for Panorama, and why. This is a plan, not a promise of dates: p
 
 ## Now
 
-- Complete documentation in English: the command line guide, and the data sources and licenses.
-- Examples that solve real problems, in TypeScript and Python.
+- Reliability first: fixing what people and audits find in the package, the command line and the MCP server, and checks that catch whole kinds of mistakes in each data update.
+- Examples that solve real problems, in TypeScript, Python and R, many of them written with the community ([good first issues](https://github.com/getpanorama/panorama/labels/good%20first%20issue)).
+- The documentation site, generated from each release.
 
 ## Under consideration
 

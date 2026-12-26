@@ -38,7 +38,7 @@ export function getCountry(identifier: string, options: CountryQueryOptions = {}
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
   const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
-  return country ? localizedCountry(country, options.locale) : undefined;
+  return country ? localizedCountry(country, (options ?? {}).locale) : undefined;
 }
 /**
  * Searches country names by substring, ignoring case and accents, in English and Portuguese.
@@ -63,7 +63,7 @@ export function searchCountries(query: string, options: CountryQueryOptions = {}
       .filter((name): name is string => Boolean(name)).map(rank)) }))
     .filter(({ score }) => score < 4)
     .sort((a, b) => a.score - b.score || a.index - b.index)
-    .map(({ country }) => localizedCountry(country, options.locale)));
+    .map(({ country }) => localizedCountry(country, (options ?? {}).locale)));
 }
 /**
  * Countries and areas that use a calling code. `"+1"` returns every member of the North American plan, the United
@@ -80,7 +80,7 @@ export function getCountriesByCallingCode(code: string, options: CountryQueryOpt
   if (!digits) return freezeSnapshot([]) as DeepReadonly<CountryOrArea[]>;
   return freezeSnapshot(countries
     .filter((country) => country.callingCodes.some((callingCode) => callingCode.replace(/\D/g, "") === digits || callingCode.split("-")[0].replace(/\D/g, "") === digits))
-    .map((country) => localizedCountry(country, options.locale)));
+    .map((country) => localizedCountry(country, (options ?? {}).locale)));
 }
 /**
  * Countries and areas that use a currency.
@@ -93,7 +93,7 @@ export function getCountriesByCurrency(code: string, options: CountryQueryOption
   const wanted = requireText(code, "code").trim().toUpperCase();
   return freezeSnapshot(countries
     .filter((country) => country.currencies.some((currency) => currency.code === wanted))
-    .map((country) => localizedCountry(country, options.locale)));
+    .map((country) => localizedCountry(country, (options ?? {}).locale)));
 }
 export { countries, countriesManifest } from "./country-data.js";
 export type { CountryOrArea, GlobalDatasetManifest } from "./types.js";

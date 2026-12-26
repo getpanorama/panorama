@@ -175,3 +175,32 @@ test("MCP errors are reported to the model, not thrown", async () => {
   assert.equal(byId.get(4).error.code, -32602);
   assert.equal(byId.get(5).error.code, -32601);
 });
+
+test("MCP refuses malformed dates, says when a range is clipped, and flags names that match only in part", async () => {
+  const text = (response) => response.result.content[0].text;
+  const data = (response) => response.result.structuredContent?.data ?? JSON.parse(text(response)).data;
+  const { status, byId } = await session([initialize,
+    call(2, "get_exchange_rates", { currency: "USD", from: "2026-13-45", to: "2026-14-01" }),
+    call(3, "get_exchange_rates", { currency: "USD", from: "25/12/2025", to: rangeTo }),
+    call(4, "get_exchange_rates", { currency: "USD", from: "2000-01-01", to: rangeTo }),
+    call(5, "get_exchange_rates", { currency: "USD", from: "2000-01-01", to: "2000-02-01" }),
+    call(6, "find_places", { country: "IT", name: "Roma", limit: 1 }),
+    call(7, "find_places", { country: "IT", name: "Rome", limit: 1 }),
+    call(8, "list_countries", { callingCode: "+" }),
+    call(9, "get_region_population", { region: "Berlin", country: "Germany" }),
+  ]);
+  assert.equal(status, 0);
+  for (const id of [2, 3]) {
+    assert.equal(byId.get(id).result.isError, true);
+    assert.match(text(byId.get(id)), /YYYY-MM-DD/);
+    assert.doesNotMatch(text(byId.get(id)), /Invalid time value|swap/);
+  }
+  assert.match(data(byId.get(4)).note, /Only .* is covered/);
+  assert.equal(data(byId.get(4)).coverage.from, usdHistory[0].referenceDate);
+  assert.match(text(byId.get(5)), /outside the history/);
+  assert.doesNotMatch(text(byId.get(5)), /weekends/);
+  assert.match(data(byId.get(6)).note, /English names/);
+  assert.equal(data(byId.get(7)).note, undefined);
+  assert.equal(byId.get(8).result.isError, true);
+  assert.equal(data(byId.get(9)).regions[0].regionCode, "DE300");
+});

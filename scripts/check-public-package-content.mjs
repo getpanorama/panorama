@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { access, readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -99,7 +99,9 @@ for (const forbidden of ["dist", "datasets", "downloads", "sources", "tests", "e
 }
 
 for (const exportInfo of Object.values(packageJson.exports ?? {})) {
-  for (const target of Object.values(exportInfo)) {
+  // A file export is a plain string: "./package.json" is always at the package root, and a "*" pattern needs its folder.
+  const targets = typeof exportInfo === "string" ? (exportInfo === "./package.json" ? [] : [exportInfo.replace(/\*.*$/, "")]) : Object.values(exportInfo);
+  for (const target of targets) {
     const targetPath = target.replace(/^\.\/dist-public\/?/, "");
     try { await access(resolve(output, targetPath)); }
     catch { problems.push(`package export target is missing: ${target}`); }
@@ -122,6 +124,12 @@ if (countryHeader.includes("populacao") || countryHeader.includes("world bank") 
   problems.push("country CSV export contains fields derived from the excluded World Bank snapshot");
 }
 
+// The spreadsheets are committed to the public repository too: GitHub warns at 50 MB and refuses a file over 100 MB.
+for (const file of await readdir(resolve(output, "downloads"))) {
+  const { size } = await stat(resolve(output, "downloads", file));
+  if (size > 90e6) problems.push(`downloads/${file} is ${Math.round(size / 1e6)} MB; GitHub refuses files over 100 MB, so ship it only as a Release asset`);
+  else if (size > 45e6) console.warn(`Warning: downloads/${file} is ${Math.round(size / 1e6)} MB and nears GitHub's 100 MB limit.`);
+}
 // These spreadsheets are copied, not built, so an import that forgets to regenerate them would ship old rows beside new JSON.
 for (const [file, dataset, count] of [
   ["lugares-povoados-do-mundo.csv", "geography/global-cities", "places"],

@@ -203,3 +203,36 @@ Notes:
 - Lower `minimumPopulation` if you need smaller places, or raise it when only major cities should be considered.
 - The haversine result is a straight-line distance over the Earth, not a road distance or travel time.
 - If `nearest` is `undefined`, the filters left out every city in that country. Lower the threshold and try again.
+
+
+## Convert an amount with the PTAX rate
+
+PTAX quotes are in Brazilian reais per unit of the foreign currency. To convert between two foreign currencies, go through reais: multiply by the sell rate of the source currency, then divide by the sell rate of the target currency. The example converts 250 euros to dollars with the latest bulletin, then shows the euro rate on a given date from the history.
+
+```js
+import { getCurrencyQuotes, getPtaxHistory } from "@getpanorama/data/economics/ptax";
+
+const [eur] = getCurrencyQuotes("EUR");
+const [usd] = getCurrencyQuotes("USD");
+if (!eur || !usd) throw new Error("No EUR or USD quote in this snapshot");
+
+const amountEur = 250;
+const amountBrl = amountEur * eur.rateSell;
+const amountUsd = amountBrl / usd.rateSell;
+const euros = new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(amountEur);
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amountUsd);
+console.log(`${euros} = ${dollars} (PTAX of ${eur.referenceDate})`);
+
+const [eurOnDate] = getPtaxHistory("EUR", { from: "2026-12-01", to: "2026-12-01" });
+if (eurOnDate) {
+  console.log(`EUR sell rate on ${eurOnDate.referenceDate}: R$ ${eurOnDate.rateSell}`);
+} else {
+  console.log("No EUR bulletin on that date. It may be a weekend or holiday.");
+}
+```
+
+Notes:
+
+- Always show the bulletin date. It is that day's rate, not necessarily today's.
+- Weekends and Brazilian holidays have no bulletin, so a history lookup for one date can return an empty list. Widen the range and take the latest entry if you need the most recent rate on or before a date.
+- Use `rateSell` for both legs, as in the existing reais to dollars recipe. Do not mix `rateBuy` and `rateSell` unless you mean to model the spread.

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Docs: a recipe for a country's neighbors, by [@Uk4g](https://github.com/Uk4g) ([#29](https://github.com/getpanorama/panorama/pull/29)). Thank you!
+- Docs: a Python example listing a country's most populous places, by [@harshavardhan194](https://github.com/harshavardhan194) ([#32](https://github.com/getpanorama/panorama/pull/32)). Thank you!
 
 ## 1.3.0
 

@@ -52,10 +52,10 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 | `@getpanorama/data/global` | the same exports as `global/countries`, kept for compatibility; prefer `global/countries` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/data` | data only: `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/names` | Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`, `loadCountryNames(locale)`. Currencies: `getCurrencyName(code, locale)`, `loadCurrencyNames(locale)`. Languages: `getLanguageName(code, locale)`, `loadLanguageNames(locale)`. Also `resolveCountryNameLocale(locale)`, `countryNameLocales`; loads one file per kind and language, and no country records | Unicode CLDR |
-| `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `cityCountryCodes` | GeoNames |
-| `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
+| `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `searchCities(country, query, { division? })` finds them by name; `cityCountryCodes` | GeoNames |
+| `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `searchAdministrativeDivisions(query, country?)` by name, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
-| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
+| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `searchAdministrativeDivisions`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
 | `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Central Bank of Brazil PTAX |
 | `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS 3 |
 | `@getpanorama/data/trends` | `getWikipediaTrends(language)`, `getCountryWikipediaTrends(country)`, `getNewsAttention(country?)`, `wikipediaTrendLanguages`, `wikipediaTrends`, `newsAttention`, `weeklyTrendsManifest` | Wikimedia pageviews + GDELT |
@@ -178,6 +178,8 @@ await getLanguageName("pt-BR", "es"); // "portugués": a tag uses its base langu
 - Places come from GeoNames as they are: some names have no accents (`"Agua Rasa"`), as GeoNames records them, and `population` can be `null`.
 - Brazilian places carry their municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name.
 - `getCityAdministrativeDivision(city)` returns the state or province of a place; `getAdministrativeDivision` takes the ISO 3166-2 code (`"BR-SP"`), the abbreviation with the country (`"SP", "BR"`) or the GeoNames code (`"BR.27"`).
+- **Search by name:** `searchAdministrativeDivisions("sao paulo", "BR")` and `await searchCities("BR", "campinas")` ignore case and accents. Divisions rank like `searchCountries`: the exact name, then names that start with the query, then a word that starts with it, then any match. Places rank the exact name first, then a word that starts with the query ("paulo" finds São Paulo), then any match; within each, larger places first and neighborhoods (`PPLX`) last. Names are GeoNames' English or local names as GeoNames has them: "Munich" finds München, "munchen" does not.
+- `searchCities` takes `{ division }` as the division's GeoNames `code` (`"BR.27"`), so it needs no division data; an ISO 3166-2 code throws `RangeError`: pass `getAdministrativeDivision("BR-SP")?.code`.
 
 ## Exchange rates (PTAX)
 
@@ -204,7 +206,7 @@ getAreaCode("(61)")?.states.map((state) => state.isoCode); // ["BR-GO", "BR-DF"]
 getAreaCodesByState("SP").map((row) => row.areaCode); // ["11", "12", …, "19"]
 ```
 
-- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"` or `"+55 11"`. States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
+- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, or inside a whole phone number (`"(21) 99999-0000"`, `"+55 21 3333-4444"`). States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
 - Four codes cover two states: 61 (Goiás and the Federal District) and 42, 47 and 49 (Paraná and Santa Catarina, for towns on the border). `states` lists the state with most municipalities first, with `municipalities` for each.
 - Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/divisions`.
 - Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. The `ddd-por-estado.csv` spreadsheet is attached to each GitHub Release.

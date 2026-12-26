@@ -5,7 +5,7 @@ import divisionsJson from "../../datasets/geography/global-cities/divisions.json
 import { countries } from "./country-data.js";
 import type { AdministrativeDivision, GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
-import { requireText } from "../shared/input.js";
+import { nameMatchRank, normalizeName, requireText } from "../shared/input.js";
 
 /** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
 export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
@@ -63,4 +63,24 @@ export function getCityAdministrativeDivision(city: DeepReadonly<Pick<GlobalCity
   }
   const level1 = city.administrativeCodes.level1;
   return level1 ? getAdministrativeDivision(`${city.countryCode}.${level1}`) : undefined;
+}
+
+/**
+ * Finds first-level divisions by name, ignoring case and accents: the exact name first, then names that start with
+ * the query, then names with a word that starts with it, then any that contain it.
+ * @param query What the user typed: `"sao paulo"`, `"Bavaria"`, `"rio"`.
+ * @param country Optional country (Panorama ID, ISO-2, ISO-3 or numeric code) to search in; without it, every country.
+ * @returns Frozen matches; `[]` when none match, the query is empty or the country is unknown.
+ * @throws {TypeError} When `query` (or `country`, if given) is not a string.
+ * @example searchAdministrativeDivisions("sao paulo", "BR")[0]?.isoCode // "BR-SP"
+ */
+export function searchAdministrativeDivisions(query: string, country?: string): DeepReadonly<AdministrativeDivision[]> {
+  const wanted = normalizeName(requireText(query, "query"));
+  const scope = country === undefined ? administrativeDivisions : getAdministrativeDivisions(country);
+  if (!wanted) return freezeSnapshot([]) as DeepReadonly<AdministrativeDivision[]>;
+  return freezeSnapshot(scope
+    .map((division, index) => ({ division, index, score: Math.min(nameMatchRank(normalizeName(division.name), wanted), nameMatchRank(normalizeName(division.asciiName), wanted)) }))
+    .filter(({ score }) => score < 4)
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map(({ division }) => division)) as DeepReadonly<AdministrativeDivision[]>;
 }

@@ -5,7 +5,7 @@ import { cityLoaders } from "./city-loaders.js";
 import { expandPlaces } from "./place-format.js";
 import type { GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
-import { requireText } from "../shared/input.js";
+import { nameMatchRank, normalizeName, requireText } from "../shared/input.js";
 
 export type { GlobalCity } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";
@@ -39,3 +39,48 @@ export function loadCities(identifier: string): Promise<DeepReadonly<GlobalCity[
 
 /** ISO alpha-2 codes of the countries and areas that have places, sorted. */
 export const cityCountryCodes: readonly string[] = Object.freeze(Object.keys(cityLoaders).sort());
+
+function cityMatchRank(name: string, query: string): number {
+  const rank = nameMatchRank(normalizeName(name), query);
+  return rank === 2 ? 1 : rank;
+}
+
+/** Options of `searchCities`. */
+export interface CitySearchOptions {
+  /** Only places in this first-level division: its GeoNames code, as in `AdministrativeDivision.code` (`"BR.27"`), or the part after the dot (`"27"`). */
+  division?: string | undefined;
+}
+
+/**
+ * Finds a country's places by name, ignoring case and accents, and loads only that country. The exact name comes
+ * first, then names with a word that starts with the query ("paulo" finds São Paulo), then any that contain it;
+ * within each, neighborhoods (`featureCode` `PPLX`) go last and larger places first. Names are GeoNames' (English
+ * where there is one): "Munich" finds München, "munchen" does not.
+ * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code of the country.
+ * @param query What the user typed: `"campinas"`, `"sao jose"`.
+ * @param options `division` limits the search to one state or province, by its GeoNames code (`"BR.27"`).
+ * @returns A promise of frozen matches; `[]` when none match, the query is empty or the country is unknown.
+ * @throws {TypeError} When an argument has the wrong type (the promise is rejected).
+ * @throws {RangeError} When `division` is an ISO 3166-2 code: pass `getAdministrativeDivision("BR-SP")?.code` instead.
+ * @example (await searchCities("BR", "campinas"))[0]?.name // "Campinas"
+ */
+export async function searchCities(identifier: string, query: string, options: CitySearchOptions = {}): Promise<DeepReadonly<GlobalCity[]>> {
+  requireText(identifier, "identifier");
+  const wanted = normalizeName(requireText(query, "query"));
+  if (options === null || typeof options !== "object") throw new TypeError(`options must be an object; received ${options === null ? "null" : typeof options}.`);
+  const division = options.division === undefined ? undefined : requireText(options.division, "options.division").toUpperCase();
+  if (division?.includes("-")) {
+    throw new RangeError(`options.division takes the GeoNames code of a division, such as "BR.27"; received the ISO 3166-2 code "${division}". Use getAdministrativeDivision("${division}")?.code.`);
+  }
+  const places = await loadCities(identifier);
+  if (!wanted) return freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
+  const level1 = division?.includes(".") ? division.slice(division.indexOf(".") + 1) : division;
+  const countryPrefix = division?.includes(".") ? division.slice(0, division.indexOf(".")) : undefined;
+  return freezeSnapshot(places
+    .filter((place) => level1 === undefined || (place.administrativeCodes.level1 === level1 && (countryPrefix === undefined || place.countryCode === countryPrefix)))
+    // Starting the name and starting a word rank the same, so the larger place decides: "paulo" puts São Paulo first.
+    .map((place) => ({ place, score: Math.min(cityMatchRank(place.name, wanted), cityMatchRank(place.asciiName, wanted)) }))
+    .filter(({ score }) => score < 4)
+    .sort((a, b) => a.score - b.score || Number(a.place.featureCode === "PPLX") - Number(b.place.featureCode === "PPLX") || (b.place.population ?? 0) - (a.place.population ?? 0))
+    .map(({ place }) => place)) as DeepReadonly<GlobalCity[]>;
+}

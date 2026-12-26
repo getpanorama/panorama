@@ -60,13 +60,12 @@ import { getStatesByAreaCode } from "@getpanorama/data/brazil/area-codes";
 import { getAdministrativeDivision } from "@getpanorama/data/global/divisions";
 
 const phone = "(61) 99999-0000";
-const areaCode = phone.replace(/\D/g, "").slice(0, 2);
-const states = getStatesByAreaCode(areaCode)
+const states = getStatesByAreaCode(phone)
   .map((state) => getAdministrativeDivision(state.divisionCode))
   .filter((division) => division !== undefined);
 
 if (states.length === 1) console.log(`Prefill the state: ${states[0]?.name}`);
-else console.log(`Area code ${areaCode} covers ${states.map((division) => division.name).join(" and ")}: let the user choose.`);
+else console.log(`This area code covers ${states.map((division) => division.name).join(" and ")}: let the user choose.`);
 ```
 
 Four codes cover two states (61, 42, 47 and 49), so keep the choice open for those. The data maps area codes to states, not to cities.
@@ -110,6 +109,23 @@ console.log(states.length, state.name, cities.length, cities.slice(0, 3));
 ```
 
 GeoNames carries the municipality of about 99% of them: Bahia shows 416 of its 417 (Guaratinga is filed under Itabela). Outside Brazil, `level2` is GeoNames' own second-level code.
+
+## Find a state or city from what the user typed
+
+For a search box instead of a select, look states and places up by name. Both searches ignore case and accents and put the best match first:
+
+```js
+import { searchAdministrativeDivisions } from "@getpanorama/data/global/divisions";
+import { searchCities } from "@getpanorama/data/global/cities/load";
+
+const [state] = searchAdministrativeDivisions("sao paulo", "BR");
+if (!state) throw new Error("No state matches");
+
+const cities = await searchCities("BR", "sao jose", { division: state.code });
+console.log(state.name, cities.slice(0, 3).map((city) => city.name));
+```
+
+`division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it. Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
 
 ## What time it is in a country's largest cities
 

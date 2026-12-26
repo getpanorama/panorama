@@ -13,7 +13,7 @@ export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flatM
 export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
 import { getAdministrativeDivision } from "./divisions.js";
 // The divisions live in global/divisions, which loads no places; they are re-exported here as before.
-export { administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision } from "./divisions.js";
+export { administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision, searchAdministrativeDivisions } from "./divisions.js";
 export type { AdministrativeDivision, GlobalCity } from "./types.js";
 export type { GlobalDatasetManifest } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";

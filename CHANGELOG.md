@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- The area code functions take a whole phone number too: `getStatesByAreaCode("(21) 99999-0000")`, `getAreaCode("+55 21 3333-4444")`.
+- `searchAdministrativeDivisions(query, country?)` in `global/divisions` (and `global/cities`) finds states and provinces by name, and `searchCities(country, query, { division? })` in `global/cities/load` finds a country's places by name, loading only that country. Both ignore case and accents and put the best match first; a recipe shows them in a search box.
+
 ## 1.4.1
 
 - Docs: recipes that cross datasets (the state from a phone number, the countries the news covered most with names and flags, a European country's largest regions), and a README column that says how each dataset links to the others, and where it does not.

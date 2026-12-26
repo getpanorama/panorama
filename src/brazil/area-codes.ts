@@ -43,7 +43,10 @@ export interface AreaCodesManifest {
 export const areaCodes: DeepReadonly<AreaCode[]> = freezeSnapshot(areaCodesJson as AreaCode[]);
 export const areaCodesManifest: DeepReadonly<AreaCodesManifest> = freezeSnapshot(manifestJson as AreaCodesManifest);
 
-/** Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, `"+55 (011)"`. A lone `"+55"` is no area code. */
+/**
+ * Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, `"+55 (011)"`, or a whole phone number with
+ * its area code (`"(21) 99999-0000"`, `"+55 21 3333-4444"`, `"5521999990000"`). A lone `"+55"` is no area code.
+ */
 function digitsOf(code: string): string {
   const raw = requireText(code, "code").trim();
   let digits = raw.replace(/\D/g, "");
@@ -53,16 +56,19 @@ function digitsOf(code: string): string {
   if (international) {
     if (!digits.startsWith("55")) return "";
     digits = digits.slice(2);
-  } else if (digits.length === 4 && digits.startsWith("55")) {
+  } else if ((digits.length === 4 || digits.length === 12 || digits.length === 13) && digits.startsWith("55")) {
     digits = digits.slice(2);
   }
   if (digits.length === 3 && digits.startsWith("0")) digits = digits.slice(1);
+  // A whole number: the area code and 8 (landline) or 9 (mobile) digits, perhaps after the trunk prefix 0.
+  if ((digits.length === 11 || digits.length === 12) && digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.length === 10 || digits.length === 11) digits = digits.slice(0, 2);
   return digits;
 }
 
 /**
  * One area code and the states it covers.
- * @param code `"11"`, `"(11)"`, `"011"` or `"+55 11"`.
+ * @param code `"11"`, `"(11)"`, `"011"`, `"+55 11"` or a whole phone number such as `"(21) 99999-0000"`.
  * @returns The frozen record, or `undefined` for a code Anatel does not assign.
  * @throws {TypeError} When `code` is not a string.
  * @example getAreaCode("61")?.states.map((state) => state.isoCode) // ["BR-GO", "BR-DF"]
@@ -74,7 +80,7 @@ export function getAreaCode(code: string): DeepReadonly<AreaCode> | undefined {
 
 /**
  * The states an area code covers, the one with most municipalities first.
- * @param code `"11"`, `"(11)"`, `"011"` or `"+55 11"`.
+ * @param code `"11"`, `"(11)"`, `"011"`, `"+55 11"` or a whole phone number such as `"(21) 99999-0000"`.
  * @returns Frozen states; `[]` for a code Anatel does not assign.
  * @throws {TypeError} When `code` is not a string.
  * @example getStatesByAreaCode("21")[0]?.name // "Rio de Janeiro"

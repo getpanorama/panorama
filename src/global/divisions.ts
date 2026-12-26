@@ -22,7 +22,9 @@ let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined
 
 /**
  * Returns a first-level division by its GeoNames code (`"BR.27"`) or its ISO 3166-2 code (`"BR-SP"`), case-insensitive.
- * With a country, the code may leave the country out: `getAdministrativeDivision("SP", "BR")`.
+ * With a country, the code may leave the country out: `getAdministrativeDivision("SP", "BR")`. A short code is read as
+ * ISO 3166-2 first, then as GeoNames: in 34 countries they differ (in Japan, ISO "13" is Tokyo and GeoNames "13" is
+ * Hyōgo). For a place's division, use `getCityAdministrativeDivision`; otherwise pass a full code (`"JP-13"`, `"JP.13"`).
  * @returns The division; `undefined` when none matches.
  * @throws {TypeError} When `code` (or `country`, if given) is not a string.
  */
@@ -56,6 +58,9 @@ export function getAdministrativeDivisions(identifier: string): DeepReadonly<Adm
  * @returns The division; `undefined` when GeoNames gives the place no matching division.
  */
 export function getCityAdministrativeDivision(city: DeepReadonly<Pick<GlobalCity, "countryCode" | "administrativeCodes">>): DeepReadonly<AdministrativeDivision> | undefined {
+  if (typeof city?.countryCode !== "string" || typeof city.administrativeCodes !== "object" || city.administrativeCodes === null) {
+    throw new TypeError("city must be a place from loadCities or getCitiesByCountry");
+  }
   const level1 = city.administrativeCodes.level1;
   return level1 ? getAdministrativeDivision(`${city.countryCode}.${level1}`) : undefined;
 }

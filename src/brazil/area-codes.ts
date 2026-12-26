@@ -5,6 +5,7 @@ import areaCodesJson from "../../datasets/geography/br-area-codes/area-codes.jso
 import manifestJson from "../../datasets/geography/br-area-codes/manifest.json" with { type: "json" };
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
+export type { DeepReadonly } from "../shared/immutable.js";
 
 /** A state an area code covers. */
 export interface AreaCodeState {

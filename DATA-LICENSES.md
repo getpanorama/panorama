@@ -41,12 +41,12 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 ### Flag images
 
 - **Twemoji v17.0.3:** 250 SVG flag illustrations, licensed under CC BY 4.0. Each country can use the Unicode `flagEmoji` field or the local `flagImage` path. The original license sits next to the files in `datasets/geography/global-countries/flags/LICENSE-GRAPHICS`; the credits and the hash of each image are in the manifest of the global dataset.
-- The images are illustrations, not official reproductions supplied by governments. Two codes in the current geographic list have no matching image in the pinned version. For all the others, the Unicode emoji is still available as a separate alternative.
+- The images are illustrations, not official reproductions supplied by governments. Every country also has the Unicode emoji as a separate alternative.
 - The required attribution is "Twemoji graphics © Twitter, Inc. and other contributors", with a reference to the CC BY 4.0 license.
 
 ## `global-cities`
 
-- **GeoNames `cities1000.zip`:** 172,366 places in 246 countries and areas: places with more than 1,000 inhabitants, and seats of divisions down to the third level. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
+- **GeoNames `cities1000.zip`:** 172,388 places in 246 countries and areas: places with more than 1,000 inhabitants, and seats of divisions down to the third level. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
 - **GeoNames `admin1CodesASCII.txt` and `admin2Codes.txt`:** 3,803 first-level divisions (states, provinces, regions), linked to cities through `administrativeCodes.level1`, and the name of each place's second-level division (`administrativeLevel2Name`, the municipality in Brazil). The codes are GeoNames codes (`BR.27` is São Paulo), and some cities have a code with no matching division.
 - **Wikidata:** the ISO 3166-2 code of 3,295 divisions (`isoCode`, `BR-SP`), under CC0 1.0 (public domain dedication; no attribution required, Wikidata is still named in the manifest). [Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
 - **License:** Creative Commons Attribution 4.0, for the GeoNames files. The attribution "GeoNames geographical database" and the link to GeoNames are kept in the manifest, with the hash of the original file and the transformations. [Terms](https://www.geonames.org/export/)

@@ -161,3 +161,45 @@ console.log(neighbors.length, neighbors);
 ```
 
 For names in Brazilian Portuguese, pass `{ locale: "pt-BR" }` to each `getCountry` call and sort with `a.localeCompare(b, "pt-BR")` instead.
+
+## Nearest city to a coordinate
+
+Find the closest city to a latitude and longitude within one country. Load that country's cities with `loadCities`, leave out neighborhoods and small places, then rank the remaining cities by haversine distance.
+
+```js
+import { loadCities } from "@getpanorama/data/global/cities/load";
+
+const point = { latitude: 52.52, longitude: 13.405 }; // Berlin
+const countryCode = "DE";
+const minimumPopulation = 100000;
+
+function haversineKm(a, b) {
+  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRadians(b.latitude - a.latitude);
+  const dLon = toRadians(b.longitude - a.longitude);
+  const lat1 = toRadians(a.latitude);
+  const lat2 = toRadians(b.latitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * earthRadiusKm * Math.asin(Math.sqrt(h));
+}
+
+const cities = await loadCities(countryCode);
+const nearest = cities
+  .filter((city) => city.featureCode !== "PPLX" && (city.population ?? 0) >= minimumPopulation)
+  .map((city) => ({ city, distanceKm: haversineKm(point, city) }))
+  .sort((a, b) => a.distanceKm - b.distanceKm)[0];
+
+if (nearest) console.log(nearest.city.name, `${nearest.distanceKm.toFixed(1)} km`);
+else console.log("No city passes the population filter; lower minimumPopulation.");
+```
+
+Notes:
+
+- Change `countryCode` to search another country. Loading one country avoids bundling or scanning every city in the world.
+- Places with `featureCode` `"PPLX"` are neighborhoods. Without that filter, the nearest place to central Berlin is the Mitte borough, not Berlin.
+- Lower `minimumPopulation` if you need smaller places, or raise it when only major cities should be considered.
+- The haversine result is a straight-line distance over the Earth, not a road distance or travel time.
+- If `nearest` is `undefined`, the filters left out every city in that country. Lower the threshold and try again.

@@ -75,7 +75,7 @@ Available IDs:
 
 ## Use in automation
 
-`--json` gives objects with provenance and limitations. `panorama --version` prints only the package version.
+`panorama datasets --json` gives objects with provenance and limitations. `panorama --version` prints only the package version.
 
 | Code | Meaning |
 |---|---|

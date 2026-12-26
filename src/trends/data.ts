@@ -44,7 +44,7 @@ export interface NewsAttention {
   readonly averageTone: number;
   /** Articles in the four weeks before the reference week, then in the reference week (equal to `articles`). */
   readonly weeklyArticles: readonly number[];
-  /** `articles` divided by the average of the four weeks before, rounded to two decimals; `null` when that average is zero. */
+  /** `articles` divided by the average of the four weeks before, rounded to two decimals; `null` when any of the four weeks before had no articles. */
   readonly baselineRatio: number | null;
 }
 

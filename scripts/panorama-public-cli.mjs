@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { access, rename, rm, writeFile } from "node:fs/promises";
+import { rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 
 export const publicCliUsage = `Panorama: offline public datasets, with sources
@@ -90,7 +90,7 @@ function parseArguments(args, { flags = [], options = [], maxPositionals }) {
       positionals.push(argument);
       continue;
     }
-    if (!flags.includes(argument) && !options.includes(argument)) throw new UsageError(`Unknown option: ${argument}`);
+    if (!flags.includes(argument) && !options.includes(argument)) throw new UsageError(`Unknown option: ${JSON.stringify(argument)}`);
     if (Object.hasOwn(values, argument)) throw new UsageError(`Option given more than once: ${argument}`);
     if (flags.includes(argument)) {
       values[argument] = true;
@@ -137,7 +137,9 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
   // "--format=csv" means "--format csv".
   const args = given.flatMap((arg) => /^--(format|output)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
   // Asked on the arguments as typed, so "--output=-h" is not a request for help (it is refused as a missing value; use ./-h).
-  if (!given.length || given[0] === "help" || given.includes("--help") || given.includes("-h")) {
+  // "-h" right after --format or --output is that option's value, not a request for help.
+  const asksHelp = given.some((arg, index) => (arg === "--help" || arg === "-h") && given[index - 1] !== "--format" && given[index - 1] !== "--output");
+  if (!given.length || given[0] === "help" || asksHelp) {
     stdout.write(`${publicCliUsage}\n`);
     return 0;
   }
@@ -207,7 +209,12 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
       if ((extension === ".csv" || extension === ".json") && extension !== `.${format}`) {
         stderr.write(`Warning: writing ${format.toUpperCase()} to a ${extension} file. Use --format ${extension.slice(1)} to match the extension.\n`);
       }
-      if (await access(path).then(() => true, () => false)) stderr.write(`Replacing the existing file ${path}\n`);
+      // A directory in the way would only fail at the rename, after one of the two files was already replaced.
+      const [existing, existingMetadata] = await Promise.all([path, metadataPath].map((target) => stat(target).catch(() => undefined)));
+      for (const [target, info] of [[path, existing], [metadataPath, existingMetadata]]) {
+        if (info?.isDirectory()) throw new Error(`Could not write export: ${target} is a directory. Nothing was changed.`);
+      }
+      if (existing) stderr.write(`Replacing the existing file ${path}\n`);
       // Both files go to temporary names first and are renamed only when both are written, so a failure or Ctrl+C
       // never leaves a truncated export or an export next to a sidecar that describes another file.
       const temporary = `.panorama-${process.pid}.tmp`;

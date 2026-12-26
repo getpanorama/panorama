@@ -6,7 +6,7 @@ This page says where each dataset comes from and what you may do with it. The cu
 
 ## Commercial use
 
-Yes: you can use all six datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits.
+Yes: you can use all six datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits. The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which gives the attribution for each one.
 
 - **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
 - **`global-cities`:** GeoNames, CC BY 4.0, and Wikidata ISO 3166-2 codes, CC0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
@@ -14,21 +14,6 @@ Yes: you can use all six datasets in commercial products, for free, as long as y
 - **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date, with a disclaimer that Eurostat is not responsible for the adapted data. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
 - **`br-area-codes`:** Anatel open data, free to use with credit to the source. Attribution: "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data."
 - **`weekly-trends`:** Wikimedia pageviews under CC0 (no condition) and GDELT news event data, free for any use including commercial. Attribution: "News event data from the GDELT Project, https://www.gdeltproject.org/. Pageview data from the Wikimedia Foundation (CC0). FIPS to ISO country codes from GeoNames." **GDELT requires the citation and the link** wherever you use or redistribute the news data. No share-alike.
-
-## Summary
-
-This matrix is a documentary review of public terms, done between 2026-12-12 and 2026-12-23 for the distributed subset. It is not legal advice, and it gives no assurance for uses outside that subset.
-
-| Dataset | Redistribution | Commercial use | Main attribution and restrictions | Decision |
-|---|---|---|---|---|
-| `global-countries` | Conditional on the files and the scope stated in the manifest | Yes under the terms consulted, if the conditions are met | Natural Earth, GeoNames, Twemoji and Unicode CLDR; credits, the graphics license and the Unicode notice ship with the data | Included with conditions |
-| `global-cities` | Conditional, for the GeoNames `cities1000` extract and Wikidata ISO codes | Yes under CC BY 4.0 | Credit GeoNames, link to the source and state the adaptation; not a complete official registry | Included with conditions |
-| `bcb-ptax` | Conditional under the ODbL | Yes, if the applicable ODbL and share-alike conditions are met | Attribution to the Banco Central do Brasil; ODbL notices with the adapted database | Included with conditions |
-| `eurostat-nuts3-population` | Conditional, subject to specific exceptions | Yes with attribution, subject to exceptions | Credit Eurostat, state the adaptation and do not suggest endorsement | Included with conditions |
-| `weekly-trends` | Yes: Wikimedia pageviews are CC0; GDELT allows redistribution in any form | Yes | Cite the GDELT Project with a link; credit GeoNames for the code mapping | Included with conditions |
-| `br-area-codes` | Yes, with credit to Anatel | Yes | Credit Anatel as the source | Included with conditions |
-
-The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which gives the attribution for each one.
 
 ## `global-countries`
 
@@ -41,12 +26,12 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 ### Flag images
 
 - **Twemoji v17.0.3:** 250 SVG flag illustrations, licensed under CC BY 4.0. Each country can use the Unicode `flagEmoji` field or the local `flagImage` path. The original license sits next to the files in `datasets/geography/global-countries/flags/LICENSE-GRAPHICS`; the credits and the hash of each image are in the manifest of the global dataset.
-- The images are illustrations, not official reproductions supplied by governments. Two codes in the current geographic list have no matching image in the pinned version. For all the others, the Unicode emoji is still available as a separate alternative.
+- The images are illustrations, not official reproductions supplied by governments. Every country also has the Unicode emoji as a separate alternative.
 - The required attribution is "Twemoji graphics © Twitter, Inc. and other contributors", with a reference to the CC BY 4.0 license.
 
 ## `global-cities`
 
-- **GeoNames `cities1000.zip`:** 172,366 places in 246 countries and areas: places with more than 1,000 inhabitants, and seats of divisions down to the third level. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
+- **GeoNames `cities1000.zip`:** 172,388 places in 246 countries and areas: places with more than 1,000 inhabitants, and seats of divisions down to the third level. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
 - **GeoNames `admin1CodesASCII.txt` and `admin2Codes.txt`:** 3,803 first-level divisions (states, provinces, regions), linked to cities through `administrativeCodes.level1`, and the name of each place's second-level division (`administrativeLevel2Name`, the municipality in Brazil). The codes are GeoNames codes (`BR.27` is São Paulo), and some cities have a code with no matching division.
 - **Wikidata:** the ISO 3166-2 code of 3,295 divisions (`isoCode`, `BR-SP`), under CC0 1.0 (public domain dedication; no attribution required, Wikidata is still named in the manifest). [Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
 - **License:** Creative Commons Attribution 4.0, for the GeoNames files. The attribution "GeoNames geographical database" and the link to GeoNames are kept in the manifest, with the hash of the original file and the transformations. [Terms](https://www.geonames.org/export/)
@@ -80,6 +65,19 @@ The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which 
 ## `br-area-codes`
 
 - **Anatel, Códigos Nacionais (`PGCN.csv`):** the file that assigns each Brazilian municipality to its area code. Anatel's open data plan publishes its data under an open license that allows free use, limited to crediting the source. Panorama keeps only the relation between each code and the states it covers, with how many municipalities each state holds; the file's municipality codes are not redistributed. [Open data plan](https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos)
+
+## Review of the terms
+
+The terms were reviewed from each source's public pages between 2026-12-12 and 2026-12-23, for the files the package ships. This is not legal advice, and it says nothing about uses outside those files.
+
+| Dataset | Can you redistribute it? | Commercial use? | What you must do |
+|---|---|---|---|
+| `global-countries` | Yes, with the credits | Yes | Credit Natural Earth, GeoNames, Twemoji and Unicode CLDR; keep the Unicode notice |
+| `global-cities` | Yes, with the credits | Yes | Credit GeoNames, link to it and say if you changed the data |
+| `bcb-ptax` | Yes, under the ODbL | Yes | Credit the Central Bank of Brazil; an adapted database stays under the ODbL |
+| `eurostat-nuts3-population` | Yes, with the credits | Yes, for the countries in this dataset | Credit Eurostat, state your changes, don't suggest endorsement |
+| `weekly-trends` | Yes | Yes | Cite the GDELT Project with a link; credit GeoNames for the code mapping |
+| `br-area-codes` | Yes | Yes | Credit Anatel |
 
 ## Manifests, hashes and rights records
 

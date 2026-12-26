@@ -1,9 +1,40 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
+- Docs: the README reads top to bottom: what it is, install and an example, one table of what is inside, then the ways to use it without code. The AI guide no longer repeats `llms.txt`: it keeps an example and the rules for answering.
+- Docs: the README table explains PTAX, NUTS 3 and GDELT in a few words and sends spreadsheet users to the guide that opens them; a contradiction about reading CSVs from Python is fixed; the Python guide's headings are in order; `llms.txt` lists every source's terms.
+- Docs: the API reference is organized by dataset (countries, names, states and places, exchange rates, area codes, European regions, trends), after the common behavior; the license page ends with a plain table of what each dataset lets you do.
+- `getDataset("global-countries").packageSubpath` is now `@getpanorama/data/global/countries`, the recommended import (`@getpanorama/data/global` still works).
+- A test compares every count stated in the documents (places, countries, languages, area codes…) with the data, so a stale number fails the build.
+- `global/names`: a locale such as `"constructor"` no longer breaks `resolveCountryNameLocale` and the `load*Names` functions (it reached `Object.prototype`). A new test feeds odd inputs to every public function and checks the contract: a frozen result, `undefined` or `[]`, or a `TypeError`/`RangeError`, never another error.
+
+## 1.3.3
+
+A sturdier MCP server and command line, better name matching, and a plainer README.
+
+- Docs: the README lists the datasets in plain groups (the world, Brazil, also included) without the internal layer terms; the reasoning behind the groups stays in the roadmap.
+- `findCountryCodeByName` matches a straight apostrophe ("Côte d'Ivoire"); `searchCountries` folds the Turkish dotless "ı" and fullwidth letters; `resolveCountryNameLocale` keeps the region in tags such as `en-Latn-GB` and `fr-CA-u-nu-latn`.
+- `getWikipediaTrends("nb-NO")` gives the Norwegian edition and `"zh-yue"` (Cantonese) gives `[]` instead of the Chinese list. `getCurrencyQuoteHistory` refuses options that are not an object (a date passed in their place returned the whole year), and its option types accept an explicit `undefined`, as does `locale`. `getCityAdministrativeDivision` throws a `TypeError` for something that is not a place.
+- `getAdministrativeDivision` documents that a short code is read as ISO 3166-2 first (in Japan, ISO "13" is Tokyo and GeoNames "13" is Hyōgo). `DeepReadonly` is exported from `global/data` and `brazil/area-codes` too.
+- MCP: quits quietly when the client goes away (it crashed on EPIPE); refuses a request with a null id; answers batches; says when a language for names is unknown or an argument would be ignored (`language` with news trends, `code` with `state`); caps `translate_names` at 300 codes.
+- CLI: an export with a directory in the way stops before touching anything (it could replace the file and then fail); `--output -h` is a missing value, not a request for help; unknown options are always quoted.
+- Docs: corrected place count and flag note in DATA-LICENSES.md, the bundle size, and the PTAX example.
+
+## 1.3.2
+
+Clearer guidance for AI assistants and contributors, a nearest-city recipe from an outside contributor, a fixed spreadsheet and PTAX rates up to 2026-12-24.
+
+- Data: PTAX closing rates refreshed; the history now runs from 2025-12-26 to 2026-12-24.
+- Docs: the README and the roadmap say what Panorama is, group the datasets into the world core, Brazil and extras, and add the rules a new dataset must meet: it links to the core, changes slowly and fits a layer.
 - Docs: a Python example listing a country's most populous places, by [@harshavardhan194](https://github.com/harshavardhan194) ([#32](https://github.com/getpanorama/panorama/pull/32)). Thank you!
 - Docs: a recipe for the nearest city to a coordinate, by [@zaiduuxd](https://github.com/zaiduuxd) ([#35](https://github.com/getpanorama/panorama/pull/35)). Thank you!
+- Docs for AI assistants: `llms.txt` separates the MCP tool names from the JavaScript functions, says that returned arrays are frozen (copy before sorting), that `loadCities` takes codes, how to get the PTAX rate in force on a weekend and that `getCountriesByCurrency` includes territories; the example in the AI guide now runs a country, state and cities lookup.
+- Contributing: a quick check for docs-only changes, a note that a first pull request's CI waits for approval, and a PR template that a docs-only change can fill in. The Python examples default to the spreadsheets in `downloads/` (no build needed), and CI now runs them.
+- Spreadsheets: the news attention spreadsheet names Hong Kong and Macau without "RAE da China", as the other spreadsheets already did (1.3.1 shipped a copy made before that fix). Validation now fails when a committed spreadsheet differs from what the data produces.
+- MCP: `translate_names` says which codes have no name (an unknown code, or a rare language the locale does not name) instead of returning `null` without a word.
+- The language-name limitation states its numbers from the data (51 to 152 of 280 codes; it said 153 of 281).
+- CI installs dependencies with `--ignore-scripts`, so no dependency runs code at install time.
 
 ## 1.3.1
 

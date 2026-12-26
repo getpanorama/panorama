@@ -5,10 +5,11 @@ import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
 export type PanoramaLocale = "pt-BR" | "en";
-export interface CountryQueryOptions { locale?: PanoramaLocale; }
+export interface CountryQueryOptions { locale?: PanoramaLocale | undefined; }
 function normalize(value: string): string {
-  // Straight and curly apostrophes are the same letter to a reader: "Côte d'Ivoire" finds "Côte d’Ivoire".
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc`´]/g, "'").trim().toLocaleLowerCase("en");
+  // Straight and curly apostrophes are the same letter to a reader: "Côte d'Ivoire" finds "Côte d’Ivoire". NFKD folds
+  // fullwidth letters ("Ｂｒａｚｉｌ"), and the Turkish dotless "ı" folds to "i", as in global/names.
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc`´]/g, "'").trim().toLocaleLowerCase("en").replace(/ı/g, "i");
 }
 /**
  * The CLDR "pt" (Brazilian Portuguese) name first; Natural Earth's where CLDR has none or uses a disambiguation form

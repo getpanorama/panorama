@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -136,7 +137,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.equal(data(20).data.state, "SP", "a null argument counts as not given");
   assert.ok(!byId.get(21).result.isError, "a number in a text field is read as text");
   assert.equal(data(22).data.codes.iso2, "NL");
-  assert.ok(data(23).data.regions.every((row) => row.countryCode === "PT"), "a country code is a country, not a name search");
+  assert.ok(data(23).data.regions.length > 0 && data(23).data.regions.every((row) => row.countryCode === "PT"), "a country code is a country, not a name search");
   assert.match(byId.get(24).result.content[0].text, /after "to"/);
   assert.match(byId.get(25).result.content[0].text, /currency is empty/);
   assert.equal(data(26).data.codes.iso2, "CZ");
@@ -203,4 +204,35 @@ test("MCP refuses malformed dates, says when a range is clipped, and flags names
   assert.equal(data(byId.get(7)).note, undefined);
   assert.equal(byId.get(8).result.isError, true);
   assert.equal(data(byId.get(9)).regions[0].regionCode, "DE300");
+});
+
+test("MCP refuses a null id, answers a batch, and refuses unknown languages and arguments it would ignore", async () => {
+  const call = (id, name, args) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+  const { status, lines, byId } = await session([
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
+    { jsonrpc: "2.0", id: null, method: "ping" },
+    [{ jsonrpc: "2.0", id: 2, method: "ping" }, { jsonrpc: "2.0", method: "notifications/initialized" }],
+    call(3, "get_country", { country: "BR", language: "xx" }),
+    call(4, "list_countries", { currency: "EUR", namesLanguage: "xx" }),
+    call(5, "get_trends", { source: "news", language: "pt" }),
+    call(6, "get_area_codes", { code: "11", state: "RJ" }),
+    call(7, "translate_names", { kind: "country", language: "pt", codes: Array.from({ length: 301 }, (_, index) => `C${index}`) }),
+  ]);
+  assert.equal(status, 0);
+  assert.equal(byId.get(null).error.code, -32600, "a request id must not be null");
+  const batch = lines.map((line) => JSON.parse(line)).find(Array.isArray);
+  assert.deepEqual(batch.map((response) => response.id), [2], "one response per request in the batch, none for the notification");
+  for (const id of [3, 4, 5, 6, 7]) assert.equal(byId.get(id).result.isError, true, `call ${id}`);
+});
+
+test("the MCP server exits quietly when the client stops reading", async () => {
+  const child = spawn(process.execPath, [cli, "mcp"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+  let stderr = "";
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  child.stdout.once("data", () => child.stdout.destroy());
+  const request = (id) => JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "list_countries", arguments: {} } });
+  child.stdin.end(`${Array.from({ length: 300 }, (_, index) => request(index)).join("\n")}\n`);
+  const [status] = await once(child, "close");
+  assert.equal(status, 0, stderr);
+  assert.doesNotMatch(stderr, /EPIPE/);
 });

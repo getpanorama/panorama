@@ -90,6 +90,9 @@ for (const locale of nameLocales) {
 const namesByKind = { country: namesByLocale, currency: currencyNamesByLocale, language: languageNamesByLocale };
 const nameFilesSha256 = namesSha256(namesByKind);
 const oldManifest = JSON.parse(await readFile(resolve(datasetDir, "manifest.json"), "utf8"));
+// How many language codes each locale leaves unnamed, stated from the data rather than written by hand.
+const unnamedLanguages = Object.values(languageNamesByLocale).map((names) => languageCodes.length - Object.keys(names).length);
+const languageGap = `between ${Math.min(...unnamedLanguages)} and ${Math.max(...unnamedLanguages)} of the ${languageCodes.length} base codes GeoNames lists`;
 let named = 0;
 for (const country of countries) {
   // Only the plain territory key: "-alt-short" and "-alt-variant" forms are not used.
@@ -122,7 +125,7 @@ const manifest = {
     ? oldManifest.sources.map((source) => (source.name === cldrSource.name ? cldrSource : source))
     : [...(oldManifest.sources ?? []), cldrSource],
   transformations: [...new Set([...(oldManifest.transformations ?? []), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language.", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.`])],
-  limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 153 of the 281 base codes GeoNames lists)."])],
+  limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS") && !line.startsWith("Language name files leave out")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", `Language name files leave out rare languages CLDR does not name in that locale (${languageGap}).`])],
   counts: { ...oldManifest.counts, cldrPortugueseNames: named, nameLocales: nameLocales.length, currencyNameCodes: currencyCodes.length, languageNameCodes: languageCodes.length },
   namesSha256: nameFilesSha256,
   packageFiles: [...new Set([...(oldManifest.packageFiles ?? []), ...Object.values(nameKinds).map((folder) => `${folder}/*.json`)])],

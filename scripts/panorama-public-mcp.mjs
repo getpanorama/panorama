@@ -7,6 +7,7 @@ import { createInterface } from "node:readline";
 
 const supportedVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const maxLimit = 200;
+const maxCodes = 300;
 
 const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in 104 languages, Central Bank of Brazil PTAX exchange rates, the population of European NUTS 3 regions, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
 The data are dated snapshots, not live: each answer says when it was imported. Each answer includes "attribution": keep it when you publish the data.`;
@@ -26,6 +27,7 @@ const tools = [
     async run({ country, language }, api) {
       const { record, error } = await findCountry(api, country);
       if (!record) return notFound(error);
+      if (language && !api.names.resolveCountryNameLocale(language)) return notFound(unknownLanguage(api, language));
       const localName = language ? await api.names.getCountryName(record.codes.iso2, language) : undefined;
       return { data: { ...record, ...(language ? { localName: localName ?? null, localNameLanguage: api.names.resolveCountryNameLocale(language) ?? null } : {}) }, datasets: ["global-countries"] };
     },
@@ -66,6 +68,7 @@ const tools = [
         && (!lang || country.languages.some((tag) => tag.toLowerCase() === lang || tag.toLowerCase().startsWith(`${lang}-`)))
         && (!digits || country.callingCodes.some((code) => code.replace(/\D/g, "") === digits || code.split("-")[0].replace(/\D/g, "") === digits)));
       if (!list.length) return notFound("No country matches these filters. Use ISO codes: currency \"EUR\", language \"pt\", calling code \"+351\".");
+      if (namesLanguage && !api.names.resolveCountryNameLocale(namesLanguage)) return notFound(unknownLanguage(api, namesLanguage));
       const names = namesLanguage ? await api.names.loadCountryNames(namesLanguage) : undefined;
       return { data: { count: list.length, countries: list.map((country) => ({ ...summary(country), ...(names ? { localName: names[country.codes.iso2] ?? null } : {}) })) }, datasets: ["global-countries"] };
     },
@@ -84,7 +87,8 @@ const tools = [
       const load = Object.hasOwn(loaders, kind) ? loaders[kind] : undefined;
       if (!load) return notFound(`kind must be country, currency or language.`);
       const names = await load(language);
-      if (!names) return notFound(`No names for the language "${language}". Supported: ${api.names.countryNameLocales.join(", ")}.`);
+      if (!names) return notFound(unknownLanguage(api, language));
+      if (Array.isArray(codes) && codes.length > maxCodes) return notFound(`At most ${maxCodes} codes per call (got ${codes.length}); leave codes out to get every name.`);
       const wanted = Array.isArray(codes) && codes.length ? codes.map(String) : Object.keys(names);
       const data = Object.fromEntries(wanted.map((code) => {
         // Same tag forms as the library: "pt_BR" and "pt-br" are "pt-BR"; a regional tag falls back to its language.
@@ -93,7 +97,9 @@ const tools = [
         const base = key.split("-")[0];
         return [code, (Object.hasOwn(names, key) ? names[key] : Object.hasOwn(names, base) ? names[base] : null) ?? null];
       }));
-      return { data: { language: api.names.resolveCountryNameLocale(language), names: data }, datasets: ["global-countries"] };
+      const unnamed = Object.entries(data).filter(([, name]) => name === null).map(([code]) => code);
+      const note = unnamed.length ? `No ${kind} name for ${unnamed.slice(0, 20).map((code) => JSON.stringify(code.slice(0, 20))).join(", ")}${unnamed.length > 20 ? ` and ${unnamed.length - 20} more` : ""}: not a code the dataset uses, or one CLDR does not name in this language.` : undefined;
+      return { data: { language: api.names.resolveCountryNameLocale(language), names: data, ...(note ? { note } : {}) }, datasets: ["global-countries"] };
     },
   },
   {
@@ -122,6 +128,7 @@ const tools = [
     },
     async run({ code, state }, api) {
       const areaCodes = await api.areaCodes();
+      if (code !== undefined && state !== undefined) return notFound("Give a code or a state, not both.");
       if (code !== undefined) {
         const record = areaCodes.getAreaCode(String(code));
         if (!record) return notFound(`"${code}" is not a Brazilian area code. Codes run from 11 to 99.`);
@@ -236,6 +243,8 @@ const tools = [
       const max = clampLimit(limit);
       if (sort !== undefined && sort !== "views" && sort !== "baselineRatio") return notFound("sort must be views or baselineRatio.");
       const order = (rows) => sort === "baselineRatio" ? [...rows].sort((a, b) => (b.baselineRatio ?? -1) - (a.baselineRatio ?? -1)) : [...rows];
+      if (source === "news" && language !== undefined) return notFound("language applies to wikipedia only; for news, give a country or nothing.");
+      if (source === "wikipedia" && country && language !== undefined) return notFound("Give a language or a country for wikipedia, not both.");
       let record;
       if (country) {
         const found = await findCountry(api, country);
@@ -330,6 +339,10 @@ function clampLimit(limit) {
 function summary(country) {
   return { code: country.codes.iso2, iso3: country.codes.iso3, name: country.name, portugueseName: brazilianPortugueseName(country), flag: country.flagEmoji ?? null };
 }
+function unknownLanguage(api, language) {
+  return `No names for the language "${String(language).slice(0, 40)}". Supported: ${api.names.countryNameLocales.join(", ")}.`;
+}
+
 function notFound(message) {
   // Messages quote the input; a huge argument must not come back in full.
   if (message.length > 600) message = `${message.slice(0, 600)}…`;
@@ -401,10 +414,11 @@ function attributionFor(api, ids) {
  * Exported for tests; `api` holds the loaded modules (see runPublicMcp).
  */
 export async function handleMcpMessage(message, api, version) {
-  const isRequest = message && Object.hasOwn(message, "id") && message.id !== null;
+  const isRequest = message && Object.hasOwn(message, "id");
   const reply = (result) => ({ jsonrpc: "2.0", id: message.id, result });
   const fail = (code, text) => ({ jsonrpc: "2.0", id: message?.id ?? null, error: { code, message: text } });
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return fail(-32600, "Invalid request");
+  if (isRequest && message.id === null) return fail(-32600, "Invalid request: id must not be null");
   if (!isRequest) return undefined; // notifications/initialized, notifications/cancelled, …
   switch (message.method) {
     case "initialize": {
@@ -468,6 +482,8 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
     areaCodes: once(() => load("src/brazil/area-codes.js")),
     europe: once(() => load("src/europe/index.js")),
   };
+  // A client that goes away closes the pipe: stop quietly instead of crashing on EPIPE.
+  output.on("error", (error) => { if (error?.code === "EPIPE") process.exit(0); throw error; });
   const lines = createInterface({ input, crlfDelay: Infinity });
   // Settled requests leave the set, so a long session does not keep every answer in memory.
   const pending = new Set();
@@ -480,7 +496,11 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
       output.write(`${JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } })}\n`);
       continue;
     }
-    const task = handleMcpMessage(message, api, version).then((response) => { if (response) output.write(`${JSON.stringify(response)}\n`); });
+    // A batch (protocol 2025-03-26) gets one array of the responses, and nothing when it held only notifications.
+    const task = Array.isArray(message)
+      ? (message.length ? Promise.all(message.map((item) => handleMcpMessage(item, api, version))) : Promise.resolve([{ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request: empty batch" } }]))
+        .then((responses) => { const answered = responses.filter(Boolean); if (answered.length) output.write(`${JSON.stringify(answered)}\n`); })
+      : handleMcpMessage(message, api, version).then((response) => { if (response) output.write(`${JSON.stringify(response)}\n`); });
     pending.add(task);
     task.finally(() => pending.delete(task));
   }

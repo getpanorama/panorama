@@ -4,16 +4,20 @@ Panorama provides local snapshots of public data, with sources, reference dates 
 
 ## How to query
 
+The datasets, their import paths and record fields are listed in [llms.txt](../llms.txt); full contracts are in the [API reference](public-api.md). Without code, use the [CLI](cli.md) or the spreadsheets attached to each GitHub Release. A country, one of its states and that state's places:
+
 ```ts
 import { getCountry } from "@getpanorama/data/global/countries";
-import { getEuropeanRegionalPopulation } from "@getpanorama/data/europe";
+import { getAdministrativeDivision } from "@getpanorama/data/global/divisions";
+import { loadCities } from "@getpanorama/data/global/cities/load";
 
-const country = getCountry("BR");
-// Check the country first: an `undefined` identifier would mean "all countries".
-const europeanRegions = country ? getEuropeanRegionalPopulation(country.id) : [];
+const country = getCountry("BR", { locale: "pt-BR" }); // codes only; for a name use searchCountries
+const state = getAdministrativeDivision("SP", "BR");
+const cities = (await loadCities("BR")).filter((place) => place.administrativeCodes.level1 === state?.admin1Code);
+console.log(country?.name, state?.name, cities.length);
 ```
 
-Exchange rates are in `@getpanorama/data/economics/ptax` (the latest closing with `getCurrencyQuotes`, the last year with `getCurrencyQuoteHistory`). States and provinces are in `@getpanorama/data/global/divisions` (`getAdministrativeDivisions("BR")`, `getAdministrativeDivision("SP", "BR")`, `getCityAdministrativeDivision(place)`), which loads no places. Cities come one country at a time from `@getpanorama/data/global/cities/load` (`await loadCities("BR")`); `@getpanorama/data/global/cities` loads every place at once, for scripts and servers. Full contracts are in the [API reference](public-api.md). Without code, use the [CLI](cli.md) or the spreadsheets attached to each GitHub Release.
+Records and arrays come frozen: copy before sorting (`[...cities].sort(...)`).
 
 ## Rules for reliable answers
 

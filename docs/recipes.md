@@ -103,7 +103,7 @@ const largest = getCitiesByCountry("US")
   .sort((a, b) => (b.population ?? 0) - (a.population ?? 0))
   .slice(0, 3);
 for (const city of largest) {
-  const timeZone = city.timezone ?? "UTC";
+  const timeZone = city.timezone;
   const time = new Intl.DateTimeFormat("en-US", { timeZone, timeStyle: "short" }).format(new Date());
   console.log(`${city.name}: ${time} (${timeZone})`);
 }

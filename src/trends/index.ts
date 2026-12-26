@@ -13,6 +13,8 @@ function countryIdOf(identifier: string): string | undefined {
   return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value))?.id;
 }
 
+const trendLanguageAliases: Readonly<Record<string, string>> = { nb: "no", nn: "no", iw: "he", in: "id", ji: "yi", mo: "ro" };
+
 /**
  * The most read articles of the week in one Wikipedia language edition, most read first.
  * @param language Language code or BCP 47 tag: `"pt"`, `"pt-BR"`, `"en"`, `"ja"`. A tag uses its base language.
@@ -21,7 +23,9 @@ function countryIdOf(identifier: string): string | undefined {
  * @example getWikipediaTrends("pt")[0]?.title
  */
 export function getWikipediaTrends(language: string): DeepReadonly<WikipediaTrend[]> {
-  const wanted = requireText(language, "language").replace(/_/g, "-").split("-")[0]!.toLowerCase();
+  const [first = "", second = ""] = requireText(language, "language").replace(/_/g, "-").split("-").map((part) => part.toLowerCase());
+  // Browsers send "nb-NO" for Norwegian (the "no" edition) and a few legacy tags; "zh-yue" is Cantonese, not Chinese.
+  const wanted = /^[a-z]{3}$/.test(second) && first === "zh" ? second : (Object.hasOwn(trendLanguageAliases, first) ? trendLanguageAliases[first]! : first);
   return freezeSnapshot(wikipediaTrends.filter((row) => row.scope === "language" && row.language === wanted));
 }
 

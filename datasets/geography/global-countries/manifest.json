@@ -3,7 +3,7 @@
   "name": "Countries and areas: geographic reference",
   "datasetVersion": "0.6.12",
   "createdAt": "2026-11-18T00:08:01.370Z",
-  "importedAt": "2026-12-26T03:32:32.877Z",
+  "importedAt": "2026-12-26T04:34:20.679Z",
   "sourceUpdatedAt": {
     "naturalEarth": null,
     "geoNames": "Sat, 26 Dec 2026 02:56:44 GMT"
@@ -682,9 +682,9 @@
     "Flag SVGs are Twemoji illustrations, not official government artwork; no asset is included when the pinned Twemoji release has no matching regional-indicator flag.",
     "languageNamesPortuguese holds null for language codes CLDR does not name.",
     "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.",
-    "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 153 of the 281 base codes GeoNames lists).",
     "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.",
-    "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms."
+    "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.",
+    "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists)."
   ],
   "counts": {
     "countriesOrAreas": 250,

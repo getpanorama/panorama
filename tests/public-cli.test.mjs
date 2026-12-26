@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,8 +38,8 @@ test("--version prints only the package version", async () => {
 test("invalid usage exits 2, explains the problem on stderr and writes nothing", async () => {
   await inTemporaryDirectory(async (directory) => {
     const cases = [
-      [["export", "bcb-ptax", "--fromat", "csv"], /Unknown option: --fromat/],
-      [["export", "bcb-ptax", "--json"], /Unknown option: --json/],
+      [["export", "bcb-ptax", "--fromat", "csv"], /Unknown option: "--fromat"/],
+      [["export", "bcb-ptax", "--json"], /Unknown option: "--json"/],
       [["export", "bcb-ptax", "--output", "--format", "csv"], /Missing value for --output/],
       [["export", "bcb-ptax", "--output"], /Missing value for --output/],
       [["export", "bcb-ptax", "--output", ""], /Missing value for --output/],
@@ -51,7 +51,7 @@ test("invalid usage exits 2, explains the problem on stderr and writes nothing",
       [["export", "--format", "csv"], /Missing dataset ID/],
       [["export", "missing"], /Dataset not found in this package: "missing"\. Available: global-countries, /],
       [["datasets", "missing"], /Dataset not found in this package: "missing"/],
-      [["datasets", "--bogus"], /Unknown option: --bogus/],
+      [["datasets", "--bogus"], /Unknown option: "--bogus"/],
       [["datasets", "bcb-ptax", "global-cities"], /Unexpected argument: global-cities/],
       [["unknown"], /Unknown command: "unknown"/],
       [["--bogus"], /Unknown option: "--bogus"/],
@@ -162,4 +162,18 @@ test("panorama mcp with arguments answers instead of waiting on stdin", () => {
   assert.deepEqual([help.status, /Usage: panorama mcp/.test(help.stdout)], [0, true]);
   const extra = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "bogus"], { encoding: "utf8", input: "" });
   assert.deepEqual([extra.status, /takes no arguments/.test(extra.stderr)], [2, true]);
+});
+
+test("an export with a directory in the way changes nothing, and -h after --output is its value", async () => {
+  await inTemporaryDirectory(async (directory) => {
+    await writeFile(join(directory, "p.csv"), "OLD\n");
+    await mkdir(join(directory, "p.csv.meta.json"));
+    const blocked = invoke(["export", "br-area-codes", "--output", "p.csv"], directory);
+    assert.equal(blocked.status, 1);
+    assert.match(blocked.stderr, /is a directory\. Nothing was changed/);
+    assert.equal(await readFile(join(directory, "p.csv"), "utf8"), "OLD\n");
+    const value = invoke(["export", "br-area-codes", "--output", "-h"], directory);
+    assert.equal(value.status, 2);
+    assert.match(value.stderr, /Use \.\/-h/);
+  });
 });

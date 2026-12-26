@@ -48,7 +48,12 @@ try {
   const runtimeSubpathCheck = `
     import assert from "node:assert/strict";
     const manifest = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./node_modules/@getpanorama/data/package.json", import.meta.url), "utf8"));
-    for (const key of Object.keys(manifest.exports)) {
+    // String exports are files (flag images, package.json), not modules: check that they resolve to a real file.
+    for (const [key, target] of Object.entries(manifest.exports)) if (typeof target === "string") {
+      const file = (await import("node:url")).fileURLToPath(import.meta.resolve("@getpanorama/data" + key.slice(1).replace("*", "br.svg")));
+      await (await import("node:fs/promises")).access(file);
+    }
+    for (const key of Object.keys(manifest.exports).filter((key) => typeof manifest.exports[key] !== "string")) {
       const specifier = key === "." ? "@getpanorama/data" : "@getpanorama/data" + key.slice(1);
       const module = await import(specifier);
       assert.ok(module && typeof module === "object", specifier);
@@ -56,7 +61,8 @@ try {
   `;
   execFileSync(process.execPath, ["--input-type=module", "-e", runtimeSubpathCheck], { cwd: consumer, stdio: "inherit" });
   // require() loads the same ES modules through each subpath's "default" condition (Node.js 20.19+ and 22.12+).
-  const requireCheck = `for (const key of ${JSON.stringify(Object.keys(packageManifest.exports))}) require(key === "." ? "@getpanorama/data" : "@getpanorama/data" + key.slice(1));`;
+  const moduleExports = Object.keys(packageManifest.exports).filter((key) => typeof packageManifest.exports[key] !== "string");
+  const requireCheck = `for (const key of ${JSON.stringify(moduleExports)}) require(key === "." ? "@getpanorama/data" : "@getpanorama/data" + key.slice(1));`;
   const commonJs = spawnSync(process.execPath, ["--no-warnings", "-e", requireCheck], { cwd: consumer, encoding: "utf8" });
   assert.equal(commonJs.status, 0, `require() of every subpath must work: ${commonJs.stderr}`);
 
@@ -102,7 +108,7 @@ try {
     // @ts-expect-error snapshots are readonly by contract
     country.name = "mutation";
   `;
-  const typeImports = Object.keys(packageManifest.exports).map((key, index) => {
+  const typeImports = moduleExports.map((key, index) => {
     const specifier = key === "." ? "@getpanorama/data" : `@getpanorama/data${key.slice(1)}`;
     return `import * as exportPath${index} from ${JSON.stringify(specifier)}; void exportPath${index};`;
   }).join("\n");

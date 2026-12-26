@@ -19,6 +19,8 @@ const byLowerCase = new Map(countryNameLocales.map((locale) => [locale.toLowerCa
 const traditionalChineseRegions = new Set(["TW", "HK", "MO"]);
 const spainSpanishRegions = new Set(["ES", "EA", "IC", "GQ", "PH"]);
 
+const legacyLanguages: Readonly<Record<string, string>> = { nb: "no", iw: "he", in: "id", ji: "yi", tl: "fil", mo: "ro" };
+
 /**
  * The supported locale a language tag uses, following CLDR's fallbacks: the exact tag, then language and script,
  * then Portuguese outside Brazil to `pt-PT`, Spanish in the Americas to `es-419`, Chinese in Taiwan, Hong Kong and
@@ -30,7 +32,9 @@ const spainSpanishRegions = new Set(["ES", "EA", "IC", "GQ", "PH"]);
  */
 export function resolveCountryNameLocale(locale: string): string | undefined {
   const parts = requireText(locale, "locale").replace(/_/g, "-").split("-").filter(Boolean);
-  const language = (parts[0] ?? "").toLowerCase();
+  // Browsers still send legacy or macrolanguage tags: Norwegian Bokmål "nb", old Hebrew "iw", Indonesian "in", Tagalog "tl".
+  const language = legacyLanguages[(parts[0] ?? "").toLowerCase()] ?? (parts[0] ?? "").toLowerCase();
+  if (parts.length) parts[0] = language;
   const script = parts.slice(1).find((part) => /^[a-z]{4}$/i.test(part));
   const region = parts.slice(1).find((part) => /^([a-z]{2}|\d{3})$/i.test(part))?.toUpperCase();
   const candidates = [parts.join("-"), script ? `${language}-${script}` : "", ...(language === "pt" && region && region !== "BR" ? ["pt-PT"] : []),
@@ -47,7 +51,9 @@ type Loaders = Readonly<Record<string, () => Promise<{ default: unknown }>>>;
 const loaded = new Map<string, Promise<Readonly<Record<string, string>>>>();
 
 function loadNames(kind: string, loaders: Loaders, locale: string): Promise<Readonly<Record<string, string>> | undefined> {
-  const resolved = resolveCountryNameLocale(locale);
+  // A bad argument rejects the promise, like every other failure here, instead of throwing before it exists.
+  let resolved: string | undefined;
+  try { resolved = resolveCountryNameLocale(locale); } catch (error) { return Promise.reject(error); }
   const load = resolved ? loaders[resolved] : undefined;
   if (!resolved || !load) return Promise.resolve(undefined);
   const key = `${kind}:${resolved}`;
@@ -137,7 +143,8 @@ export async function getCountryName(code: string, locale: string): Promise<stri
   return names && Object.hasOwn(names, wanted) ? names[wanted] : undefined;
 }
 
-const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("en");
+// The Turkish dotless "ı" folds to "i", so "ırak" finds Irak like "IRAK" does.
+const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("en").replace(/ı/g, "i");
 
 /**
  * Finds the ISO alpha-2 code of a country by its exact name in one language, ignoring case and accents.

@@ -56,6 +56,8 @@ const tools = [
     },
     async run({ continent, currency, language, callingCode, namesLanguage }, api) {
       const digits = callingCode ? String(callingCode).replace(/\D/g, "").replace(/^00(?=\d)/, "") : "";
+      // "+" or "abc" has no digits: without this it would filter nothing and list all 250 countries.
+      if (callingCode !== undefined && String(callingCode).trim() && !digits) return notFound(`callingCode must contain digits, such as "+351" or "55" (got ${JSON.stringify(String(callingCode).slice(0, 40))}).`);
       const lang = language ? String(language).toLowerCase() : "";
       const continentCode = continent ? continentCodes[normalize(continent)] ?? String(continent).toUpperCase() : "";
       if (continentCode && !Object.values(continentCodes).includes(continentCode)) return notFound(`continent must be one of AF, AN, AS, EU, NA, OC or SA (or its English name).`);
@@ -169,7 +171,11 @@ const tools = [
         name: place.name, state: cities.getCityAdministrativeDivision(place)?.name ?? null, municipality: place.administrativeLevel2Name ?? null,
         population: place.population, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone,
       }));
-      return { data: { country: summary(record), total: places.length, places: shown }, datasets: ["global-cities", "global-countries"] };
+      // Local names ("Roma", "Lisboa", "München") match nothing or only places that contain them; say so instead of letting a near miss pass as the answer.
+      const note = query && !places.some((place) => exactPlace(place, query))
+        ? `No place is named exactly "${name}". Place names are GeoNames English names ("Rome", "Lisbon", "Munich"); try the English name.`
+        : undefined;
+      return { data: { country: summary(record), total: places.length, ...(note ? { note } : {}), places: shown }, datasets: ["global-cities", "global-countries"] };
     },
   },
   {
@@ -190,14 +196,21 @@ const tools = [
       const known = [...new Set(ptax.getCurrencyQuotes().map((quote) => quote.baseCurrency))];
       if (code && !known.includes(code)) return notFound(`PTAX covers ${known.join(", ")}; "${currency}" is not one of them.`);
       if ((from || to) && !code) return notFound("Give a currency for a history between dates; without one, the answer is the latest closing of every currency.");
+      for (const [label, value] of [["from", from], ["to", to]]) {
+        if (value && !isCalendarDate(String(value).trim())) return notFound(`"${label}" must be a date in YYYY-MM-DD format, such as 2026-01-31 (got ${JSON.stringify(String(value).slice(0, 40))}).`);
+      }
       if (code && from && to && from > to) return notFound(`"from" (${from}) is after "to" (${to}); swap them.`);
       if (code && (from || to)) {
+        const all = ptax.getCurrencyQuoteHistory(code);
+        const coverage = { from: all[0]?.referenceDate, to: all.at(-1)?.referenceDate };
         const history = ptax.getCurrencyQuoteHistory(code, { from, to });
         if (!history.length) {
-          const all = ptax.getCurrencyQuoteHistory(code);
-          return notFound(`No PTAX closing for ${code} in that range. History covers ${all[0]?.referenceDate} to ${all.at(-1)?.referenceDate}; there is no bulletin on weekends or Brazilian holidays, so widen the range to reach the previous business day.`);
+          if ((to && to < coverage.from) || (from && from > coverage.to)) return notFound(`That range is outside the history, which covers ${coverage.from} to ${coverage.to}.`);
+          return notFound(`No PTAX closing for ${code} in that range. There is no bulletin on weekends or Brazilian holidays, so widen the range to reach the previous business day. History covers ${coverage.from} to ${coverage.to}.`);
         }
-        return { data: { currency: code, count: history.length, quotes: history }, datasets: ["bcb-ptax"] };
+        const clipped = (from && from < coverage.from) || (to && to > coverage.to);
+        const note = clipped ? `Only ${coverage.from} to ${coverage.to} is covered; the rest of the range has no data here.` : undefined;
+        return { data: { currency: code, quoteCurrency: "BRL", coverage, ...(note ? { note } : {}), count: history.length, quotes: history }, datasets: ["bcb-ptax"] };
       }
       return { data: ptax.getCurrencyQuotes(code), datasets: ["bcb-ptax"] };
     },
@@ -271,7 +284,10 @@ const tools = [
           : regionText.length <= 3 ? europe.getEuropeanRegionalPopulation(regionText)
           : europe.getEuropeanRegionalPopulation().filter((row) => normalize(row.regionName).includes(wanted));
         if (country !== undefined) {
-          const inCountry = new Set(europe.getEuropeanRegionalPopulation(String(country).trim()).map((row) => row.regionCode));
+          // A country name ("Germany", "Alemanha") resolves like everywhere else; the library takes codes only.
+          let countryCode = String(country).trim();
+          if (!europe.getEuropeanRegionalPopulation(countryCode).length) countryCode = (await findCountry(api, country)).record?.codes.iso2 ?? countryCode;
+          const inCountry = new Set(europe.getEuropeanRegionalPopulation(countryCode).map((row) => row.regionCode));
           rows = rows.filter((row) => inCountry.has(row.regionCode));
         }
         if (!rows.length) return notFound(`No NUTS 3 region matches "${region}"${country !== undefined ? ` in "${country}"` : ""}. Pass only a country to list its regions.`);
@@ -315,6 +331,8 @@ function summary(country) {
   return { code: country.codes.iso2, iso3: country.codes.iso3, name: country.name, portugueseName: brazilianPortugueseName(country), flag: country.flagEmoji ?? null };
 }
 function notFound(message) {
+  // Messages quote the input; a huge argument must not come back in full.
+  if (message.length > 600) message = `${message.slice(0, 600)}…`;
   return { error: message };
 }
 const continentCodes = { af: "AF", africa: "AF", an: "AN", antarctica: "AN", as: "AS", asia: "AS", eu: "EU", europe: "EU", na: "NA", "north america": "NA", oc: "OC", oceania: "OC", sa: "SA", "south america": "SA" };
@@ -329,6 +347,8 @@ function brazilianPortugueseName(country) {
   if (cldr && !(naturalEarth && /\s-\s|\(|, RAE /.test(cldr))) return cldr;
   return naturalEarth ?? cldr ?? null;
 }
+// A real calendar day written as YYYY-MM-DD: "2026-13-45" and "25/12/2025" are refused before any comparison.
+const isCalendarDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && (() => { const time = Date.parse(`${value}T00:00:00Z`); return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value; })();
 const exactPlace = (place, query) => normalize(place.name) === query || normalize(place.asciiName ?? "") === query;
 /** Resolves a code or a name to one country; an ambiguous or unknown name gets an error that says what to pass. */
 async function findCountry(api, value) {
@@ -449,7 +469,8 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
     europe: once(() => load("src/europe/index.js")),
   };
   const lines = createInterface({ input, crlfDelay: Infinity });
-  const pending = [];
+  // Settled requests leave the set, so a long session does not keep every answer in memory.
+  const pending = new Set();
   for await (const line of lines) {
     if (!line.trim()) continue;
     let message;
@@ -460,7 +481,8 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
       continue;
     }
     const task = handleMcpMessage(message, api, version).then((response) => { if (response) output.write(`${JSON.stringify(response)}\n`); });
-    pending.push(task);
+    pending.add(task);
+    task.finally(() => pending.delete(task));
   }
   await Promise.all(pending);
   return 0;

@@ -22,13 +22,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Item | Value |
 |---|---|
 | Dataset | `global-countries` |
-| Dataset version | 0.6.10 |
-| Imported on | 2026-12-24 |
+| Dataset version | 0.6.12 |
+| Imported on | 2026-12-26 |
 | Reference period | not applicable |
-| Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 154, `languageNameCodes` 280 |
+| Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/global` |
-| Content SHA-256 | `64ea4d79d44dd73abbb29cba82e214c7dc9bde5a7c329b83165ffa9c2ddf30ef` |
+| Content SHA-256 | `f5a2b3281a241dbc17967000e3e1b6b7e3bfdddd22731400e6741cc2cf580e5d` |
 | To recompute | `countries` from `@getpanorama/data/global/countries` |
 
 **Sources**
@@ -43,7 +43,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 - Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.
 - Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.
-- capital and currencies are GeoNames countryInfo's and can lag behind real changes: in December 2026 it still lists the lev (BGN) for Bulgaria, which adopted the euro on 2026-01-01, and Nur-Sultan as the capital of Kazakhstan (Astana since 2022). Calling codes are GeoNames' too, with the corrections listed in transformations; Vatican City keeps its assigned +379, though calls reach it through Italy's +39.
+- capital and currencies are GeoNames countryInfo's and can lag behind real changes; the ones found are corrected and listed in transformations. Capitals are GeoNames' English names, often without accents ("Brasilia"), and a capital that is disputed internationally (Jerusalem) is listed as GeoNames has it, which is not a position on its status. Calling codes are GeoNames' too, with the corrections listed in transformations; Vatican City keeps its assigned +379, though calls reach it through Italy's +39.
 - timeZones follow the IANA zone.tab order, not importance: the first zone is not the country's main one (Brazil starts with America/Noronha, Ukraine with Europe/Simferopol).
 - sovereignEntity is Natural Earth's own label (SOVEREIGNT), kept as published; it is not a ruling on sovereignty (Natural Earth labels Palestine's as "Israel").
 - Kosovo's flag emoji (🇽🇰) is not a standard Unicode flag and shows as the letters XK on most systems; its SVG flag renders everywhere.

@@ -19,7 +19,13 @@ const apiPath = runningFromCheckout ? resolve(root, "dist-public/src/public.js")
 const cliPath = runningFromCheckout ? resolve(root, "scripts/panorama-public-cli.mjs") : resolve(root, "panorama-cli.mjs");
 const { version } = JSON.parse(await readFile(resolve(root, runningFromCheckout ? "package.json" : "../package.json"), "utf8"));
 // `panorama mcp`: the MCP server owns stdin and stdout, so it starts before anything else writes to them.
-if (process.argv[2] === "mcp") {
+if (process.argv[2] === "mcp" && process.argv.length > 3) {
+  // Anything after "mcp" would otherwise be ignored while the server waits on stdin and the terminal looks frozen.
+  const extra = process.argv[3];
+  if (extra === "--help" || extra === "-h") process.stdout.write("Usage: panorama mcp\nStarts the Panorama MCP server on stdin and stdout, for AI assistants. It takes no options.\nSetup: https://getpanorama.github.io/docs/start/ai/\n");
+  else { process.stderr.write(`Error: panorama mcp takes no arguments (got ${JSON.stringify(extra)}). Run panorama mcp --help.\n`); process.exitCode = 2; }
+} else if (process.argv[2] === "mcp") {
+  if (process.stdin.isTTY) process.stderr.write("panorama mcp: waiting for an MCP client on stdin (Ctrl+C to quit).\n");
   const mcpPath = runningFromCheckout ? resolve(root, "scripts/panorama-public-mcp.mjs") : resolve(root, "panorama-mcp.mjs");
   const moduleRoot = runningFromCheckout ? resolve(root, "dist-public") : root;
   const { runPublicMcp } = await import(pathToFileURL(mcpPath));
@@ -44,7 +50,10 @@ if (process.argv[2] === "mcp") {
   // A reader such as `head` may close the pipe early; that is not a CLI failure.
   process.stdout.on("error", (error) => {
     if (error.code === "EPIPE") process.exit(0);
-    throw error;
+    process.stderr.write(`Error: could not write the output: ${error.message}\n`);
+    process.exit(1);
   });
+  // A closed stderr (the provenance line) must not turn a finished export into a failure.
+  process.stderr.on("error", (error) => { if (error.code !== "EPIPE") throw error; });
   process.exitCode = await cli.runPublicCli({ args: process.argv.slice(2), api, loadDataset, version });
 }

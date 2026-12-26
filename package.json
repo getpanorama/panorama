@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -18,7 +18,15 @@
     "open-data",
     "reference-data",
     "offline",
-    "typescript"
+    "typescript",
+    "currency",
+    "iso-4217",
+    "flags",
+    "country-list",
+    "provinces",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol"
   ],
   "homepage": "https://getpanorama.github.io",
   "repository": {
@@ -142,7 +150,9 @@
       "types": "./dist-public/src/brazil/area-codes.d.ts",
       "import": "./dist-public/src/brazil/area-codes.js",
       "default": "./dist-public/src/brazil/area-codes.js"
-    }
+    },
+    "./flags/*": "./dist-public/datasets/geography/global-countries/flags/*",
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "npm run build:public",

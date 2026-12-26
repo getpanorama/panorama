@@ -17,6 +17,8 @@ const options = countries
 console.log(options.length, options.find((option) => option.value === "DE"));
 ```
 
+In a `<select>`, put the flag after the name or leave it out: an option that starts with an emoji breaks typing a letter to jump to a country, screen readers read the flag aloud first, and Windows shows flag emoji as two letters. The [flag images](public-api.md#flag-images) work everywhere.
+
 The same list in the visitor's language (104 languages, about 2 KB each):
 
 ```js
@@ -42,7 +44,7 @@ import { getCountry } from "@getpanorama/data/global/countries";
 
 const brazil = getCountry("BR");
 const pattern = brazil?.postalCode?.pattern;
-const isValidShape = (code) => (pattern ? new RegExp(pattern).test(code.trim()) : true);
+const isValidShape = (code = "") => (pattern ? new RegExp(pattern).test(code.trim()) : true);
 
 console.log(brazil?.callingCodes[0], brazil?.postalCode?.format, isValidShape("01310-100"), isValidShape("1310-100"));
 ```
@@ -66,22 +68,28 @@ console.log(`R$ ${price} ≈ ${dollars} (PTAX of ${usd.referenceDate})`);
 
 ## State, then city: a cascading select
 
-The user picks a state, then a city in it. States come from `global/divisions`, which loads no places; the cities of one country come from `loadCities`, only when asked. Divisions and cities are linked by code: a city's `administrativeCodes.level1` is its division's `admin1Code`. `PPLX` places are neighborhoods or districts of a larger city, so leave them out of a city list.
+The user picks a state, then a city in it. States come from `global/divisions`, which loads no places; the places of one country come from `loadCities`, only when asked. In Brazil each place carries its municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name, so a list of municipalities keeps one entry per code. Places alone are not a municipality list: districts share names with municipalities (Bahia has two "Laje"), and `PPLX` places are neighborhoods.
 
 ```js
 import { getAdministrativeDivisions } from "@getpanorama/data/global/divisions";
 import { loadCities } from "@getpanorama/data/global/cities/load";
 
 const states = [...getAdministrativeDivisions("BR")].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-const state = states.find((division) => division.code === "BR.29"); // the value the user picked
+const state = states.find((division) => division.isoCode === "BR-BA"); // the value the user picked
 if (!state) throw new Error("Unknown state");
 
-const cities = (await loadCities("BR"))
-  .filter((city) => city.featureCode !== "PPLX" && city.administrativeCodes.level1 === state.admin1Code)
-  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+const municipalities = new Map();
+for (const place of await loadCities("BR")) {
+  const { level1, level2 } = place.administrativeCodes;
+  if (level1 === state.admin1Code && level2 && place.administrativeLevel2Name) municipalities.set(level2, place.administrativeLevel2Name);
+}
+const cities = [...municipalities].map(([ibgeCode, name]) => ({ ibgeCode, name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-console.log(states.length, state.name, cities.length, cities.slice(0, 3).map((city) => city.name));
+console.log(states.length, state.name, cities.length, cities.slice(0, 3));
+// 27 Bahia 416 [{ ibgeCode: "2900108", name: "Abaíra" }, …]
 ```
+
+GeoNames carries the municipality of about 99% of them: Bahia shows 416 of its 417 (Guaratinga is filed under Itabela). Outside Brazil, `level2` is GeoNames' own second-level code.
 
 ## What time it is in a country's largest cities
 

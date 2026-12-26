@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { access, rename, rm, writeFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 
 export const publicCliUsage = `Panorama: offline public datasets, with sources
@@ -98,7 +98,7 @@ function parseArguments(args, { flags = [], options = [], maxPositionals }) {
     }
     const value = args[index + 1];
     if (!value || value.startsWith("-")) {
-      throw new UsageError(`Missing value for ${argument}.${value ? ` Use ./${value} for a file whose name starts with "-".` : ""}`);
+      throw new UsageError(`Missing value for ${argument}.${value && argument === "--output" ? ` Use ./${value} for a file whose name starts with "-".` : ""}`);
     }
     values[argument] = value;
     index += 1;
@@ -136,7 +136,7 @@ export async function runPublicCli(context) {
 async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr }) {
   // "--format=csv" means "--format csv".
   const args = given.flatMap((arg) => /^--(format|output)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
-  // Asked on the arguments as typed, so "--output=-h" is a file name, not a request for help.
+  // Asked on the arguments as typed, so "--output=-h" is not a request for help (it is refused as a missing value; use ./-h).
   if (!given.length || given[0] === "help" || given.includes("--help") || given.includes("-h")) {
     stdout.write(`${publicCliUsage}\n`);
     return 0;
@@ -150,7 +150,7 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
   if (args[0] === "datasets") {
     const { values, positionals: [id] } = parseArguments(args.slice(1), { flags: ["--json"], maxPositionals: 1 });
     const result = id === undefined ? api.listDatasets() : api.getDataset(id.toLowerCase());
-    if (!result) throw new UsageError(`Dataset not found in this package: ${id}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
+    if (!result) throw new UsageError(`Dataset not found in this package: ${JSON.stringify(id)}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row.rightsReview.status)}`).join("\n")}\n`);
     else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result.rightsReview.status)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
@@ -158,9 +158,9 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
   }
   if (args[0] === "export") {
     const { values: options, positionals: [requestedId] } = parseArguments(args.slice(1), { options: ["--format", "--output"], maxPositionals: 1 });
-    if (requestedId === undefined) throw new UsageError("Missing dataset ID for export.");
+    if (requestedId === undefined) throw new UsageError(`Missing dataset ID for export. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     const dataset = api.getDataset(requestedId.toLowerCase());
-    if (!dataset) throw new UsageError(`Dataset not found in this package: ${requestedId}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
+    if (!dataset) throw new UsageError(`Dataset not found in this package: ${JSON.stringify(requestedId)}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     const { id } = dataset;
     // Without --format, a .csv output file means CSV; everything else defaults to JSON.
     const format = options["--format"]?.toLowerCase() ?? (extname(options["--output"] ?? "").toLowerCase() === ".csv" ? "csv" : "json");
@@ -207,16 +207,30 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
       if ((extension === ".csv" || extension === ".json") && extension !== `.${format}`) {
         stderr.write(`Warning: writing ${format.toUpperCase()} to a ${extension} file. Use --format ${extension.slice(1)} to match the extension.\n`);
       }
-      try { await writeFile(path, content, "utf8"); }
-      catch (error) { throw new Error(`Could not write export: ${error.message}`, { cause: error }); }
-      try { await writeFile(metadataPath, `${JSON.stringify(provenance, null, 2)}\n`, "utf8"); }
-      catch (error) { throw new Error(`Export saved to ${path}, but its provenance could not be written: ${error.message}`, { cause: error }); }
+      if (await access(path).then(() => true, () => false)) stderr.write(`Replacing the existing file ${path}\n`);
+      // Both files go to temporary names first and are renamed only when both are written, so a failure or Ctrl+C
+      // never leaves a truncated export or an export next to a sidecar that describes another file.
+      const temporary = `.panorama-${process.pid}.tmp`;
+      try { await writeFile(path + temporary, content, "utf8"); }
+      catch (error) { await rm(path + temporary, { force: true }); throw new Error(`Could not write export: ${error.message}`, { cause: error }); }
+      try { await writeFile(metadataPath + temporary, `${JSON.stringify(provenance, null, 2)}\n`, "utf8"); }
+      catch (error) {
+        await Promise.all([rm(path + temporary, { force: true }), rm(metadataPath + temporary, { force: true })]);
+        throw new Error(`Could not write the export's provenance (${metadataPath}): ${error.message}. Nothing was changed.`, { cause: error });
+      }
+      try { await rename(path + temporary, path); await rename(metadataPath + temporary, metadataPath); }
+      catch (error) {
+        await Promise.all([rm(path + temporary, { force: true }), rm(metadataPath + temporary, { force: true })]);
+        throw new Error(`Could not write export: ${error.message}`, { cause: error });
+      }
       stdout.write(`Export saved: ${path}\nProvenance saved: ${metadataPath}\n`);
     } else {
       stdout.write(content);
-      stderr.write(`${JSON.stringify({ type: "panorama-export-provenance", ...provenance })}\n`);
+      // A person at a terminal gets one line; a script reading stderr still gets the full provenance JSON.
+      if (stderr.isTTY) stderr.write(`Provenance: ${id} ${dataset.version}, ${values.length} records, sha256 ${exportSha256.slice(0, 12)}…. Use --output to save it next to the file.\n`);
+      else stderr.write(`${JSON.stringify({ type: "panorama-export-provenance", ...provenance })}\n`);
     }
     return 0;
   }
-  throw new UsageError(`Unknown ${args[0].startsWith("-") ? "option" : "command"}: ${args[0]}`);
+  throw new UsageError(`Unknown ${args[0].startsWith("-") ? "option" : "command"}: ${JSON.stringify(args[0])}`);
 }

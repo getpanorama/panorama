@@ -13,7 +13,7 @@ export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flatM
 export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
 import { getAdministrativeDivision } from "./divisions.js";
 // The divisions live in global/divisions, which loads no places; they are re-exported here as before.
-export { administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions } from "./divisions.js";
+export { administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision } from "./divisions.js";
 export type { AdministrativeDivision, GlobalCity } from "./types.js";
 export type { GlobalDatasetManifest } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";
@@ -49,10 +49,4 @@ function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
   return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
-}
-
-/** Returns the first-level division a city belongs to, or undefined when GeoNames gives the city no matching division. */
-export function getCityAdministrativeDivision(city: DeepReadonly<GlobalCity>): DeepReadonly<AdministrativeDivision> | undefined {
-  const level1 = city.administrativeCodes.level1;
-  return level1 ? getAdministrativeDivision(`${city.countryCode}.${level1}`) : undefined;
 }

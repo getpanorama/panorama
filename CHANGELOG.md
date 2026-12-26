@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a Python example that looks up a Brazilian area code (DDD), by [@OussamaBouali88](https://github.com/OussamaBouali88) ([#43](https://github.com/getpanorama/panorama/pull/43)).
+
 ## 1.3.3
 
 A sturdier MCP server and command line, better name matching, and a plainer README.

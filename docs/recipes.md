@@ -133,3 +133,23 @@ const feature = { type: "Feature", properties: { name: country.name, iso3: count
 
 console.log(feature.geometry.type, feature.properties);
 ```
+
+## A country's neighbors
+
+Each country lists the codes of the countries it borders in `neighbourCodes`. Map each code back through `getCountry` to get its name, drop any code that does not resolve, and sort the names:
+
+```js
+import { getCountry } from "@getpanorama/data/global/countries";
+
+const country = getCountry("BR");
+if (!country) throw new Error("Unknown country code");
+
+const neighbors = country.neighbourCodes
+  .map((code) => getCountry(code)?.name)
+  .filter((name) => name !== undefined)
+  .sort((a, b) => a.localeCompare(b, "en"));
+
+console.log(neighbors.length, neighbors);
+```
+
+For names in Brazilian Portuguese, pass `{ locale: "pt-BR" }` to each `getCountry` call and sort with `a.localeCompare(b, "pt-BR")` instead.

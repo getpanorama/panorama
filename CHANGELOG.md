@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: a recipe for a country's neighbors, by [@Uk4g](https://github.com/Uk4g) ([#29](https://github.com/getpanorama/panorama/pull/29)). Thank you!
+
 ## 1.3.0
 
 Spreadsheets in Portuguese that open safely in Excel, modern country names, a light subpath for states and provinces, corrected calling codes, an MCP server that understands everyday words, and a weekly run that ships data only.

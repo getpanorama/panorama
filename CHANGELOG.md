@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Docs: a Python example listing a country's most populous places, by [@harshavardhan194](https://github.com/harshavardhan194) ([#32](https://github.com/getpanorama/panorama/pull/32)). Thank you!
+- Docs: a recipe for the nearest city to a coordinate, by [@zaiduuxd](https://github.com/zaiduuxd) ([#35](https://github.com/getpanorama/panorama/pull/35)). Thank you!
 
 ## 1.3.1
 

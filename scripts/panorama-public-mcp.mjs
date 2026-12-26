@@ -93,7 +93,9 @@ const tools = [
         const base = key.split("-")[0];
         return [code, (Object.hasOwn(names, key) ? names[key] : Object.hasOwn(names, base) ? names[base] : null) ?? null];
       }));
-      return { data: { language: api.names.resolveCountryNameLocale(language), names: data }, datasets: ["global-countries"] };
+      const unnamed = Object.entries(data).filter(([, name]) => name === null).map(([code]) => code);
+      const note = unnamed.length ? `No ${kind} name for ${unnamed.slice(0, 20).map((code) => JSON.stringify(code.slice(0, 20))).join(", ")}${unnamed.length > 20 ? ` and ${unnamed.length - 20} more` : ""}: not a code the dataset uses, or one CLDR does not name in this language.` : undefined;
+      return { data: { language: api.names.resolveCountryNameLocale(language), names: data, ...(note ? { note } : {}) }, datasets: ["global-countries"] };
     },
   },
   {

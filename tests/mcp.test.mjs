@@ -136,7 +136,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.equal(data(20).data.state, "SP", "a null argument counts as not given");
   assert.ok(!byId.get(21).result.isError, "a number in a text field is read as text");
   assert.equal(data(22).data.codes.iso2, "NL");
-  assert.ok(data(23).data.regions.every((row) => row.countryCode === "PT"), "a country code is a country, not a name search");
+  assert.ok(data(23).data.regions.length > 0 && data(23).data.regions.every((row) => row.countryCode === "PT"), "a country code is a country, not a name search");
   assert.match(byId.get(24).result.content[0].text, /after "to"/);
   assert.match(byId.get(25).result.content[0].text, /currency is empty/);
   assert.equal(data(26).data.codes.iso2, "CZ");

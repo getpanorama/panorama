@@ -21,7 +21,9 @@ const loaded = new Map<string, Promise<DeepReadonly<GlobalCity[]>>>();
  * @example (await loadCities("PT")).find((city) => city.name === "Porto")?.population
  */
 export function loadCities(identifier: string): Promise<DeepReadonly<GlobalCity[]>> {
-  const value = requireText(identifier, "identifier");
+  let value: string;
+  // A bad argument rejects the promise instead of throwing before it exists, so loadCities(x).catch(...) sees it.
+  try { value = requireText(identifier, "identifier"); } catch (error) { return Promise.reject(error); }
   const code = value.toUpperCase();
   const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
   const load = country ? cityLoaders[country.codes.iso2] : undefined;

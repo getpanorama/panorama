@@ -34,7 +34,8 @@ const isoDate = (value: unknown, parameter: string): string | undefined => {
   if (value === undefined) return undefined;
   const text = requireText(value, parameter);
   // The round trip rejects dates that do not exist, such as 2026-02-30.
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) !== text) {
+  const time = Date.parse(`${text}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || !Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== text) {
     throw new RangeError(`${parameter} must be a real date in YYYY-MM-DD format, such as "2026-01-31"; received "${text}".`);
   }
   return text;
@@ -52,8 +53,9 @@ const isoDate = (value: unknown, parameter: string): string | undefined => {
  */
 export function getCurrencyQuoteHistory(baseCurrency: string, options: CurrencyQuoteHistoryOptions = {}): DeepReadonly<CurrencyQuote[]> {
   const code = requireText(baseCurrency, "baseCurrency").toUpperCase();
-  const from = isoDate(options.from, "from");
-  const to = isoDate(options.to, "to");
+  const { from: fromOption, to: toOption } = options ?? {};
+  const from = isoDate(fromOption, "from");
+  const to = isoDate(toOption, "to");
   return freezeSnapshot(currencyQuoteHistory.filter((quote) => quote.baseCurrency === code
     && (from === undefined || quote.referenceDate >= from) && (to === undefined || quote.referenceDate <= to)));
 }

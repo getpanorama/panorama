@@ -13,7 +13,7 @@ const country = getCountry("BR");
 const europeanRegions = country ? getEuropeanRegionalPopulation(country.id) : [];
 ```
 
-Exchange rates are in `@getpanorama/data/economics/ptax` (the latest closing with `getCurrencyQuotes`, the last year with `getCurrencyQuoteHistory`). Cities, with each country's states and provinces (`getAdministrativeDivisions`, `getCityAdministrativeDivision`), are in `@getpanorama/data/global/cities` (load it only when needed). Full contracts are in the [API reference](public-api.md). Without code, use the [CLI](cli.md) or the spreadsheets attached to each GitHub Release.
+Exchange rates are in `@getpanorama/data/economics/ptax` (the latest closing with `getCurrencyQuotes`, the last year with `getCurrencyQuoteHistory`). States and provinces are in `@getpanorama/data/global/divisions` (`getAdministrativeDivisions("BR")`, `getAdministrativeDivision("SP", "BR")`, `getCityAdministrativeDivision(place)`), which loads no places. Cities come one country at a time from `@getpanorama/data/global/cities/load` (`await loadCities("BR")`); `@getpanorama/data/global/cities` loads every place at once, for scripts and servers. Full contracts are in the [API reference](public-api.md). Without code, use the [CLI](cli.md) or the spreadsheets attached to each GitHub Release.
 
 ## Rules for reliable answers
 

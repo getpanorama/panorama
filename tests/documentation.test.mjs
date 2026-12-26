@@ -78,7 +78,10 @@ test("documented package imports and subpaths exist", async () => {
 test("the API reference names every export subpath and every runtime export", async () => {
   for (const file of ["docs/public-api.md"]) {
     const reference = await read(file);
-    for (const subpath of Object.keys(packageJson.exports)) {
+    // File exports (the flag SVGs, package.json) are not modules: the reference names them in prose.
+    assert.match(reference, /@getpanorama\/data\/flags\//, `${file} does not explain the flag files`);
+    for (const [subpath, entry] of Object.entries(packageJson.exports)) {
+      if (typeof entry === "string") continue;
       const specifier = `@getpanorama/data${subpath.slice(1)}`;
       const row = reference.split("\n").find((line) => line.startsWith(`| \`${specifier}\` |`));
       assert.ok(row, `${specifier} has no row in ${file}`);

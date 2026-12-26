@@ -27,7 +27,10 @@ Countries, states, cities, time zones and exchange rates for JavaScript and Type
 npm install @getpanorama/data
 ```
 
+Each dataset has its own import path; the root `@getpanorama/data` only lists the datasets. Save the example as `index.mjs` (`.mts` for TypeScript), or run `npm pkg set type=module` once: it uses ES modules and top-level `await`.
+
 ```ts
+// index.mjs
 import { getCountry } from "@getpanorama/data/global/countries";
 import { loadCities } from "@getpanorama/data/global/cities/load";
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
@@ -41,11 +44,11 @@ const nihon = await getCountryName("JP", "ja"); // "日本", in any of 104 langu
 console.log(japan?.capital, usd?.rateSell, cities.length, nihon);
 ```
 
-Save it as `index.mjs`, or run `npm pkg set type=module` once: the example uses ES modules and top-level `await`.
+Returned records and lists are frozen: to sort, sort a copy (`[...list].sort(…)`).
 
 Using an AI assistant? `npx @getpanorama/data mcp` gives it these datasets as tools, with sources ([setup](docs/cli.md#use-with-ai-assistants-mcp)).
 
-No code? Export any dataset from the terminal, offline:
+No code? Download the [spreadsheets](https://github.com/getpanorama/panorama/releases/latest) (in Portuguese, ready for Excel and Google Sheets; [how to open them](https://getpanorama.github.io/docs/start/sheets/)), or export any dataset from the terminal, offline:
 
 ```sh
 npx @getpanorama/data export global-countries --format csv --output countries.csv
@@ -62,7 +65,7 @@ npx @getpanorama/data export global-countries --format csv --output countries.cs
 | `weekly-trends` | last week's most read Wikipedia articles (30 languages, by country) and news attention by country | Wikimedia, GDELT | `trends` |
 | `br-area-codes` | Brazil's 67 area codes (DDD) and the states each one covers | Anatel | `brazil/area-codes` |
 
-Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 74 KB for countries in a bundle; cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
+Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 75 KB gzipped for countries in a bundle; cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements).
 
 ## Docs
 

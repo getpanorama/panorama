@@ -31,6 +31,14 @@ if (sourceData.class !== "dataset" || !Array.isArray(sourceData.id) || !Array.is
 if (sourceData.id.join(",") !== "freq,unit,sex,age,geo,time") {
   throw new Error(`Dimensões inesperadas no Eurostat: ${sourceData.id.join(",")}`);
 }
+// The reader takes position 0 of every dimension other than geo and time: if Eurostat ever ignored a filter and sent
+// several sexes (F, M, T), position 0 would be women only and the counts would still look right.
+for (const [dimension, expected] of [["freq", "A"], ["unit", "NR"], ["sex", "T"], ["age", "TOTAL"]]) {
+  const keys = Object.keys(sourceData.dimension?.[dimension]?.category?.index ?? {});
+  if (sourceData.size[sourceData.id.indexOf(dimension)] !== 1 || keys.length !== 1 || keys[0] !== expected) {
+    throw new Error(`Eurostat returned ${dimension}=${keys.join("|") || "?"}; expected only ${expected}`);
+  }
+}
 if (sourceData.label !== "Population on 1 January by broad age group, sex and NUTS 3 region"
   || !sourceData.updated || !Number.isFinite(Date.parse(sourceData.updated))) {
   throw new Error("A identidade ou a data de atualização da tabela Eurostat estão ausentes ou inesperadas");

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """List the most populous places from the Panorama cities spreadsheet."""
 
+from __future__ import annotations  # "int | None" on Python 3.8 and 3.9 too
+
 import argparse
 import csv
 from decimal import Decimal, InvalidOperation

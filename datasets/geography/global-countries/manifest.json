@@ -1,12 +1,12 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.6.10",
+  "datasetVersion": "0.6.12",
   "createdAt": "2026-11-18T00:08:01.370Z",
-  "importedAt": "2026-12-24T04:33:34.398Z",
+  "importedAt": "2026-12-26T03:32:32.877Z",
   "sourceUpdatedAt": {
     "naturalEarth": null,
-    "geoNames": "Thu, 24 Dec 2026 02:53:00 GMT"
+    "geoNames": "Sat, 26 Dec 2026 02:56:44 GMT"
   },
   "referencePeriod": null,
   "sources": [
@@ -30,8 +30,8 @@
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
       "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
-      "lastModified": "Thu, 24 Dec 2026 02:53:00 GMT",
-      "etag": "\"7d70-663584e39a5e3\""
+      "lastModified": "Sat, 26 Dec 2026 02:56:44 GMT",
+      "etag": "\"7d70-66380973bcfa4\""
     },
     {
       "name": "Unicode CLDR",
@@ -658,6 +658,8 @@
     "Derived Unicode flag emoji from ISO alpha-2 codes.",
     "callingCodes, topLevelDomain and postalCode come from GeoNames countryInfo: calling codes gain a leading \"+\" and are split on \" and \"; each postal pattern is wrapped as ^(?:pattern)$ so it matches a whole code.",
     "Corrected calling codes where GeoNames is wrong or incomplete: SX +1-721 (Sint Maarten moved from +599 to +1-721 in 2011); PN +64 (Pitcairn uses New Zealand's +64; +870 is the Inmarsat satellite code); XK +383 (Kosovo has had +383 since 2016); DO +1-849 (the Dominican Republic added +1-849 in 2009); JM +1-658 (Jamaica added +1-658 in 2018).",
+    "Corrected facts GeoNames countryInfo has not caught up with: BG currency EUR (Bulgaria adopted the euro on 2026-01-01, by a Council of the EU decision of 8 July 2025); KZ capital Astana (Kazakhstan's capital was renamed back to Astana in September 2022).",
+    "isoNumeric is null where GeoNames gives no three-digit code (it writes 0 for Kosovo, which has no ISO numeric code).",
     "Matched Kosovo's Natural Earth outline (ADM0_A3 KOS, no ISO code there) to XKX.",
     "Preserved local Twemoji SVG paths separately from emoji values when image assets are available.",
     "Stored Twemoji flag SVGs locally and exposed their relative paths separately from Unicode flag emoji.",
@@ -671,7 +673,7 @@
   "limitations": [
     "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
     "Country and area coverage follows GeoNames countryInfo; it includes territories and may not match every international organization's membership list.",
-    "capital and currencies are GeoNames countryInfo's and can lag behind real changes: in December 2026 it still lists the lev (BGN) for Bulgaria, which adopted the euro on 2026-01-01, and Nur-Sultan as the capital of Kazakhstan (Astana since 2022). Calling codes are GeoNames' too, with the corrections listed in transformations; Vatican City keeps its assigned +379, though calls reach it through Italy's +39.",
+    "capital and currencies are GeoNames countryInfo's and can lag behind real changes; the ones found are corrected and listed in transformations. Capitals are GeoNames' English names, often without accents (\"Brasilia\"), and a capital that is disputed internationally (Jerusalem) is listed as GeoNames has it, which is not a position on its status. Calling codes are GeoNames' too, with the corrections listed in transformations; Vatican City keeps its assigned +379, though calls reach it through Italy's +39.",
     "timeZones follow the IANA zone.tab order, not importance: the first zone is not the country's main one (Brazil starts with America/Noronha, Ukraine with Europe/Simferopol).",
     "sovereignEntity is Natural Earth's own label (SOVEREIGNT), kept as published; it is not a ruling on sovereignty (Natural Earth labels Palestine's as \"Israel\").",
     "Kosovo's flag emoji (🇽🇰) is not a standard Unicode flag and shows as the letters XK on most systems; its SVG flag renders everywhere.",
@@ -691,14 +693,14 @@
     "cldrPortugueseNames": 250,
     "countriesWithTimeZones": 247,
     "nameLocales": 104,
-    "currencyNameCodes": 154,
+    "currencyNameCodes": 153,
     "languageNameCodes": 280
   },
   "flagImageAssetsSha256": "f5c01cf084ae482eb77d213d4cee66dc8b280fc352fc6e7cddb143b7b8696547",
-  "namesSha256": "ba5a51d9f7e8a74e4c0c0403b18bb8ba2a1349c374e1bb67b31639aa1e9e24ca",
-  "contentSha256": "64ea4d79d44dd73abbb29cba82e214c7dc9bde5a7c329b83165ffa9c2ddf30ef",
+  "namesSha256": "15c4c1b715ad2bd2fd8b895850eb45b31055b4cc15b6f515279dba8ca71676b8",
+  "contentSha256": "f5a2b3281a241dbc17967000e3e1b6b7e3bfdddd22731400e6741cc2cf580e5d",
   "boundariesSha256": "653732b0994a23485bcf779caa7513657a07285708b67188785a86e3452a5160",
-  "versionHash": "3eef552d218a343025ff636bc6cfa58c0206e7649984e23b0a21b9e23a8485bd",
+  "versionHash": "776272bb1a33584ada6eb31d4d7ddf5b5e828d963509eccd3b5e0d0ade9d7472",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

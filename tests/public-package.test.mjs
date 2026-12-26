@@ -48,13 +48,18 @@ test("public build has no IBGE or World Bank snapshots, and every export target 
   await walk(join(output, "datasets"));
   assert.equal(manifests.some((manifest) => ["br-administrative-divisions", "world-bank-indicators"].includes(manifest.id)), false);
   const packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  // File exports: flag images and package.json resolve to real files.
+  await access(fileURLToPath(import.meta.resolve("@getpanorama/data/flags/br.svg")));
+  await access(fileURLToPath(import.meta.resolve("@getpanorama/data/package.json")));
   for (const [subpath, entry] of Object.entries(packageJson.exports)) {
+    if (typeof entry === "string") continue;
     assert.ok(entry.types, `${subpath}: missing TypeScript declaration target`);
     await access(resolve(root, entry.types));
     if (entry.import) await import(resolve(root, entry.import));
     assert.equal(entry.require, undefined, `${subpath}: package intentionally has no CommonJS export`);
   }
   for (const entry of Object.values(packageJson.exports)) {
+    if (typeof entry === "string") continue;
     for (const target of Object.values(entry)) await access(resolve(root, target));
   }
   assert.throws(() => import.meta.resolve("@getpanorama/data/br"), { code: "ERR_PACKAGE_PATH_NOT_EXPORTED" });
@@ -107,7 +112,7 @@ test("CommonJS require loads the ES modules (require(esm), Node 20.19+ and 22.12
   const result = spawnSync(process.execPath, ["-e", script], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   const exports = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).exports;
-  for (const [subpath, conditions] of Object.entries(exports)) assert.equal(conditions.default, conditions.import, `${subpath}: default must be the ES module`);
+  for (const [subpath, conditions] of Object.entries(exports)) if (typeof conditions !== "string") assert.equal(conditions.default, conditions.import, `${subpath}: default must be the ES module`);
 });
 
 test("public CLI lists the included catalog and exports real snapshot data", async () => {

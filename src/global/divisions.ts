@@ -3,7 +3,7 @@
 // states imports this subpath (under 1 MB of data) instead of global/cities (about 19 MB).
 import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
 import { countries } from "./country-data.js";
-import type { AdministrativeDivision } from "./types.js";
+import type { AdministrativeDivision, GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
@@ -30,18 +30,32 @@ export function getAdministrativeDivision(code: string, country?: string): DeepR
   divisionIndex ??= new Map(administrativeDivisions.flatMap((division) => [[division.code, division], ...(division.isoCode ? [[division.isoCode, division] as const] : [])]));
   const key = requireText(code, "code").trim().toUpperCase();
   const direct = divisionIndex.get(key);
-  if (direct || country === undefined) return direct;
+  if (country === undefined) return direct;
   const iso2 = findCountry(country)?.codes.iso2;
+  // "BR-SP" with country "US" is not a US state: a qualified code must belong to the country given.
+  if (direct) return iso2 && direct.countryCode === iso2 ? direct : undefined;
   return iso2 ? divisionIndex.get(`${iso2}-${key}`) ?? divisionIndex.get(`${iso2}.${key}`) : undefined;
 }
 
 /**
  * Returns the first-level divisions of a country (Panorama ID, ISO-2, ISO-3 or numeric code), sorted by code.
- * @example getAdministrativeDivisions("BR").map((state) => state.name) // ["Acre", "Alagoas", "Amapá", …]
+ * The order is the GeoNames code, not the name: sort a copy by name for display.
+ * @example [...getAdministrativeDivisions("BR")].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((state) => state.name) // ["Acre", "Alagoas", "Amapá", …]
  * @returns Frozen divisions; `[]` when the country is unknown.
  * @throws {TypeError} When `identifier` is not a string.
  */
 export function getAdministrativeDivisions(identifier: string): DeepReadonly<AdministrativeDivision[]> {
   const country = findCountry(identifier);
   return freezeSnapshot(country ? administrativeDivisions.filter((division) => division.countryId === country.id) : []) as DeepReadonly<AdministrativeDivision[]>;
+}
+
+/**
+ * Returns the first-level division a place belongs to, from a place of `loadCities` or `getCitiesByCountry`.
+ * Lives here too so a browser form that uses `global/cities/load` can find a city's state without importing every place.
+ * @example getCityAdministrativeDivision((await loadCities("BR"))[0])?.name
+ * @returns The division; `undefined` when GeoNames gives the place no matching division.
+ */
+export function getCityAdministrativeDivision(city: DeepReadonly<Pick<GlobalCity, "countryCode" | "administrativeCodes">>): DeepReadonly<AdministrativeDivision> | undefined {
+  const level1 = city.administrativeCodes.level1;
+  return level1 ? getAdministrativeDivision(`${city.countryCode}.${level1}`) : undefined;
 }

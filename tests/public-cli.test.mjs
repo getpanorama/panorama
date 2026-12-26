@@ -49,12 +49,12 @@ test("invalid usage exits 2, explains the problem on stderr and writes nothing",
       [["export", "bcb-ptax", "global-cities"], /Unexpected argument: global-cities/],
       [["export"], /Missing dataset ID/],
       [["export", "--format", "csv"], /Missing dataset ID/],
-      [["export", "missing"], /Dataset not found in this package: missing\. Available: global-countries, /],
-      [["datasets", "missing"], /Dataset not found in this package: missing/],
+      [["export", "missing"], /Dataset not found in this package: "missing"\. Available: global-countries, /],
+      [["datasets", "missing"], /Dataset not found in this package: "missing"/],
       [["datasets", "--bogus"], /Unknown option: --bogus/],
       [["datasets", "bcb-ptax", "global-cities"], /Unexpected argument: global-cities/],
-      [["unknown"], /Unknown command: unknown/],
-      [["--bogus"], /Unknown option: --bogus/],
+      [["unknown"], /Unknown command: "unknown"/],
+      [["--bogus"], /Unknown option: "--bogus"/],
       [["--version", "extra"], /Unexpected argument: extra/],
     ];
     for (const [args, message] of cases) {
@@ -82,8 +82,11 @@ test("a format that contradicts the output extension is written as requested, wi
     assert.equal(mismatch.status, 0);
     assert.match(mismatch.stderr, /Warning: writing JSON to a \.csv file/);
     assert.ok(Array.isArray(JSON.parse(await readFile(join(directory, "quotes.csv"), "utf8"))));
+    // Replacing a file says so; the temporary files leave nothing behind.
     const match = invoke(["export", "bcb-ptax", "--format", "csv", "--output", "quotes.csv"], directory);
-    assert.deepEqual([match.status, match.stderr], [0, ""]);
+    assert.equal(match.status, 0);
+    assert.match(match.stderr, /^Replacing the existing file .*quotes\.csv\n$/);
+    assert.deepEqual((await readdir(directory)).filter((name) => name.includes(".tmp")), []);
     // Without --format, a .csv name means CSV; "--format=csv", "CSV" and "help" are understood too.
     const inferred = invoke(["export", "bcb-ptax", "--output", "inferred.csv"], directory);
     assert.deepEqual([inferred.status, inferred.stderr], [0, ""]);
@@ -152,4 +155,11 @@ test("closing the output pipe early is not a failure", async () => {
   const [code] = await once(child, "close");
   assert.equal(code, 0, stderr);
   assert.doesNotMatch(stderr, /EPIPE/);
+});
+
+test("panorama mcp with arguments answers instead of waiting on stdin", () => {
+  const help = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "--help"], { encoding: "utf8", input: "" });
+  assert.deepEqual([help.status, /Usage: panorama mcp/.test(help.stdout)], [0, true]);
+  const extra = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "bogus"], { encoding: "utf8", input: "" });
+  assert.deepEqual([extra.status, /takes no arguments/.test(extra.stderr)], [2, true]);
 });

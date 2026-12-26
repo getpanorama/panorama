@@ -12,14 +12,14 @@ export const forbiddenPaths = [
   /^experiments\//, /^reports\/analytics\//, /^CLAUDE\.md$/, /^panorama\.config\.json$/,
   /^datasets\/geography\/br-administrative-divisions\//, /^datasets\/economics\/world-bank-indicators\//,
   /^datasets\/science\/crossref-literature\//, /^sources\/crossref\//,
-  /(^|\/)\.env($|\.)/, /\.(pem|key|p12|pfx|keystore)$/, /(^|\/)(\.aws|\.codex|\.agents|secrets|credentials)\//,
+  /(^|\/)\.env($|\.)/, /\.(pem|key|p12|pfx|keystore)$/, /(^|\/)(id_(rsa|ed25519|ecdsa|dsa)|\.npmrc|\.netrc|\.git-credentials)$/, /(^|\/)(\.aws|\.codex|\.agents|secrets|credentials)\//,
 ];
 
 /** Withheld until the redistribution terms are confirmed from the official source. Remove an entry only with that confirmation. */
 export const withheldPaths = [/^datasets\/labor\//, /^sources\/ilostat\//, /^validators\/labor-datasets\.mjs$/, /^src\/labor\//, /^docs\/labor\.md$/, /^downloads\/desemprego/];
 
 const privateReferences = [
-  [/\/home\/[A-Za-z0-9._-]+\//, "personal path"], [/[A-Za-z]:\\Users\\/, "personal path"],
+  [/\/home\/[A-Za-z0-9._-]+\//, "personal path"], [/[A-Za-z]:\\Users\\/, "personal path"], [/\/Users\/[A-Za-z0-9._-]+\//, "personal path"],
   [/docs\/internal/, "internal documentation path"],
 ];
 
@@ -36,10 +36,10 @@ export function compileExtraPatterns(entries = []) {
 }
 
 const secretPatterns = [
-  [/ghp_[A-Za-z0-9]{36}/, "GitHub token"], [/github_pat_[A-Za-z0-9_]{50,}/, "GitHub token"], [/npm_[A-Za-z0-9]{36}/, "npm token"],
-  [/AKIA[0-9A-Z]{16}/, "AWS access key"], [/-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/, "private key"],
+  [/gh[pousr]_[A-Za-z0-9]{36}/, "GitHub token"], [/github_pat_[A-Za-z0-9_]{50,}/, "GitHub token"], [/npm_[A-Za-z0-9]{36}/, "npm token"],
+  [/AKIA[0-9A-Z]{16}/, "AWS access key"], [/-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/, "private key"], [/_authToken\s*=\s*[A-Za-z0-9_-]{30,}/, "npm token"],
   [/xox[baprs]-[A-Za-z0-9-]{10,}/, "Slack token"], [/sk-ant-[A-Za-z0-9_-]{20,}/, "API key"], [/AIza[0-9A-Za-z_-]{35}/, "Google API key"],
-  [/(?:password|secret|api[_-]?key|access[_-]?token)\s*[:=]\s*["'][^"'\s]{12,}["']/i, "hard-coded credential"],
+  [/(?:password|secret|api[_-]?key|access[_-]?token)"?\s*[:=]\s*["'][^"'\s]{12,}["']/i, "hard-coded credential"],
 ];
 
 /** Data from sources that are not cleared. Applied to data files only: documentation may name them. */

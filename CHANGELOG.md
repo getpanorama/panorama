@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a recipe for a country's time zones and local times, by [@zaiduuxd](https://github.com/zaiduuxd) ([#39](https://github.com/getpanorama/panorama/pull/39)). Thank you!
+
 ## 1.4.0
 
 - Docs: the README reads top to bottom: what it is, install and an example, one table of what is inside, then the ways to use it without code. The AI guide no longer repeats `llms.txt`: it keeps an example and the rules for answering.

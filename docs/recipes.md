@@ -203,3 +203,28 @@ Notes:
 - Lower `minimumPopulation` if you need smaller places, or raise it when only major cities should be considered.
 - The haversine result is a straight-line distance over the Earth, not a road distance or travel time.
 - If `nearest` is `undefined`, the filters left out every city in that country. Lower the threshold and try again.
+
+## A country's time zones and local times
+
+List every time zone in a country and show the current local time in each one. Sort the zones first, because `timeZones` follows the IANA `zone.tab` file order, which is not an order of importance or size.
+
+```js
+import { getCountry } from "@getpanorama/data/global/countries";
+
+const country = getCountry("BR");
+if (!country) throw new Error("Unknown country code");
+
+if (country.timeZones.length === 0) {
+  console.log(`${country.name} has no time zones listed.`);
+} else {
+  for (const timeZone of [...country.timeZones].sort()) {
+    const time = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      timeStyle: "short",
+    }).format(new Date());
+    console.log(`${timeZone}: ${time}`);
+  }
+}
+```
+
+Some territories have no time zones listed, so keep the empty case. A zone name such as `America/Sao_Paulo` stays the same all year; `Intl.DateTimeFormat` applies the offset the zone has on that date, daylight saving time included where the zone has it.

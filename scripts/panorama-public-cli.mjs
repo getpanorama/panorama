@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
 
@@ -215,20 +215,27 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
         if (info?.isDirectory()) throw new Error(`Could not write export: ${target} is a directory. Nothing was changed.`);
       }
       if (existing) stderr.write(`Replacing the existing file ${path}\n`);
+      if (existingMetadata) stderr.write(`Replacing the existing file ${metadataPath}\n`);
       // Both files go to temporary names first and are renamed only when both are written, so a failure or Ctrl+C
       // never leaves a truncated export or an export next to a sidecar that describes another file.
-      const temporary = `.panorama-${process.pid}.tmp`;
-      try { await writeFile(path + temporary, content, "utf8"); }
+      // A random name opened with "wx" never follows a link or overwrites a file someone else placed there.
+      const temporary = `.panorama-${randomUUID()}.tmp`;
+      try { await writeFile(path + temporary, content, { encoding: "utf8", flag: "wx" }); }
       catch (error) { await rm(path + temporary, { force: true }); throw new Error(`Could not write export: ${error.message}`, { cause: error }); }
-      try { await writeFile(metadataPath + temporary, `${JSON.stringify(provenance, null, 2)}\n`, "utf8"); }
+      try { await writeFile(metadataPath + temporary, `${JSON.stringify(provenance, null, 2)}\n`, { encoding: "utf8", flag: "wx" }); }
       catch (error) {
         await Promise.all([rm(path + temporary, { force: true }), rm(metadataPath + temporary, { force: true })]);
         throw new Error(`Could not write the export's provenance (${metadataPath}): ${error.message}. Nothing was changed.`, { cause: error });
       }
-      try { await rename(path + temporary, path); await rename(metadataPath + temporary, metadataPath); }
+      try { await rename(path + temporary, path); }
       catch (error) {
         await Promise.all([rm(path + temporary, { force: true }), rm(metadataPath + temporary, { force: true })]);
-        throw new Error(`Could not write export: ${error.message}`, { cause: error });
+        throw new Error(`Could not write export: ${error.message}. Nothing was changed.`, { cause: error });
+      }
+      try { await rename(metadataPath + temporary, metadataPath); }
+      catch (error) {
+        await rm(metadataPath + temporary, { force: true });
+        throw new Error(`The export was saved to ${path}, but its provenance could not be written (${metadataPath}): ${error.message}`, { cause: error });
       }
       stdout.write(`Export saved: ${path}\nProvenance saved: ${metadataPath}\n`);
     } else {

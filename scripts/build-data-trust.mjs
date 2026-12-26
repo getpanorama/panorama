@@ -42,13 +42,13 @@ function page() {
     'import { currencyQuotes } from "@getpanorama/data/economics/ptax";',
     "",
     'const hash = createHash("sha256").update(JSON.stringify(currencyQuotes)).digest("hex");',
-    'console.log(hash === getDataset("bcb-ptax").contentSha256); // true',
+    'console.log(hash === getDataset("bcb-ptax")?.contentSha256); // true',
     "```", "", t.checks, "");
   for (const { id } of listDatasets()) {
     const dataset = getDataset(id);
     const [specifier, exportName] = hashedRecords[id] ?? [];
     if (!specifier) throw new Error(`${id}: no hashed records declared in scripts/build-data-trust.mjs`);
-    const period = dataset.referencePeriod ? `${dataset.referencePeriod.from} – ${dataset.referencePeriod.to}` : t.notApplicable;
+    const period = !dataset.referencePeriod ? t.notApplicable : dataset.referencePeriod.from === dataset.referencePeriod.to ? dataset.referencePeriod.from : `${dataset.referencePeriod.from} – ${dataset.referencePeriod.to}`;
     const records = Object.entries(dataset.counts).map(([name, value]) => `\`${name}\` ${value.toLocaleString("en-US")}`).join(", ");
     const status = t.statuses[dataset.rightsReview?.status] ?? dataset.rightsReview?.status;
     const reviewedAt = dataset.rightsReview?.reviewedAt ? ` (${t.reviewed} ${dataset.rightsReview.reviewedAt})` : "";

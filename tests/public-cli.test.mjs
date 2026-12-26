@@ -85,7 +85,7 @@ test("a format that contradicts the output extension is written as requested, wi
     // Replacing a file says so; the temporary files leave nothing behind.
     const match = invoke(["export", "bcb-ptax", "--format", "csv", "--output", "quotes.csv"], directory);
     assert.equal(match.status, 0);
-    assert.match(match.stderr, /^Replacing the existing file .*quotes\.csv\n$/);
+    assert.match(match.stderr, /^Replacing the existing file .*quotes\.csv\nReplacing the existing file .*quotes\.csv\.meta\.json\n$/);
     assert.deepEqual((await readdir(directory)).filter((name) => name.includes(".tmp")), []);
     // Without --format, a .csv name means CSV; "--format=csv", "CSV" and "help" are understood too.
     const inferred = invoke(["export", "bcb-ptax", "--output", "inferred.csv"], directory);
@@ -175,5 +175,15 @@ test("an export with a directory in the way changes nothing, and -h after --outp
     const value = invoke(["export", "br-area-codes", "--output", "-h"], directory);
     assert.equal(value.status, 2);
     assert.match(value.stderr, /Use \.\/-h/);
+  });
+});
+
+test("an export names every file it replaces and leaves no temporary files", async () => {
+  await inTemporaryDirectory(async (directory) => {
+    await writeFile(join(directory, "out.json.meta.json"), "old\n");
+    const result = invoke(["export", "br-area-codes", "--output", "out.json"], directory);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /Replacing the existing file .*out\.json\.meta\.json/);
+    assert.deepEqual((await readdir(directory)).sort(), ["out.json", "out.json.meta.json"]);
   });
 });

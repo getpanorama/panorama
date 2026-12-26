@@ -46,14 +46,14 @@ Records and lists come frozen: to sort, sort a copy (`[...list].sort(…)`).
 
 ## What's inside
 
-| Dataset | What's in it | Source | Import |
-|---|---|---|---|
-| `global-countries` | 250 countries and territories: codes, capitals, currencies, languages, flags, outlines; names in 104 languages | Natural Earth, GeoNames, CLDR, IANA | `global/countries`, `global/names` |
-| `global-cities` | 172,388 places and 3,803 states and provinces | GeoNames | `global/cities/load`, `global/divisions` |
-| `bcb-ptax` | Brazil: the Central Bank's official daily exchange rates (PTAX) for 10 currencies, last year | Central Bank of Brazil | `economics/ptax` |
-| `br-area-codes` | Brazil: the 67 area codes (DDD) and their states | Anatel | `brazil/area-codes` |
-| `eurostat-nuts3-population` | Population of 1,338 European regions (NUTS 3: provinces, counties and similar areas) | Eurostat | `europe` |
-| `weekly-trends` | Last week's most read Wikipedia articles, and how much the news covered each country (GDELT) | Wikimedia, GDELT | `trends` |
+| Dataset | What's in it | Linked by | Source | Import |
+|---|---|---|---|---|
+| `global-countries` | 250 countries and territories: codes, capitals, currencies, languages, flags, outlines; names in 104 languages | `id`: every other dataset points to it | Natural Earth, GeoNames, CLDR, IANA | `global/countries`, `global/names` |
+| `global-cities` | 172,388 places and 3,803 states and provinces | `countryId`; a place's state through `administrativeCodes.level1` | GeoNames | `global/cities/load`, `global/divisions` |
+| `bcb-ptax` | Brazil: the Central Bank's official daily exchange rates (PTAX) for 10 currencies, last year | Currency code, as in `getCountriesByCurrency` | Central Bank of Brazil | `economics/ptax` |
+| `br-area-codes` | Brazil: the 67 area codes (DDD) and their states | `divisionCode` of each state; not to cities | Anatel | `brazil/area-codes` |
+| `eurostat-nuts3-population` | Population of 1,338 European regions (NUTS 3: provinces, counties and similar areas) | `countryId`; not to states or cities | Eurostat | `europe` |
+| `weekly-trends` | Last week's most read Wikipedia articles, and how much the news covered each country (GDELT) | `countryId` on country lists and news; language lists have none | Wikimedia, GDELT | `trends` |
 
 Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 74 KB gzipped for countries in a bundle; cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
 

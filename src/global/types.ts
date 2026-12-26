@@ -36,7 +36,7 @@ export interface CountryOrArea {
   /** IANA time zone names for this country (tzdata zone.tab order), e.g. "America/Sao_Paulo"; empty when zone.tab lists none. */
   readonly timeZones: readonly string[];
   readonly neighbourCodes: readonly string[];
-  /** Panorama IDs corresponding to neighbourCodes when the neighbour is in the snapshot. */
+  /** Panorama IDs corresponding to neighbourCodes when the neighbor is in the snapshot. */
   readonly neighbourIds: readonly string[];
 }
 

@@ -45,7 +45,9 @@ export function resolveCountryNameLocale(locale: string): string | undefined {
   // "en-Latn-GB" and "en-GB-oxendict" are British English: try the language with the region alone too.
   const candidates = [parts.join("-"), script ? `${language}-${script}` : "", region ? `${language}-${region}` : "", ...(language === "pt" && region && region !== "BR" ? ["pt-PT"] : []),
     ...(language === "es" && region && !spainSpanishRegions.has(region) ? ["es-419"] : []),
-    ...(language === "zh" && !script && region && traditionalChineseRegions.has(region) ? ["zh-Hant"] : []), language];
+    ...(language === "zh" && !script && region && traditionalChineseRegions.has(region) ? ["zh-Hant"] : []),
+    // Cantonese in mainland China and Singapore is written in Simplified script, as CLDR's likely subtags say.
+    ...(language === "yue" && !script && (region === "CN" || region === "SG") ? ["yue-Hans"] : []), language];
   for (const candidate of candidates) {
     const found = candidate ? byLowerCase.get(candidate.toLowerCase()) : undefined;
     if (found) return found;
@@ -131,7 +133,11 @@ export async function getCurrencyName(code: string, locale: string): Promise<str
 export async function getLanguageName(code: string, locale: string): Promise<string | undefined> {
   const wanted = requireText(code, "code").replace(/_/g, "-").split("-")[0]!.toLowerCase();
   const names = await loadLanguageNames(locale);
-  return names && Object.hasOwn(names, wanted) ? names[wanted] : undefined;
+  if (!names) return undefined;
+  if (Object.hasOwn(names, wanted)) return names[wanted];
+  // Legacy codes ("iw" for Hebrew, "in" for Indonesian) name the same language as their current code.
+  const current = Object.hasOwn(legacyLanguages, wanted) ? legacyLanguages[wanted]! : undefined;
+  return current && Object.hasOwn(names, current) ? names[current] : undefined;
 }
 
 /**
@@ -165,5 +171,15 @@ export async function findCountryCodeByName(name: string, locale: string): Promi
   const wanted = normalize(requireText(name, "name"));
   const names = await loadCountryNames(locale);
   if (!names || !wanted) return undefined;
-  return Object.keys(names).find((code) => normalize(names[code]!) === wanted);
+  const exact = Object.keys(names).find((code) => normalize(names[code]!) === wanted);
+  if (exact || resolveCountryNameLocale(locale)?.split("-")[0] !== "en") return exact;
+  // CLDR's English short forms ("St. Lucia", "Bosnia & Herzegovina", "Myanmar (Burma)") also answer to the spelled-out
+  // names people and `getCountry` use: "Saint Lucia", "Bosnia and Herzegovina", "Myanmar" or "Burma".
+  const english = (value: string) => normalize(value).replace(/\s*&\s*/g, " and ").replace(/\bst\.\s*/g, "saint ");
+  const spelled = english(name);
+  return Object.keys(names).find((code) => {
+    const full = english(names[code]!);
+    const parenthesis = /^(.*?)\s*\((.*)\)$/.exec(full);
+    return [full, ...(parenthesis ? [parenthesis[1]!, parenthesis[2]!] : [])].includes(spelled);
+  });
 }

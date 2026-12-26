@@ -225,6 +225,19 @@ test("MCP refuses a null id, answers a batch, and refuses unknown languages and 
   for (const id of [3, 4, 5, 6, 7]) assert.equal(byId.get(id).result.isError, true, `call ${id}`);
 });
 
+test("a malformed tool name gets an error and the session goes on", async () => {
+  const { status, byId } = await session([initialize, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: { toString: 1 } } }, { jsonrpc: "2.0", id: 3, method: "ping" }]);
+  assert.equal(status, 0);
+  assert.equal(byId.get(2).error.code, -32602);
+  assert.deepEqual(byId.get(3).result, {});
+});
+
+test("find_places takes a state by its GeoNames code without the country, as the library does", async () => {
+  const { byId } = await session([initialize, call(2, "find_places", { country: "BR", state: "27", limit: 1 }), call(3, "find_places", { country: "BR", state: "SP", limit: 1 })]);
+  assert.notEqual(byId.get(2).result.isError, true, byId.get(2).result.content?.[0]?.text);
+  assert.deepEqual(byId.get(2).result.structuredContent ?? byId.get(2).result.content, byId.get(3).result.structuredContent ?? byId.get(3).result.content);
+});
+
 test("the MCP server exits quietly when the client stops reading", async () => {
   const child = spawn(process.execPath, [cli, "mcp"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
   let stderr = "";

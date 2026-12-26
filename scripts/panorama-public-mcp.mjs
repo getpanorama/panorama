@@ -10,7 +10,7 @@ const maxLimit = 200;
 const maxCodes = 300;
 
 const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in 104 languages, Central Bank of Brazil PTAX exchange rates, the population of European NUTS 3 regions, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
-The data are dated snapshots, not live: each answer says when it was imported. Each answer includes "attribution": keep it when you publish the data.`;
+The data is a dated snapshot, not live: each answer says when it was imported. Each answer includes "attribution": keep it when you publish the data.`;
 
 const text = { type: "string" };
 const languageProperty = { type: "string", description: "BCP 47 language tag for names, such as \"pt-BR\", \"es\", \"ja\" or \"zh-TW\"." };
@@ -118,7 +118,7 @@ const tools = [
   {
     name: "get_area_codes",
     title: "Brazilian area codes (DDD)",
-    description: "Brazilian area codes (DDD) from Anatel: the states one code covers (code), or the codes used in a state (state). Pair it with the calling code +55. A few codes cover two states (61: Goiás and the Distrito Federal).",
+    description: "Brazilian area codes (DDD) from Anatel: the states one code covers (code), or the codes used in a state (state). Pair it with the calling code +55. A few codes cover two states (61: Goiás and the Federal District). It does not map cities to codes: say so rather than guessing a city's code.",
     inputSchema: {
       type: "object",
       properties: {
@@ -149,7 +149,7 @@ const tools = [
       properties: {
         country: countryProperty,
         name: { ...text, description: "Part of the place name, ignoring case and accents." },
-        state: { ...text, description: "State or province: ISO 3166-2 code (\"BR-SP\"), its suffix (\"SP\") or English name." },
+        state: { ...text, description: "State or province: ISO 3166-2 code (\"BR-SP\"), its abbreviation (\"SP\") or English name." },
         minPopulation: { type: "integer", minimum: 0 },
         limit: limitProperty,
       },
@@ -162,8 +162,9 @@ const tools = [
       let division;
       if (state) {
         const wanted = normalize(state);
-        const withCountry = normalize(`${record.codes.iso2}-${state}`);
-        division = cities.getAdministrativeDivisions(record.codes.iso2).find((item) => [item.isoCode ?? "", item.name, item.code].some((value) => { const candidate = normalize(value); return candidate === wanted || candidate === withCountry; }));
+        // The ISO suffix ("SP") or the GeoNames code without the country ("27"), as the library accepts both.
+        const forms = [wanted, normalize(`${record.codes.iso2}-${state}`), normalize(`${record.codes.iso2}.${state}`)];
+        division = cities.getAdministrativeDivisions(record.codes.iso2).find((item) => [item.isoCode ?? "", item.name, item.code].some((value) => forms.includes(normalize(value))));
         if (!division) return notFound(`No state or province of ${record.name} matches "${state}". Try get_states.`);
       }
       const query = name ? normalize(name) : "";
@@ -188,7 +189,7 @@ const tools = [
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays.",
+    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. rateSell is the rate usually quoted.",
     inputSchema: {
       type: "object",
       properties: {
@@ -435,8 +436,10 @@ export async function handleMcpMessage(message, api, version) {
     case "tools/list":
       return reply({ tools: tools.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } })) });
     case "tools/call": {
-      const tool = tools.find((candidate) => candidate.name === message.params?.name);
-      if (!tool) return fail(-32602, `Unknown tool: ${message.params?.name}`);
+      const name = message.params?.name;
+      if (typeof name !== "string") return fail(-32602, "Invalid params: name must be a tool name");
+      const tool = tools.find((candidate) => candidate.name === name);
+      if (!tool) return fail(-32602, `Unknown tool: ${name.slice(0, 100)}`);
       const given = message.params?.arguments ?? {};
       const invalid = invalidArguments(tool, given);
       if (invalid) return reply({ content: [{ type: "text", text: invalid }], isError: true });
@@ -501,8 +504,14 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
       ? (message.length ? Promise.all(message.map((item) => handleMcpMessage(item, api, version))) : Promise.resolve([{ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request: empty batch" } }]))
         .then((responses) => { const answered = responses.filter(Boolean); if (answered.length) output.write(`${JSON.stringify(answered)}\n`); })
       : handleMcpMessage(message, api, version).then((response) => { if (response) output.write(`${JSON.stringify(response)}\n`); });
-    pending.add(task);
-    task.finally(() => pending.delete(task));
+    // An unexpected error answers that request instead of ending the session for every other one.
+    const guarded = task.catch(() => {
+      if (Array.isArray(message)) return;
+      const id = message !== null && typeof message === "object" && (typeof message.id === "string" || typeof message.id === "number") ? message.id : null;
+      output.write(`${JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32603, message: "Internal error" } })}\n`);
+    });
+    pending.add(guarded);
+    guarded.finally(() => pending.delete(guarded));
   }
   await Promise.all(pending);
   return 0;

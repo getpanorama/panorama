@@ -33,7 +33,7 @@ Install size is about 24 MB, most of it places, but a bundle only carries the pa
 
 For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once (about 19 MB of JSON before compression) and returns them without `await`; use it in scripts and servers that query many countries. For states and provinces alone, `global/divisions` loads no places.
 
-`global/cities`, `europe` and `trends` also load the country catalog, to resolve `countryId` and codes; no subpath loads another domain's records. On Node, `@getpanorama/data/all` loads every dataset; in a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included.
+`global/cities`, `europe` and `trends` also load the country catalog, to resolve `countryId` and codes; no subpath loads another domain's records. On Node.js, `@getpanorama/data/all` loads every dataset; in a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included.
 
 ## When another package fits better
 
@@ -66,7 +66,7 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 
 ### Types
 
-The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` and `AdministrativeDivision` from `global/cities`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`.
+The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` from `global/cities` or `global/cities/load`, `AdministrativeDivision` from `global/divisions`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`.
 
 Every subpath that returns records (all but the root, `catalog` and `global/names`) also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
 
@@ -131,7 +131,7 @@ Countries also carry `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and 
 - **Names:** without `locale`, `name` is the modern English name from CLDR (`names.cldrEnglish`: "Türkiye", "Czechia", "Côte d’Ivoire"), or Natural Earth's where CLDR uses a disambiguation form. The older forms stay in `names` and in search ("Turkey" still finds Türkiye).
 - **`locale: "pt-BR"`** uses the Brazilian Portuguese name from Unicode CLDR (`names.cldrPortuguese`, 250 countries and territories): `AM` is "Armênia", `SG` "Singapura". Where CLDR has no name, or uses a disambiguation form ("Congo - Kinshasa", "Mianmar (Birmânia)"), the Natural Earth 1:110m name is used instead (`names.naturalEarthPortuguese`). `locale` changes only `name`: other fields stay as the source has them (`capital` is still "Brasilia"). Any other `locale` value is ignored and gives the English name (TypeScript allows only `"pt-BR"` and `"en"`). For other languages, including European Portuguese, use [`global/names`](#country-names-in-other-languages).
 - **Search:** `searchCountries` ignores case and accents and also searches the CLDR names: "singapura", "SINGAPURA" and "Armênia" find the country, and so does "singapore". Exact names come first, then names that start with the query, then any match.
-- **Time zones:** `timeZones` lists the country's IANA time zones (tzdata 2026f, `zone.tab`), such as `"America/Sao_Paulo"`, in `zone.tab` order: the first is not the main one (Brazil's starts with `America/Noronha`); use them directly with `Intl.DateTimeFormat`. A zone newer than the runtime's tzdata is refused by its `Intl`: `America/Coyhaique` (tzdata 2025b) throws `RangeError` on Node 22.12.0 (checked in CI) and works with tzdata 2025b or newer (`process.versions.tz`). It is empty where `zone.tab` does not list the code (for example, `XK`).
+- **Time zones:** `timeZones` lists the country's IANA time zones (tzdata 2026f, `zone.tab`), such as `"America/Sao_Paulo"`, in `zone.tab` order: the first is not the main one (Brazil's starts with `America/Noronha`); use them directly with `Intl.DateTimeFormat`. A zone newer than the runtime's tzdata is refused by its `Intl`: `America/Coyhaique` (tzdata 2025b) throws `RangeError` on Node.js 22.12.0 (checked in CI) and works with tzdata 2025b or newer (`process.versions.tz`). It is empty where `zone.tab` does not list the code (for example, `XK`).
 - **Languages:** `languageNamesPortuguese` holds the Portuguese name of each code in `languages`, in the same order (CLDR; `null` where there is no name).
 
 ### Flag images
@@ -206,12 +206,12 @@ getAreaCodesByState("SP").map((row) => row.areaCode); // ["11", "12", …, "19"]
 
 - Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"` or `"+55 11"`. States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
 - Four codes cover two states: 61 (Goiás and the Federal District) and 42, 47 and 49 (Paraná and Santa Catarina, for towns on the border). `states` lists the state with most municipalities first, with `municipalities` for each.
-- Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/cities`.
-- Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. The `ddd-por-estado.csv` spreadsheet is attached to each Release.
+- Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/divisions`.
+- Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. The `ddd-por-estado.csv` spreadsheet is attached to each GitHub Release.
 
 ## European regional population
 
-`@getpanorama/data/europe` has the population of 1,338 NUTS 3 regions (Eurostat's small statistical areas: provinces, counties and similar), on 1 January 2025.
+`@getpanorama/data/europe` has the population of 1,338 NUTS 3 regions (Eurostat's small statistical areas: provinces, counties and similar), on January 1, 2025.
 
 ```jsonc
 // getEuropeanRegionalPopulation("PT111")[0]
@@ -244,7 +244,7 @@ unusual[3]; // { title: "Raoni Metuktire", weeklyViews: [3896, 545, 302, 253, 42
 - **News attention:** from GDELT's machine-coded news events, by the country where they happened: `events`, `articles` (how many articles reported them) and `averageTone`, from about -10 (negative) to +10 (positive), weighted by articles. It measures coverage, not importance.
 - **Compared with the usual:** each language-list article has `weeklyViews`, its exact views in the four weeks before and in the reference week (oldest first), and `baselineRatio`, the reference week divided by the average of the four before: `3` is three times the usual, `0.5` half. News rows have `weeklyArticles` and `baselineRatio` the same way. `baselineRatio` is `null` when there is nothing to compare with: any of the four weeks before has no views (an article created or renamed in that time); country reading lists have no daily series, so both fields are `null` there. `weeklyViews` counts the title only, not its redirects.
 - The lists show what people read, including adult, violent and crime topics, and can hold some automated traffic. The same topic can appear twice under redirect titles.
-- **Spreadsheets:** each Release attaches `em-alta-na-wikipedia.csv` and `atencao-do-noticiario-por-pais.csv`, with the five weeks as five columns, oldest first.
+- **Spreadsheets:** each GitHub Release attaches `em-alta-na-wikipedia.csv` and `atencao-do-noticiario-por-pais.csv`, with the five weeks as five columns, oldest first.
 - Using the news data? GDELT's terms require a citation; the exact text is in [DATA-LICENSES.md](../DATA-LICENSES.md).
 
 ## Provenance
@@ -255,7 +255,7 @@ Each dataset's `downloads` field (from `getDataset`) lists its spreadsheets. The
 
 ## Reading the data files directly
 
-From Python or another language, read `dist-public/datasets/`. Countries, boundaries, divisions and rates are plain JSON arrays of records. Places are stored compactly, one file per country in `global-cities/by-country/` (format `panorama-places/1`): `fields` names the columns of each row in `rows`, `countryId` and `countryCode` apply to every row, a `0` in `asciiName` means "same as `name`", and `timezone` is an index into `timezones`. The place's `id` is `panorama:global:place:geonames:<sourceId>`. The CSV files attached to each release are already flat.
+From Python or another language, read `dist-public/datasets/`. Countries, boundaries, divisions and rates are plain JSON arrays of records. Places are stored compactly, one file per country in `global-cities/by-country/` (format `panorama-places/1`): `fields` names the columns of each row in `rows`, `countryId` and `countryCode` apply to every row, a `0` in `asciiName` means "same as `name`", and `timezone` is an index into `timezones`. The place's `id` is `panorama:global:place:geonames:<sourceId>`. The CSV files attached to each GitHub Release are already flat.
 
 ## Schemas
 

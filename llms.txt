@@ -13,12 +13,12 @@ MCP server for AI assistants: `npx -y @getpanorama/data mcp` (stdio; tools get_c
 - `bcb-ptax`: daily PTAX closing rates for 10 currencies over the last year, from the Central Bank of Brazil. Import `@getpanorama/data/economics/ptax` (`getCurrencyQuotes`, `getCurrencyQuoteHistory`). Rates are always in Brazilian reais per 1 unit of the currency (`getCurrencyQuotes("BRL")` is `[]`); there is no bulletin on weekends or Brazilian holidays, so a date with no bulletin gives `[]`; for the rate in force on a date, take the last closing up to it: `getCurrencyQuoteHistory("USD", { to: "2026-12-05" }).at(-1)`.
 - `weekly-trends`: last week's most read Wikipedia articles (50 per edition in 30 languages, up to 20 per country, for 75 countries) and news attention by country (GDELT events, articles and tone). Import `@getpanorama/data/trends` (`getWikipediaTrends("pt")`, `getCountryWikipediaTrends("BR")`, `getNewsAttention()`). Weekly snapshot; cite the GDELT Project when using the news data.
 - `br-area-codes`: Brazil's 67 area codes (DDD) and the states each covers, from Anatel. Import `@getpanorama/data/brazil/area-codes` (`getStatesByAreaCode("61")`, `getAreaCodesByState("SP")`).
-- `eurostat-nuts3-population`: population of 1,338 NUTS3 regions in 2025, from Eurostat. Import `@getpanorama/data/europe` (`getEuropeanRegionalPopulation`).
+- `eurostat-nuts3-population`: population of 1,338 NUTS 3 regions in 2025, from Eurostat. Import `@getpanorama/data/europe` (`getEuropeanRegionalPopulation`).
 
 ## Limitations
 
 - Dated snapshots, refreshed with each release; not real-time data.
-- Lookups that find nothing return `undefined` or `[]`. Records and the arrays returned are frozen: copy before sorting (`[...list].sort(...)`).
+- Lookups that find nothing return `undefined` or `[]`. Records and the arrays returned are frozen: copy before sorting (`[...list].sort(…)`).
 
 ## Licenses
 

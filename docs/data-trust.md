@@ -12,7 +12,7 @@ import { getDataset } from "@getpanorama/data";
 import { currencyQuotes } from "@getpanorama/data/economics/ptax";
 
 const hash = createHash("sha256").update(JSON.stringify(currencyQuotes)).digest("hex");
-console.log(hash === getDataset("bcb-ptax").contentSha256); // true
+console.log(hash === getDataset("bcb-ptax")?.contentSha256); // true
 ```
 
 Before every version, CI and the release gate run `npm run data:validate` (hashes, counts, keys, coordinates, dates, licenses and rights of every dataset) and the full test suite. The changes in each version are in the [changelog](../CHANGELOG.md).
@@ -115,7 +115,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Dataset | `eurostat-nuts3-population` |
 | Dataset version | 0.1.0 |
 | Imported on | 2026-12-12 |
-| Reference period | 2025 – 2025 |
+| Reference period | 2025 |
 | Records | `observations` 1,338, `regions` 1,338, `countries` 36 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/europe` |

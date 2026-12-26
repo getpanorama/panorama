@@ -17,7 +17,7 @@ const cities = (await loadCities("BR")).filter((place) => place.administrativeCo
 console.log(country?.name, state?.name, cities.length);
 ```
 
-Records and arrays come frozen: copy before sorting (`[...cities].sort(...)`).
+Records and arrays come frozen: copy before sorting (`[...cities].sort(…)`).
 
 ## Rules for reliable answers
 

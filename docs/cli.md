@@ -34,7 +34,7 @@ Tools, all read-only:
 | `translate_names` | country, currency or language names in 104 languages |
 | `get_states` | states and provinces with ISO 3166-2 codes |
 | `find_places` | cities and towns of a country, by name, state or minimum population |
-| `get_exchange_rates` | PTAX rates in reais: the latest closing or a date range |
+| `get_exchange_rates` | PTAX rates in reais: the latest closing, or a date range with the date, buy and sell rates of each day |
 | `get_trends` | last week's most read Wikipedia articles, by language or by country, and how much the news covered each country, each with the four weeks before; `sort: "baselineRatio"` puts what stands out first |
 | `get_area_codes` | Brazilian area codes (DDD): the states a code covers, or the codes of a state |
 | `get_region_population` | population of European NUTS 3 regions (Eurostat), by code, name or country |

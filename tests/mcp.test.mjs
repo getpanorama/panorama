@@ -57,6 +57,15 @@ test("an unknown protocol version gets the newest supported one", async () => {
   assert.equal(byId.get(1).result.protocolVersion, "2025-06-18");
 });
 
+test("a year of PTAX history stays small for an agent's context", async () => {
+  const { byId } = await session([initialize, call(2, "get_exchange_rates", { currency: "USD", from: "1990-01-01", to: "2100-12-31" })]);
+  const result = byId.get(2).result;
+  assert.notEqual(result.isError, true, JSON.stringify(result).slice(0, 300));
+  assert.ok(result.structuredContent.data.count > 200, "a year of business days");
+  // Full records were about 45 KB; date, buy and sell per day are about 17 KB.
+  assert.ok(result.content[0].text.length < 25_000, `${result.content[0].text.length} characters`);
+});
+
 test("MCP tools answer with Panorama data and the attribution to keep", async () => {
   const { byId, stderr } = await session([initialize,
     call(2, "get_country", { country: "Etiópia", language: "ja" }),
@@ -109,6 +118,10 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   const range = data(7);
   assert.equal(range.data.count, 21);
   assert.ok(range.data.quotes.every((quote) => quote.referenceDate >= rangeFrom && quote.referenceDate <= rangeTo));
+  // Each day carries only what changes; the currency, quote currency and bulletin go once.
+  assert.ok(range.data.quotes.every((quote) => JSON.stringify(Object.keys(quote)) === JSON.stringify(["referenceDate", "rateBuy", "rateSell"]) && quote.rateSell > 0));
+  assert.equal(range.data.currency, "USD");
+  assert.equal(range.data.bulletinType, "Fechamento");
   const plusOne = data(8).data.countries.map((country) => country.code);
   assert.ok(["CA", "US", "JM", "DO"].every((code) => plusOne.includes(code)), "+1 includes codes such as +1-876 (Jamaica)");
   assert.ok(data(9).data.length >= 4 && data(9).data.every((dataset) => dataset.sources.length && dataset.version));

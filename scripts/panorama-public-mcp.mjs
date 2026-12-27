@@ -192,7 +192,7 @@ const tools = [
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. rateSell is the rate usually quoted.",
+    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. rateSell is the rate usually quoted. A history lists referenceDate, rateBuy and rateSell per day.",
     inputSchema: {
       type: "object",
       properties: {
@@ -221,7 +221,10 @@ const tools = [
         }
         const clipped = (from && from < coverage.from) || (to && to > coverage.to);
         const note = clipped ? `Only ${coverage.from} to ${coverage.to} is covered; the rest of the range has no data here.` : undefined;
-        return { data: { currency: code, quoteCurrency: "BRL", coverage, ...(note ? { note } : {}), count: history.length, quotes: history }, datasets: ["bcb-ptax"] };
+        // A year of full records is about 45 KB of an agent's context; the fields every row shares go once, on top.
+        const bulletins = [...new Set(history.map((quote) => quote.bulletinType))];
+        const quotes = history.map(({ referenceDate, rateBuy, rateSell, bulletinType }) => ({ referenceDate, rateBuy, rateSell, ...(bulletins.length > 1 ? { bulletinType } : {}) }));
+        return { data: { currency: code, quoteCurrency: "BRL", ...(bulletins.length === 1 ? { bulletinType: bulletins[0] } : {}), coverage, ...(note ? { note } : {}), count: history.length, quotes }, datasets: ["bcb-ptax"] };
       }
       return { data: ptax.getCurrencyQuotes(code), datasets: ["bcb-ptax"] };
     },

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- MCP: a `get_exchange_rates` history lists only `referenceDate`, `rateBuy` and `rateSell` per day, with the currency, quote currency and bulletin once on top. A year of dollar rates drops from about 45 KB to 17 KB of an assistant's context. The latest closing keeps its full records.
+
 ## 1.6.1
 
 - `global/cities/load` no longer carries the country catalog: with an ISO alpha-2 code, `loadCities` and `searchCities` load only that country's places. In a bundle the subpath drops from about 82 KB to 7 KB (minified and gzipped), and a state and city form with `loadAdministrativeDivisions` from about 88 KB to 13 KB. Other identifiers (ISO alpha-3, numeric, Panorama ID) load the catalog when called.

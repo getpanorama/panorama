@@ -2,7 +2,6 @@
 // Loads one country's places on demand. Importing this module loads no place file: each country's file is its own chunk.
 // An ISO alpha-2 code needs nothing else; the country table (about 270 KB) loads only for other identifiers.
 import { cityLoaders } from "./city-loaders.js";
-import { loadAdministrativeDivisions } from "./division-loader.js";
 import { expandPlaces } from "./place-format.js";
 import type { GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -69,7 +68,8 @@ export interface CitySearchOptions {
  * @param options `division` limits the search to one state or province, by its GeoNames code (`"BR.27"`).
  * @returns A promise of frozen matches; `[]` when none match, the query is empty or the country is unknown.
  * @throws {TypeError} When an argument has the wrong type (the promise is rejected).
- * @throws {RangeError} When `division` is not a GeoNames code of the country (an ISO 3166-2 code such as "BR-SP" or "SP"),
+ * @throws {RangeError} When `division` is not a GeoNames code of the country (an ISO 3166-2 code such as "BR-SP" or "SP",
+ *   or another country's code such as "AR.01"),
  *   or a short code that is also another division's ISO code ("13" in Japan): pass `getAdministrativeDivision("BR-SP")?.code`.
  * @example (await searchCities("BR", "campinas"))[0]?.name // "Campinas"
  */
@@ -79,7 +79,7 @@ export async function searchCities(identifier: string, query: string, options: C
   if (options === null || typeof options !== "object") throw new TypeError(`options must be an object; received ${options === null ? "null" : typeof options}.`);
   const division = options.division === undefined ? undefined : requireText(options.division, "options.division").toUpperCase();
   if (division?.includes("-")) {
-    throw new RangeError(`options.division takes the GeoNames code of a division, such as "BR.27"; received the ISO 3166-2 code "${division}". Use getAdministrativeDivision("${division}")?.code.`);
+    throw new RangeError(`options.division takes the GeoNames code of a division, such as "BR.27"; received the ISO 3166-2 code "${division}". Use the division's code, from loadAdministrativeDivisions or getAdministrativeDivision("${division}")?.code.`);
   }
   const places = await loadCities(identifier);
   if (!wanted) return freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
@@ -88,7 +88,11 @@ export async function searchCities(identifier: string, query: string, options: C
   if (level1 !== undefined && places.length) {
     // A bare code that is not a GeoNames code ("SP"), or is one but also another division's ISO code ("13" in Japan
     // is GeoNames' Hyōgo and ISO's Tokyo), would quietly search nothing or the wrong state.
-    // Only this country's divisions, and only here: `global/cities/load` should stay small in a bundle.
+    // Only this country's divisions, and only here: the division loader is its own chunk, so `global/cities/load` stays small.
+    if (countryPrefix !== undefined && countryPrefix !== places[0].countryCode) {
+      throw new RangeError(`options.division "${division}" is a division of ${countryPrefix}, not of ${places[0].countryCode}.`);
+    }
+    const { loadAdministrativeDivisions } = await import("./division-loader.js");
     const divisions = await loadAdministrativeDivisions(places[0].countryCode);
     const geoNames = divisions.find((item) => item.admin1Code === level1);
     const iso = divisions.find((item) => item.isoCode?.endsWith(`-${level1}`));

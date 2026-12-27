@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.3
+
+- `searchCities` loads the division check only when you pass a `division`: `global/cities/load` with `searchCities` drops from about 13 KB to 11 KB in a bundle (1.6.1's 7 KB holds for `loadCities` alone).
+- `searchCities` throws `RangeError` for another country's division code (`"AR.01"` in Brazil quietly found nothing).
+- The search box recipe stays light: it filters one country's states from `loadAdministrativeDivisions` instead of importing every country's states, and keeps the first ten suggestions.
+- MCP: `list_countries` by language says GeoNames lists languages spoken in a country, not only official ones ("es" lists Brazil); `find_places` and `get_region_population` say when they cut the list; `find_places` no longer says a search failed when names contain the query; `get_trends` asks to give the week's dates; `get_exchange_rates` says rates are reais per unit, oldest first. A response sent by the client is no longer answered, and an empty batch gets one error object.
+- Docs: the README marks the browser imports; the CLI points spreadsheet users to the Release files; bundlers emit one chunk per country, and their large-chunk warnings refer to those lazy files; `global/divisions` also loads the country catalog.
+
 ## 1.6.2
 
 - MCP: a `get_exchange_rates` history lists only `referenceDate`, `rateBuy` and `rateSell` per day, with the currency, quote currency and bulletin once on top. A year of dollar rates drops from about 45 KB to 17 KB of an assistant's context. The latest closing keeps its full records.

@@ -52,7 +52,7 @@ const tools = [
       properties: {
         continent: { ...text, description: "Continent code (AF, AN, AS, EU, NA, OC, SA) or English name (\"Europe\")." },
         currency: { ...text, description: "ISO 4217 currency code, such as \"EUR\"." },
-        language: { ...text, description: "Language code spoken in the country, such as \"pt\" or \"es\"." },
+        language: { ...text, description: "Language code, such as \"pt\" or \"es\". GeoNames lists languages spoken in a country, not only official ones: \"es\" also lists Brazil and the United States." },
         callingCode: { ...text, description: "Calling code, such as \"+1\" or \"351\"." },
         namesLanguage: languageProperty,
       },
@@ -71,7 +71,8 @@ const tools = [
       if (!list.length) return notFound("No country matches these filters. Use ISO codes: currency \"EUR\", language \"pt\", calling code \"+351\".");
       if (namesLanguage && !api.names.resolveCountryNameLocale(namesLanguage)) return notFound(unknownLanguage(api, namesLanguage));
       const names = namesLanguage ? await api.names.loadCountryNames(namesLanguage) : undefined;
-      return { data: { count: list.length, countries: list.map((country) => ({ ...summary(country), ...(names ? { localName: names[country.codes.iso2] ?? null } : {}) })) }, datasets: ["global-countries"] };
+      const languageNote = lang ? "GeoNames lists languages spoken by part of the population, not only official ones; do not present this as the countries where the language is official." : undefined;
+      return { data: { count: list.length, ...(languageNote ? { note: languageNote } : {}), countries: list.map((country) => ({ ...summary(country), ...(names ? { localName: names[country.codes.iso2] ?? null } : {}) })) }, datasets: ["global-countries"] };
     },
   },
   {
@@ -183,16 +184,19 @@ const tools = [
         population: place.population, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone,
       }));
       // Local names ("Roma", "Lisboa", "München") match nothing or only places that contain them; say so instead of letting a near miss pass as the answer.
-      const note = query && !places.some((place) => exactPlace(place, query))
-        ? `No place is named exactly "${name.slice(0, 80)}". Place names are GeoNames English names ("Rome", "Lisbon", "Munich"); try the English name.`
-        : undefined;
+      const notes = [];
+      if (query && !places.some((place) => exactPlace(place, query))) {
+        notes.push(`${places.length ? `No place is named exactly "${name.slice(0, 80)}"; these names contain it.` : `No place name contains "${name.slice(0, 80)}".`} Place names are GeoNames English names ("Rome", "Lisbon", "Munich"); for a local name, try the English one.`);
+      }
+      if (places.length > shown.length) notes.push(`Showing ${shown.length} of ${places.length} places; raise limit (at most ${maxLimit}) or narrow the search. The spreadsheets attached to each GitHub Release list every place.`);
+      const note = notes.length ? notes.join(" ") : undefined;
       return { data: { country: summary(record), total: places.length, ...(note ? { note } : {}), places: shown }, datasets: ["global-cities", "global-countries"] };
     },
   },
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. rateSell is the rate usually quoted. A history lists referenceDate, rateBuy and rateSell per day.",
+    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. Rates are reais per 1 unit of the currency (JPY is about 0.035); rateSell is the rate usually quoted. A history lists referenceDate, rateBuy and rateSell per day, oldest first; to compare two days, ask for each with from equal to to.",
     inputSchema: {
       type: "object",
       properties: {
@@ -232,7 +236,7 @@ const tools = [
   {
     name: "get_trends",
     title: "Weekly trends",
-    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry five weeks, oldest first, the last being this week (weeklyViews, weeklyArticles), and baselineRatio: this week divided by the average of the four before (3 means three times the usual; null when there is nothing to compare with, as in country reading lists). Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
+    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry five weeks, oldest first, the last being the week given in \"week\" (weeklyViews, weeklyArticles): the latest complete week in this snapshot, which may have ended days ago, so tell the user its dates. baselineRatio is that week divided by the average of the four before (3 means three times the usual; null when there is nothing to compare with, as in country reading lists). Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
     inputSchema: {
       type: "object",
       properties: {
@@ -319,7 +323,8 @@ const tools = [
       }
       const sorted = [...rows].sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
       const shown = sorted.slice(0, clampLimit(limit)).map(({ regionCode, regionName, countryCode, value, referencePeriod, observationStatus }) => ({ regionCode, regionName, countryCode, population: value, year: referencePeriod, observationStatus }));
-      return { data: { total: rows.length, regions: shown }, datasets: ["eurostat-nuts3-population"] };
+      const note = rows.length > shown.length ? `Showing the ${shown.length} most populous of ${rows.length} regions; raise limit (at most ${maxLimit}) to see more.` : undefined;
+      return { data: { total: rows.length, ...(note ? { note } : {}), regions: shown }, datasets: ["eurostat-nuts3-population"] };
     },
   },
   {
@@ -424,6 +429,8 @@ export async function handleMcpMessage(message, api, version) {
   const isRequest = message && Object.hasOwn(message, "id");
   const reply = (result) => ({ jsonrpc: "2.0", id: message.id, result });
   const fail = (code, text) => ({ jsonrpc: "2.0", id: message?.id ?? null, error: { code, message: text } });
+  // A response from the client (result or error, no method) is never answered: its id belongs to the client.
+  if (message && typeof message === "object" && message.method === undefined && isRequest && (Object.hasOwn(message, "result") || Object.hasOwn(message, "error"))) return undefined;
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return fail(-32600, "Invalid request");
   if (isRequest && message.id === null) return fail(-32600, "Invalid request: id must not be null");
   if (isRequest && typeof message.id !== "string" && typeof message.id !== "number") return { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request: id must be a string or a number" } };
@@ -517,10 +524,12 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
       continue;
     }
     // A batch (protocol 2025-03-26) gets one array of the responses, and nothing when it held only notifications.
-    const task = Array.isArray(message)
-      ? (message.length ? Promise.all(message.map((item) => handleMcpMessage(item, api, version))) : Promise.resolve([{ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request: empty batch" } }]))
+    // An empty batch is one invalid request, answered with a single error object, not an array.
+    const task = Array.isArray(message) && message.length
+      ? Promise.all(message.map((item) => handleMcpMessage(item, api, version)))
         .then((responses) => { const answered = responses.filter(Boolean); if (answered.length) output.write(`${JSON.stringify(answered)}\n`); })
-      : handleMcpMessage(message, api, version).then((response) => { if (response) output.write(`${JSON.stringify(response)}\n`); });
+      : (Array.isArray(message) ? Promise.resolve({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request: empty batch" } }) : handleMcpMessage(message, api, version))
+        .then((response) => { if (response) output.write(`${JSON.stringify(response)}\n`); });
     // An unexpected error answers that request instead of ending the session for every other one.
     const guarded = task.catch(() => {
       if (Array.isArray(message)) return;

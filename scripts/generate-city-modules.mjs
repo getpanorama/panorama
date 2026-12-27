@@ -23,7 +23,7 @@ const extra = existing.filter((path) => !(path in targets));
 if (check) stale.push(...extra);
 else {
   await mkdir(join(dataset, divisionDirectory), { recursive: true });
-  for (const path of extra) await rm(resolve(root, path));
+  for (const path of extra) await rm(resolve(root, path), { recursive: true, force: true });
 }
 for (const [path, content] of Object.entries(targets)) {
   const current = await readFile(resolve(root, path), "utf8").catch(() => null);

@@ -23,7 +23,7 @@ Install size is about 24 MB, most of it places, but a bundle only carries the pa
 | `global/countries` | about 74 KB |
 | `global/names` | about 4 KB, plus about 2 KB for each kind (countries, currencies, languages) and language you load |
 | `global/boundaries` | about 169 KB |
-| `global/cities/load` | about 79 KB, plus one country per call (Brazil: about 190 KB) |
+| `global/cities/load` | about 7 KB, plus one country per call (Brazil: about 190 KB) |
 | `global/divisions/load` | about 6 KB, plus one country per call (Brazil: about 1 KB) |
 | `global/divisions` | about 185 KB: every country's states and provinces |
 | `global/cities` | about 5.1 MB: every place at once, for scripts and servers |
@@ -53,7 +53,7 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 | `@getpanorama/data/global` | the same exports as `global/countries`, kept for compatibility; prefer `global/countries` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/data` | data only: `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/names` | Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`, `loadCountryNames(locale)`. Currencies: `getCurrencyName(code, locale)`, `loadCurrencyNames(locale)`. Languages: `getLanguageName(code, locale)`, `loadLanguageNames(locale)`. Also `resolveCountryNameLocale(locale)`, `countryNameLocales`; loads one file per kind and language, and no country records | Unicode CLDR |
-| `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `searchCities(country, query, { division? })` finds them by name; `cityCountryCodes` | GeoNames |
+| `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country (with an ISO alpha-2 code, nothing else); `searchCities(country, query, { division? })` finds them by name; `cityCountryCodes` | GeoNames |
 | `@getpanorama/data/global/divisions/load` | `loadAdministrativeDivisions(country)` returns a promise of one country's states and provinces, the same as `getAdministrativeDivisions`, and loads only that country; with an ISO alpha-2 code it loads nothing else | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `searchAdministrativeDivisions(query, country?)` by name, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |

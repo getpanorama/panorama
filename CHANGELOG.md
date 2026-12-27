@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- `global/cities/load` no longer carries the country catalog: with an ISO alpha-2 code, `loadCities` and `searchCities` load only that country's places. In a bundle the subpath drops from about 82 KB to 7 KB (minified and gzipped), and a state and city form with `loadAdministrativeDivisions` from about 88 KB to 13 KB. Other identifiers (ISO alpha-3, numeric, Panorama ID) load the catalog when called.
+
 ## 1.6.0
 
 - `loadAdministrativeDivisions(country)` in the new subpath `global/divisions/load` loads one country's states and provinces, and only that country: a browser form that lists Brazil's states carries about 7 KB instead of 185 KB (minified and gzipped). It returns the same divisions as `getAdministrativeDivisions`; with an ISO alpha-2 code it loads no other data. The state and city recipe uses it.

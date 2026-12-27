@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -59,6 +59,8 @@
     "docs/VERSIONING.md",
     "docs/examples/python/README.md",
     "docs/examples/python/query_countries.py",
+    "docs/examples/python/list_cities.py",
+    "docs/examples/python/ddd_lookup.py",
     "docs/examples/typescript/query.ts",
     "CHANGELOG.md",
     "CONTRIBUTING.md",

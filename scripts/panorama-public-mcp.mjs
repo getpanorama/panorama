@@ -3,7 +3,6 @@
 // servers (Claude Desktop, Claude Code, Cursor, VS Code, …) call its tools to answer with Panorama's offline data, and
 // every answer carries its source and license.
 // Protocol: JSON-RPC 2.0, one message per line on stdin and stdout; logs go to stderr only.
-import { createInterface } from "node:readline";
 
 const supportedVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const maxLimit = 200;
@@ -38,8 +37,10 @@ const tools = [
     description: "Finds countries and territories by part of their name, in English or Portuguese, ignoring case and accents. Returns codes and names.",
     inputSchema: { type: "object", properties: { query: { ...text, description: "Part of the name: \"guinea\", \"são tomé\"." }, limit: limitProperty }, required: ["query"] },
     async run({ query, limit }, api) {
-      const results = api.countries.searchCountries(query).slice(0, clampLimit(limit)).map(summary);
-      return { data: results, datasets: ["global-countries"] };
+      const all = api.countries.searchCountries(query);
+      const results = all.slice(0, clampLimit(limit)).map(summary);
+      // Say when the list was cut, so the model does not take 20 for every match.
+      return { data: results, ...(all.length > results.length ? { note: `Showing ${results.length} of ${all.length} matches; raise limit or narrow the query.` } : {}), datasets: ["global-countries"] };
     },
   },
   {
@@ -122,7 +123,7 @@ const tools = [
     inputSchema: {
       type: "object",
       properties: {
-        code: { ...text, description: "Area code, such as \"11\", \"(61)\" or \"+55 21\"." },
+        code: { ...text, description: "Area code (\"11\", \"(61)\", \"+55 21\") or a whole Brazilian phone number (\"(21) 99999-0000\"). A number without + or 00 is read as Brazilian." },
         state: { ...text, description: "Brazilian state: ISO 3166-2 code (\"BR-SP\") or abbreviation (\"SP\")." },
       },
     },
@@ -131,7 +132,7 @@ const tools = [
       if (code !== undefined && state !== undefined) return notFound("Give a code or a state, not both.");
       if (code !== undefined) {
         const record = areaCodes.getAreaCode(String(code));
-        if (!record) return notFound(`"${code}" is not a Brazilian area code. Codes run from 11 to 99.`);
+        if (!record) return notFound(`No Brazilian area code found in "${code}". Codes run from 11 to 99; a foreign number (+1, +351…) has none.`);
         return { data: record, datasets: ["br-area-codes"] };
       }
       if (state === undefined) return notFound("Give a code or a state.");
@@ -161,10 +162,12 @@ const tools = [
       const cities = await api.cities();
       let division;
       if (state) {
+        // As the library reads it: the ISO code or its suffix first ("13" in Japan is ISO's Tokyo, not GeoNames' Hyōgo),
+        // then the GeoNames code; then the name, and last a name search ("Minas" finds Minas Gerais).
         const wanted = normalize(state);
-        // The ISO suffix ("SP") or the GeoNames code without the country ("27"), as the library accepts both.
-        const forms = [wanted, normalize(`${record.codes.iso2}-${state}`), normalize(`${record.codes.iso2}.${state}`)];
-        division = cities.getAdministrativeDivisions(record.codes.iso2).find((item) => [item.isoCode ?? "", item.name, item.code].some((value) => forms.includes(normalize(value))));
+        division = cities.getAdministrativeDivision(state, record.codes.iso2)
+          ?? cities.getAdministrativeDivisions(record.codes.iso2).find((item) => normalize(item.name) === wanted)
+          ?? cities.searchAdministrativeDivisions(state, record.codes.iso2)[0];
         if (!division) return notFound(`No state or province of ${record.name} matches "${state}". Try get_states.`);
       }
       const query = name ? normalize(name) : "";
@@ -181,7 +184,7 @@ const tools = [
       }));
       // Local names ("Roma", "Lisboa", "München") match nothing or only places that contain them; say so instead of letting a near miss pass as the answer.
       const note = query && !places.some((place) => exactPlace(place, query))
-        ? `No place is named exactly "${name}". Place names are GeoNames English names ("Rome", "Lisbon", "Munich"); try the English name.`
+        ? `No place is named exactly "${name.slice(0, 80)}". Place names are GeoNames English names ("Rome", "Lisbon", "Munich"); try the English name.`
         : undefined;
       return { data: { country: summary(record), total: places.length, ...(note ? { note } : {}), places: shown }, datasets: ["global-cities", "global-countries"] };
     },
@@ -420,6 +423,7 @@ export async function handleMcpMessage(message, api, version) {
   const fail = (code, text) => ({ jsonrpc: "2.0", id: message?.id ?? null, error: { code, message: text } });
   if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") return fail(-32600, "Invalid request");
   if (isRequest && message.id === null) return fail(-32600, "Invalid request: id must not be null");
+  if (isRequest && typeof message.id !== "string" && typeof message.id !== "number") return { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request: id must be a string or a number" } };
   if (!isRequest) return undefined; // notifications/initialized, notifications/cancelled, …
   switch (message.method) {
     case "initialize": {
@@ -456,7 +460,7 @@ export async function handleMcpMessage(message, api, version) {
       try {
         const result = await tool.run(args, api);
         if (result.error) return reply({ content: [{ type: "text", text: result.error }], isError: true });
-        const structured = { data: result.data, attribution: attributionFor(api, result.datasets) };
+        const structured = { data: result.data, ...(result.note ? { note: result.note } : {}), attribution: attributionFor(api, result.datasets) };
         return reply({ content: [{ type: "text", text: JSON.stringify(structured) }], structuredContent: structured });
       } catch (error) {
         // A TypeError or RangeError from the library explains a bad value; anything else could carry local file
@@ -487,7 +491,17 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
   };
   // A client that goes away closes the pipe: stop quietly instead of crashing on EPIPE.
   output.on("error", (error) => { if (error?.code === "EPIPE") process.exit(0); throw error; });
-  const lines = createInterface({ input, crlfDelay: Infinity });
+  // Messages end at "\n" only: readline also splits on U+2028 and U+2029, which JSON.stringify leaves unescaped.
+  const lines = (async function* () {
+    let buffer = "";
+    input.setEncoding("utf8");
+    for await (const chunk of input) {
+      buffer += chunk;
+      let end;
+      while ((end = buffer.indexOf("\n")) !== -1) { yield buffer.slice(0, end).replace(/\r$/, ""); buffer = buffer.slice(end + 1); }
+    }
+    if (buffer) yield buffer.replace(/\r$/, "");
+  })();
   // Settled requests leave the set, so a long session does not keep every answer in memory.
   const pending = new Set();
   for await (const line of lines) {

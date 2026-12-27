@@ -66,7 +66,7 @@ export function getCityAdministrativeDivision(city: DeepReadonly<Pick<GlobalCity
 }
 
 /**
- * Finds first-level divisions by name, ignoring case and accents: the exact name first, then names that start with
+ * Finds first-level divisions by name, ignoring case, accents, apostrophes and hyphens: the exact name first, then names that start with
  * the query, then names with a word that starts with it, then any that contain it.
  * @param query What the user typed: `"sao paulo"`, `"Bavaria"`, `"rio"`.
  * @param country Optional country (Panorama ID, ISO-2, ISO-3 or numeric code) to search in; without it, every country.
@@ -76,10 +76,13 @@ export function getCityAdministrativeDivision(city: DeepReadonly<Pick<GlobalCity
  */
 export function searchAdministrativeDivisions(query: string, country?: string): DeepReadonly<AdministrativeDivision[]> {
   const wanted = normalizeName(requireText(query, "query"));
+  if (country !== undefined) requireText(country, "country");
   const scope = country === undefined ? administrativeDivisions : getAdministrativeDivisions(country);
   if (!wanted) return freezeSnapshot([]) as DeepReadonly<AdministrativeDivision[]>;
   return freezeSnapshot(scope
-    .map((division, index) => ({ division, index, score: Math.min(nameMatchRank(normalizeName(division.name), wanted), nameMatchRank(normalizeName(division.asciiName), wanted)) }))
+    // A typed abbreviation ("SP", "rj") is the state's ISO code and comes before any name match ("SP" is not Espírito Santo).
+    .map((division, index) => ({ division, index, score: division.isoCode?.slice(division.isoCode.indexOf("-") + 1).toLowerCase() === wanted ? -1
+      : Math.min(nameMatchRank(normalizeName(division.name), wanted), nameMatchRank(normalizeName(division.asciiName), wanted)) }))
     .filter(({ score }) => score < 4)
     .sort((a, b) => a.score - b.score || a.index - b.index)
     .map(({ division }) => division)) as DeepReadonly<AdministrativeDivision[]>;

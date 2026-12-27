@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
+- `searchCities` and `searchAdministrativeDivisions` read a hyphen or extra spaces as one space ("saint denis" finds Saint-Denis, "sao  paulo" São Paulo), ignore apostrophes ("Hawaiʻi") and fold Đ, ð, ł, ø, æ, œ and ß ("Đà Lạt" finds Ðà Lạt).
+- `searchCities` throws `RangeError` for a `division` that is not a GeoNames code of the country ("SP" quietly found nothing) or that is also another division's ISO code ("13" in Japan searched Hyōgo, not Tokyo).
+- Area codes: a foreign number behind `tel:`, a parenthesis or the invisible marks phones add on copy (`"tel:+1 212…"`) is no longer read as a Brazilian code; an extension (`"ramal 12"`) no longer changes the code; `"5532"` is no longer DDD 32; a carrier code (`"0 21 11 98765-4321"`) is understood. The docs say that a number without `+` or `00` is read as Brazilian.
+- MCP: `get_area_codes` says it takes a whole phone number, and a miss says no area code was found.
+- `searchAdministrativeDivisions` puts a state typed by its abbreviation first ("SP" gave Espírito Santo; "RJ" found nothing).
+- `@getpanorama/data/all` exports `searchCities` and `searchAdministrativeDivisions`, like every other function.
+- MCP: `find_places` reads a short state code as the library does ("13" in Japan is Tokyo, it gave Hyōgo) and finds a state by part of its name ("Minas"); a message with U+2028 or U+2029 inside a string is no longer split in two; `search_countries` says when it cut the list; an object or array id is refused; a very long `name` is not echoed back whole.
+- Docs: every recipe type-checks with `strict` (a test now checks it); the price recipe formats reais; the search recipe tells districts from municipalities; the pandas example keeps Namibia's code "NA" and zero-padded codes; flag URLs with esbuild, Rollup and Bun; what the schema catalog covers; `resolveCountryNameLocale` is synchronous. The Python example scripts ship in the package.
 - Docs: a Python example that looks up a Brazilian area code (DDD), by [@OussamaBouali88](https://github.com/OussamaBouali88) ([#43](https://github.com/getpanorama/panorama/pull/43)). Thank you!
 
 ## 1.5.0

@@ -54,6 +54,21 @@ test("every recipe runs against the package and prints no undefined", async () =
   }
 });
 
+test("every recipe type-checks as TypeScript with strict on, as the recipes page says", async () => {
+  const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
+  const blocks = [...(await read("docs/recipes.md")).matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
+  // Inside the repository, so "@getpanorama/data" resolves to this package by its own name.
+  const directory = await mkdtemp(join(root, ".recipe-tsc-"));
+  try {
+    const files = await Promise.all(blocks.map(async (code, index) => { const file = join(directory, `recipe-${index}.mts`); await writeFile(file, code); return file; }));
+    const result = spawnSync(process.execPath, ["node_modules/typescript/bin/tsc", "--ignoreConfig", "--strict", "--noEmit", "--module", "nodenext",
+      "--moduleResolution", "nodenext", "--target", "es2022", "--skipLibCheck", ...files], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("relative links in packaged documents resolve inside the package", async () => {
   for (const document of packageJson.files.filter((path) => path.endsWith(".md"))) {
     for (const [, target] of (await read(document)).matchAll(/\]\((?!https?:|#|mailto:)([^)#]+)/g)) {

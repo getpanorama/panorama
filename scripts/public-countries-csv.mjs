@@ -2,7 +2,8 @@
 // The public countries spreadsheet. It takes only the geography snapshot, so no other dataset can reach it.
 // It is meant for people opening it by double-click in Excel or Google Sheets set to Brazilian Portuguese:
 // Portuguese names first, the most wanted columns on the left, technical ones on the right, and no cell that a
-// spreadsheet would read as a formula or a number ("+1-876" becomes -875 in Excel).
+// spreadsheet would read as a formula ("+1-876" becomes -875 in Excel). Zero-padded codes ("004") still lose their
+// zeros when opened by double-click; the spreadsheet guide says to import those columns as text.
 const continentNames = { AF: "África", AN: "Antártida", AS: "Ásia", EU: "Europa", NA: "América do Norte", OC: "Oceania", SA: "América do Sul" };
 const columns = [
   "nome", "nome_em_ingles", "codigo_iso2", "codigo_iso3", "bandeira_emoji", "capital", "continente", "moedas",

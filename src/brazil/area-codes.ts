@@ -45,21 +45,29 @@ export const areaCodesManifest: DeepReadonly<AreaCodesManifest> = freezeSnapshot
 
 /**
  * Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, `"+55 (011)"`, or a whole phone number with
- * its area code (`"(21) 99999-0000"`, `"+55 21 3333-4444"`, `"5521999990000"`). A lone `"+55"` is no area code.
+ * its area code (`"(21) 99999-0000"`, `"+55 21 3333-4444"`, `"5521999990000"`, `"0 21 11 98765-4321"` with a carrier
+ * code). A lone `"+55"` is no area code. Without `+` or `00`, a number is taken as Brazilian.
  */
 function digitsOf(code: string): string {
-  const raw = requireText(code, "code").trim();
+  const raw = requireText(code, "code")
+    // Invisible direction marks that phones add when a number is copied, and a "tel:" link prefix.
+    .replace(/\p{Cf}/gu, "").trim().replace(/^tel:/i, "")
+    // An extension is not part of the number: "(55) 3222-1234 ramal 12".
+    .replace(/\s*(?:\b(?:ramal|ext|extens[aã]o|r)\b\.?|\bx)\s*:?\s*\d{1,5}\s*$/iu, "").trim();
   let digits = raw.replace(/\D/g, "");
-  // "0055 11" is the international form dialled from abroad, like "+55 11".
-  const international = raw.startsWith("+") || (raw.startsWith("00") && digits.length > 4);
-  if (international) digits = digits.replace(/^00/, "");
+  // "+1 212…", "tel:+1…", "(+1) 212…" and "0055 11" are international forms; only +55 is Brazil.
+  const international = /^[^\d]*\+/.test(raw) || (/^[^\d]*00/.test(raw) && digits.length > 4);
   if (international) {
+    digits = digits.replace(/^00/, "");
     if (!digits.startsWith("55")) return "";
     digits = digits.slice(2);
-  } else if ((digits.length === 4 || digits.length === 12 || digits.length === 13) && digits.startsWith("55")) {
+  } else if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) {
+    // "55 11 98765-4321": the country code without "+". A DDD 55 number is 10 or 11 digits, so it never gets here.
     digits = digits.slice(2);
   }
   if (digits.length === 3 && digits.startsWith("0")) digits = digits.slice(1);
+  // Dialled with a carrier: 0, the two-digit carrier code, the area code and 8 or 9 digits ("0 21 11 98765-4321").
+  if ((digits.length === 13 || digits.length === 14) && digits.startsWith("0")) digits = digits.slice(3);
   // A whole number: the area code and 8 (landline) or 9 (mobile) digits, perhaps after the trunk prefix 0.
   if ((digits.length === 11 || digits.length === 12) && digits.startsWith("0")) digits = digits.slice(1);
   if (digits.length === 10 || digits.length === 11) digits = digits.slice(0, 2);
@@ -69,7 +77,8 @@ function digitsOf(code: string): string {
 /**
  * One area code and the states it covers.
  * @param code `"11"`, `"(11)"`, `"011"`, `"+55 11"` or a whole phone number such as `"(21) 99999-0000"`.
- * @returns The frozen record, or `undefined` for a code Anatel does not assign.
+ * @returns The frozen record, or `undefined` for a code Anatel does not assign or a foreign number (`"+1 212…"`). A
+ *   number without `+` or `00` is read as Brazilian: pass only numbers you know are from Brazil.
  * @throws {TypeError} When `code` is not a string.
  * @example getAreaCode("61")?.states.map((state) => state.isoCode) // ["BR-GO", "BR-DF"]
  */

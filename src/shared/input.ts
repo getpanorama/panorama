@@ -15,9 +15,18 @@ export function optionalYear(value: unknown, parameter: string): number | undefi
   return value;
 }
 
-/** A name as name searches compare it: no accents or case, one kind of apostrophe, fullwidth letters folded. */
+// Letters NFKD leaves whole (a stroke or a ligature is not an accent): "Đà Lạt" and GeoNames' "Ðà Lạt" both read "da lat".
+const foldedLetters: Record<string, string> = { đ: "d", ð: "d", ł: "l", ø: "o", æ: "ae", œ: "oe", ß: "ss", ı: "i", þ: "th" };
+
+/**
+ * A name as name searches compare it: no accents or case, fullwidth letters folded, no apostrophes ("Hawaiʻi" is
+ * "hawaii"), and hyphens and runs of spaces read as one space ("saint denis" finds Saint-Denis).
+ */
 export function normalizeName(value: string): string {
-  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc`´]/g, "'").trim().toLocaleLowerCase("en").replace(/ı/g, "i");
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("en")
+    .replace(/[đðłøæœßıþ]/g, (letter) => foldedLetters[letter] ?? letter)
+    .replace(/['\u2018\u2019\u02bb\u02bc`´]/g, "")
+    .replace(/[\s\-\u2010-\u2015]+/g, " ").trim();
 }
 
 /** How well a normalized name matches a normalized query: 0 exact, 1 starts with it, 2 a word starts with it, 3 contains it, 4 no match. */

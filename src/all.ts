@@ -7,11 +7,11 @@ export { getCountry, searchCountries, getCountriesByCallingCode, getCountriesByC
 export type { CountryQueryOptions, PanoramaLocale, CountryOrArea, GlobalDatasetManifest } from "./global/countries.js";
 export type { DeepReadonly } from "./shared/immutable.js";
 export { getCountryBoundary, countryBoundaries } from "./global/boundaries.js";
-export { loadCities, cityCountryCodes } from "./global/city-loader.js";
+export { loadCities, searchCities, cityCountryCodes } from "./global/city-loader.js";
 export { countryNameLocales, resolveCountryNameLocale, loadCountryNames, getCountryName, findCountryCodeByName, loadCurrencyNames, getCurrencyName, loadLanguageNames, getLanguageName } from "./global/country-names.js";
 export type { CountryNames, CurrencyNames, LanguageNames } from "./global/country-names.js";
 export type { CountryBoundary } from "./global/types.js";
-export { getCitiesByCountry, cities, citiesManifest, administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision } from "./global/cities.js";
+export { getCitiesByCountry, cities, citiesManifest, administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision, searchAdministrativeDivisions } from "./global/cities.js";
 export type { AdministrativeDivision, GlobalCity } from "./global/types.js";
 export { getCurrencyQuotes, getCurrencyQuoteHistory, currencyQuotes, currencyQuoteHistory, currencyQuotesManifest } from "./economics/ptax.js";
 export type { CurrencyQuote } from "./global/types.js";

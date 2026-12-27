@@ -73,9 +73,9 @@ Every subpath that returns records (all but the root, `catalog` and `global/name
 ## Common behavior
 
 - **Nothing found:** single lookups return `undefined`; they do not throw for an ordinary absence. Filtered lists return `[]` for unknown identifiers or filters without matches: an unknown currency and an unrecognized country return `[]`, and the API does not tell these cases apart from a valid filter without data. Empty text is treated as an unknown value.
-- **Wrong arguments:** missing required text arguments, or ones of another type, throw `TypeError` naming the parameter; the `load*` functions and `global/names` reject their promise instead. Malformed dates throw `RangeError`.
+- **Wrong arguments:** missing required text arguments, or ones of another type, throw `TypeError` naming the parameter; the `load*` functions and the promise-returning functions of `global/names` reject their promise instead. Malformed dates throw `RangeError`.
 - **Optional filters** (`getCurrencyQuotes(code?)`, `getNewsAttention(country?)`, `getEuropeanRegionalPopulation(code?)`): only `undefined` means "no filter". `getNewsAttention(getCountry("XX")?.codes.iso2)` returns every country, so check a lookup before passing it on.
-- **Promises:** every `load*` function and every function in `global/names` returns a promise; the rest answer synchronously.
+- **Promises:** every `load*` function and every function in `global/names` except `resolveCountryNameLocale` returns a promise; the rest answer synchronously.
 - **Frozen data:** snapshots, manifests and returned collections are deeply frozen at runtime and typed read-only. Queries build a new result list but reuse frozen records instead of copying large objects. `getCitiesByCountry()` builds a per-country index on the first query and reuses it, still returning new arrays.
 - **Catalog copies:** `listDatasets()`, `getDataset()` and `getSchemaCatalog()` return mutable copies of the metadata. Changing them affects neither the internal metadata nor the snapshots.
 
@@ -136,7 +136,7 @@ Countries also carry `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and 
 
 ### Flag images
 
-Every country has an SVG flag from Twemoji (CC BY 4.0; the credit line is in [DATA-LICENSES.md](../DATA-LICENSES.md)). `flagImage` is its name inside the package (`"flags/br.svg"`); import it as `@getpanorama/data/flags/br.svg`. With a bundler: `new URL("@getpanorama/data/flags/br.svg", import.meta.url)`, or Vite's `?url` suffix. Next to the visible country name, give the image an empty `alt=""`; on its own, `alt` should be the country name. `flagEmoji` is plain text: Windows does not draw flag emoji and shows the two letters ("BR"), and a screen reader reads it aloud, so keep it out of the start of an option label.
+Every country has an SVG flag from Twemoji (CC BY 4.0; the credit line is in [DATA-LICENSES.md](../DATA-LICENSES.md)). `flagImage` is its name inside the package (`"flags/br.svg"`); import it as `@getpanorama/data/flags/br.svg`. With Vite or webpack: `new URL("@getpanorama/data/flags/br.svg", import.meta.url)`, or Vite's `?url` suffix. esbuild, Rollup and Bun leave that line as it is, which points to a missing file in the browser: there, `import flag from "@getpanorama/data/flags/br.svg"` with a file loader (esbuild `--loader:.svg=file`). Next to the visible country name, give the image an empty `alt=""`; on its own, `alt` should be the country name. `flagEmoji` is plain text: Windows does not draw flag emoji and shows the two letters ("BR"), and a screen reader reads it aloud, so keep it out of the start of an option label.
 
 ## Country names in other languages
 
@@ -178,8 +178,8 @@ await getLanguageName("pt-BR", "es"); // "portugués": a tag uses its base langu
 - Places come from GeoNames as they are: some names have no accents (`"Agua Rasa"`), as GeoNames records them, and `population` can be `null`.
 - Brazilian places carry their municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name.
 - `getCityAdministrativeDivision(city)` returns the state or province of a place; `getAdministrativeDivision` takes the ISO 3166-2 code (`"BR-SP"`), the abbreviation with the country (`"SP", "BR"`) or the GeoNames code (`"BR.27"`).
-- **Search by name:** `searchAdministrativeDivisions("sao paulo", "BR")` and `await searchCities("BR", "campinas")` ignore case and accents. Divisions rank like `searchCountries`: the exact name, then names that start with the query, then a word that starts with it, then any match. Places rank the exact name first, then a word that starts with the query ("paulo" finds São Paulo), then any match; within each, larger places first and neighborhoods (`PPLX`) last. Names are GeoNames' English or local names as GeoNames has them: "Munich" finds München, "munchen" does not.
-- `searchCities` takes `{ division }` as the division's GeoNames `code` (`"BR.27"`), so it needs no division data; an ISO 3166-2 code throws `RangeError`: pass `getAdministrativeDivision("BR-SP")?.code`.
+- **Search by name:** `searchAdministrativeDivisions("sao paulo", "BR")` and `await searchCities("BR", "campinas")` ignore case, accents and apostrophes, put a state typed by its abbreviation first ("SP" is São Paulo, not Espírito Santo), and read a hyphen or extra spaces as one space ("saint denis" finds Saint-Denis). Divisions rank like `searchCountries`: the exact name, then names that start with the query, then a word that starts with it, then any match. Places rank the exact name first, then a word that starts with the query ("paulo" finds São Paulo), then any match; within each, larger places first and neighborhoods (`PPLX`) last. Names are GeoNames' English or local names as GeoNames has them: "Munich" finds München, "munchen" does not.
+- `searchCities` takes `{ division }` as the division's GeoNames `code` (`"BR.27"`, or `"27"` within that country). An ISO 3166-2 code (`"BR-SP"` or `"SP"`), an unknown code, or a short code that is also another division's ISO code (in Japan, `"13"` is GeoNames' Hyōgo and ISO's Tokyo) throws `RangeError`: pass `getAdministrativeDivision("BR-SP")?.code`.
 
 ## Exchange rates (PTAX)
 
@@ -206,7 +206,7 @@ getAreaCode("(61)")?.states.map((state) => state.isoCode); // ["BR-GO", "BR-DF"]
 getAreaCodesByState("SP").map((row) => row.areaCode); // ["11", "12", …, "19"]
 ```
 
-- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, or inside a whole phone number (`"(21) 99999-0000"`, `"+55 21 3333-4444"`). States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
+- Codes are accepted as people write them: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, or inside a whole phone number (`"(21) 99999-0000"`, `"+55 21 3333-4444"`, with an extension such as `"ramal 12"` or a carrier code such as `"0 21 11 …"`). A number with another country code (`"+1 212…"`, `"00351…"`) gives `undefined`; a number without `+` or `00` is read as Brazilian, so pass only numbers you know are from Brazil. States take the abbreviation (`"SP"`) or the ISO 3166-2 code (`"BR-SP"`).
 - Four codes cover two states: 61 (Goiás and the Federal District) and 42, 47 and 49 (Paraná and Santa Catarina, for towns on the border). `states` lists the state with most municipalities first, with `municipalities` for each.
 - Each state carries `divisionCode`, the key of `getAdministrativeDivision` in `global/divisions`.
 - Anatel's file is dated (`areaCodesManifest.sourceUpdatedAt`); the codes themselves rarely change. The `ddd-por-estado.csv` spreadsheet is attached to each GitHub Release.
@@ -271,7 +271,7 @@ const countries = getDataset("global-countries");
 console.log(catalog.resources.length, countries?.schema.path, countries?.fields);
 ```
 
-`schema.path` is relative to `dist-public/`. Each catalog resource gives its path (relative to the catalog), format (JSON, UTF-8), schema, `primaryKey`, `fields` and `foreignKeys`. `fields` shows each field's observed type, nullability and presence, plus the unit when the manifest declares one. Foreign keys were checked against the IDs in the shipped snapshot; the country catalog also describes neighbors by Panorama ID. Python, SQL and other tools can read the catalog and schemas directly, without the TypeScript package. The catalog has its own `schemaVersion`, separate from `datasetVersion` and the package version.
+`schema.path` is relative to `dist-public/`. The `global-cities` schema describes the expanded place records that `loadCities` returns; the per-country files on disk are a compact format (`storage` in the catalog) that the package expands. Secondary files (divisions, the PTAX history, news attention, boundaries, names) have no schema of their own. Each catalog resource gives its path (relative to the catalog), format (JSON, UTF-8), schema, `primaryKey`, `fields` and `foreignKeys`. `fields` shows each field's observed type, nullability and presence, plus the unit when the manifest declares one. Foreign keys were checked against the IDs in the shipped snapshot; the country catalog also describes neighbors by Panorama ID. Python, SQL and other tools can read the catalog and schemas directly, without the TypeScript package. The catalog has its own `schemaVersion`, separate from `datasetVersion` and the package version.
 
 What a schema does and doesn't promise:
 

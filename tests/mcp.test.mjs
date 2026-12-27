@@ -249,3 +249,13 @@ test("the MCP server exits quietly when the client stops reading", async () => {
   assert.equal(status, 0, stderr);
   assert.doesNotMatch(stderr, /EPIPE/);
 });
+
+test("the MCP server splits messages on newlines only, reads a state code as the library does and refuses object ids", async () => {
+  const raw = JSON.stringify(call(2, "search_countries", { query: "Brazil\u2028" }));
+  const { byId, lines } = await session([initialize, raw, call(3, "find_places", { country: "JP", state: "13", limit: 1 }),
+    call(4, "find_places", { country: "BR", state: "Minas", limit: 1 }), { jsonrpc: "2.0", id: { x: 1 }, method: "ping" }]);
+  assert.equal(byId.get(2).result.structuredContent.data[0].code, "BR", "U+2028 inside a string is not a line break");
+  assert.equal(byId.get(3).result.structuredContent.data.places[0].state, "Tokyo");
+  assert.equal(byId.get(4).result.structuredContent.data.places[0].state, "Minas Gerais");
+  assert.ok(lines.some((line) => line.includes("id must be a string or a number")));
+});

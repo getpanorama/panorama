@@ -60,15 +60,16 @@ import { getStatesByAreaCode } from "@getpanorama/data/brazil/area-codes";
 import { getAdministrativeDivision } from "@getpanorama/data/global/divisions";
 
 const phone = "(61) 99999-0000";
-const states = getStatesByAreaCode(phone)
-  .map((state) => getAdministrativeDivision(state.divisionCode))
-  .filter((division) => division !== undefined);
+const states = getStatesByAreaCode(phone).flatMap((state) => {
+  const division = getAdministrativeDivision(state.divisionCode);
+  return division ? [division] : [];
+});
 
 if (states.length === 1) console.log(`Prefill the state: ${states[0]?.name}`);
 else console.log(`This area code covers ${states.map((division) => division.name).join(" and ")}: let the user choose.`);
 ```
 
-Four codes cover two states (61, 42, 47 and 49), so keep the choice open for those. The data maps area codes to states, not to cities.
+Four codes cover two states (61, 42, 47 and 49), so keep the choice open for those. The data maps area codes to states, not to cities. A number without `+55` or `0055` is read as Brazilian: if your form also takes foreign numbers, prefill only when the user picked Brazil or typed `+55`. Prefill when the field loses focus (`change`), not on every keystroke: a number half typed can read as another code.
 
 ## Convert a price from Brazilian reais to dollars
 
@@ -80,9 +81,10 @@ import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
 const [usd] = getCurrencyQuotes("USD");
 if (!usd) throw new Error("No USD quote in this snapshot");
 const price = 199.9;
+const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(price);
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price / usd.rateSell);
 
-console.log(`R$ ${price} ≈ ${dollars} (PTAX of ${usd.referenceDate})`);
+console.log(`${reais} ≈ ${dollars} (PTAX of ${usd.referenceDate})`);
 ```
 
 ## State, then city: a cascading select
@@ -122,7 +124,9 @@ const [state] = searchAdministrativeDivisions("sao paulo", "BR");
 if (!state) throw new Error("No state matches");
 
 const cities = await searchCities("BR", "sao jose", { division: state.code });
-console.log(state.name, cities.slice(0, 3).map((city) => city.name));
+// A district can share its municipality's name (Bahia has two "Laje"): show the municipality when it differs.
+const labels = cities.map((city) => (city.administrativeLevel2Name && city.administrativeLevel2Name !== city.name ? `${city.name} (${city.administrativeLevel2Name})` : city.name));
+console.log(state.name, labels.slice(0, 3));
 ```
 
 `division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it. Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
@@ -189,8 +193,7 @@ const country = getCountry("BR");
 if (!country) throw new Error("Unknown country code");
 
 const neighbors = country.neighbourCodes
-  .map((code) => getCountry(code)?.name)
-  .filter((name) => name !== undefined)
+  .flatMap((code) => getCountry(code)?.name ?? [])
   .sort((a, b) => a.localeCompare(b, "en"));
 
 console.log(neighbors.length, neighbors);
@@ -209,8 +212,9 @@ const point = { latitude: 52.52, longitude: 13.405 }; // Berlin
 const countryCode = "DE";
 const minimumPopulation = 100000;
 
-function haversineKm(a, b) {
-  const toRadians = (degrees) => (degrees * Math.PI) / 180;
+// The defaults only give the parameters their shape, so the recipe also type-checks as TypeScript.
+function haversineKm(a = { latitude: 0, longitude: 0 }, b = { latitude: 0, longitude: 0 }) {
+  const toRadians = (degrees = 0) => (degrees * Math.PI) / 180;
   const earthRadiusKm = 6371;
   const dLat = toRadians(b.latitude - a.latitude);
   const dLon = toRadians(b.longitude - a.longitude);

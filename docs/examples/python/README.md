@@ -37,7 +37,9 @@ The spreadsheets use `;` as the separator, decimal commas and Portuguese column 
 ```python
 import pandas as pd
 
-countries = pd.read_csv("paises-e-territorios.csv", sep=";", decimal=",", encoding="utf-8-sig")
+# Read codes as text, and only empty cells as missing: Namibia's code "NA" is not a missing value, and "076" keeps its zero.
+countries = pd.read_csv("paises-e-territorios.csv", sep=";", decimal=",", encoding="utf-8-sig",
+                        dtype={"codigo_iso2": str, "codigo_iso_numerico": str}, keep_default_na=False, na_values=[""])
 brazil = countries.loc[countries["codigo_iso2"] == "BR"]
 print(brazil[["nome", "capital", "idiomas", "moedas"]])
 ```

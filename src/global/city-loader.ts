@@ -52,7 +52,7 @@ export interface CitySearchOptions {
 }
 
 /**
- * Finds a country's places by name, ignoring case and accents, and loads only that country. The exact name comes
+ * Finds a country's places by name, ignoring case, accents, apostrophes and hyphens, and loads only that country. The exact name comes
  * first, then names with a word that starts with the query ("paulo" finds São Paulo), then any that contain it;
  * within each, neighborhoods (`featureCode` `PPLX`) go last and larger places first. Names are GeoNames' (English
  * where there is one): "Munich" finds München, "munchen" does not.
@@ -61,7 +61,8 @@ export interface CitySearchOptions {
  * @param options `division` limits the search to one state or province, by its GeoNames code (`"BR.27"`).
  * @returns A promise of frozen matches; `[]` when none match, the query is empty or the country is unknown.
  * @throws {TypeError} When an argument has the wrong type (the promise is rejected).
- * @throws {RangeError} When `division` is an ISO 3166-2 code: pass `getAdministrativeDivision("BR-SP")?.code` instead.
+ * @throws {RangeError} When `division` is not a GeoNames code of the country (an ISO 3166-2 code such as "BR-SP" or "SP"),
+ *   or a short code that is also another division's ISO code ("13" in Japan): pass `getAdministrativeDivision("BR-SP")?.code`.
  * @example (await searchCities("BR", "campinas"))[0]?.name // "Campinas"
  */
 export async function searchCities(identifier: string, query: string, options: CitySearchOptions = {}): Promise<DeepReadonly<GlobalCity[]>> {
@@ -76,6 +77,21 @@ export async function searchCities(identifier: string, query: string, options: C
   if (!wanted) return freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
   const level1 = division?.includes(".") ? division.slice(division.indexOf(".") + 1) : division;
   const countryPrefix = division?.includes(".") ? division.slice(0, division.indexOf(".")) : undefined;
+  if (level1 !== undefined && places.length) {
+    // A bare code that is not a GeoNames code ("SP"), or is one but also another division's ISO code ("13" in Japan
+    // is GeoNames' Hyōgo and ISO's Tokyo), would quietly search nothing or the wrong state.
+    // Loaded only here: the division list is large, and `global/cities/load` should stay small in a bundle.
+    const { getAdministrativeDivisions } = await import("./divisions.js");
+    const divisions = getAdministrativeDivisions(places[0].countryCode);
+    const geoNames = divisions.find((item) => item.admin1Code === level1);
+    const iso = divisions.find((item) => item.isoCode?.endsWith(`-${level1}`));
+    if (!geoNames && divisions.length) {
+      throw new RangeError(`options.division "${division}" is not a GeoNames division code of ${places[0].countryCode}${iso ? `; for ${iso.name} pass "${iso.code}"` : ""}.`);
+    }
+    if (countryPrefix === undefined && geoNames && iso && iso !== geoNames) {
+      throw new RangeError(`options.division "${division}" is ambiguous: GeoNames' ${geoNames.name} ("${geoNames.code}") or ISO's ${iso.name} ("${iso.code}"). Pass the full code.`);
+    }
+  }
   return freezeSnapshot(places
     .filter((place) => level1 === undefined || (place.administrativeCodes.level1 === level1 && (countryPrefix === undefined || place.countryCode === countryPrefix)))
     // Starting the name and starting a word rank the same, so the larger place decides: "paulo" puts São Paulo first.

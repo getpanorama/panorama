@@ -340,6 +340,7 @@ test("/all retains the complete pre-1.0 root export names, plus the country name
     "loadCurrencyNames", "getCurrencyName", "loadLanguageNames", "getLanguageName", "getCountriesByCallingCode", "getCountriesByCurrency",
     "getWikipediaTrends", "getCountryWikipediaTrends", "getNewsAttention", "wikipediaTrendLanguages", "wikipediaTrends", "newsAttention", "weeklyTrendsManifest",
     "getAreaCode", "getStatesByAreaCode", "getAreaCodesByState", "areaCodes", "areaCodesManifest",
+    "searchCities", "searchAdministrativeDivisions",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());
   assert.equal(all.getCountry("BR")?.codes.iso3, "BRA");
@@ -443,7 +444,9 @@ test("packaged dataset JSON is byte for byte the committed snapshot, not a re-fo
 test("the npm package leaves the spreadsheets out, and the catalog names each one the release attaches", () => {
   const pack = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8" });
   assert.equal(pack.status, 0, pack.stderr);
-  const [{ files }] = JSON.parse(pack.stdout);
+  const parsed = JSON.parse(pack.stdout);
+  // npm 11 prints an array; npm 12 an object keyed by package name.
+  const [{ files }] = Array.isArray(parsed) ? parsed : Object.values(parsed);
   assert.deepEqual(files.filter(({ path }) => path.includes("downloads/")).map(({ path }) => path), []);
   assert.ok(files.some(({ path }) => path === "dist-public/datasets/geography/global-cities/by-country/BR.json"));
   // The release attaches the build's downloads folder; every catalog name must be one of its files.
@@ -465,8 +468,8 @@ test("lookups accept what people write: shared +1 codes, 00 prefixes, lowercase 
   for (const locale of ["pt-BR", "pt-br", "pt_BR", "pt"]) assert.equal(getCountry("BR", { locale })?.name, "Brasil", locale);
   assert.equal(getCountry("BR", { locale: "en" })?.name, "Brazil");
   const { getAreaCode, getStatesByAreaCode, getAreaCodesByState } = await import("@getpanorama/data/brazil/area-codes");
-  for (const code of ["11", "(11)", "011", "+55 11", "+55 (011)", "55 11"]) assert.equal(getAreaCode(code)?.areaCode, "11", code);
-  for (const code of ["+55", "+1 11", "999", "00"]) assert.equal(getAreaCode(code), undefined, code);
+  for (const code of ["11", "(11)", "011", "+55 11", "+55 (011)", "55 11 98765-4321"]) assert.equal(getAreaCode(code)?.areaCode, "11", code);
+  for (const code of ["+55", "+1 11", "999", "00", "55 11"]) assert.equal(getAreaCode(code), undefined, code);
   assert.deepEqual(getStatesByAreaCode("61").map((state) => state.isoCode), ["BR-GO", "BR-DF"]);
   assert.equal(getAreaCodesByState("br-sp").length, 9);
   assert.throws(() => getAreaCode(11), TypeError);

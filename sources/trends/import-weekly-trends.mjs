@@ -226,7 +226,7 @@ const manifest = withDistributionMetadata(oldManifest, {
     "Wikipedia lists show what people read, including adult, violent and crime topics, and can still hold automated traffic Wikimedia did not filter out. The same topic can appear twice under redirect titles.",
     "Country lists exist only for countries where Wikimedia publishes them (enough readers); their counts are rounded up by Wikimedia for privacy.",
     "GDELT counts machine-coded news events by where they happened: it measures coverage, not importance, and its coding has errors. Tone ranges roughly from -10 (negative) to +10 (positive).",
-    "baselineRatio is null when there is nothing to compare with: no views or articles in the four previous weeks (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.",
+    "baselineRatio is null when there is nothing to compare with: a week among the four previous ones with no views or articles (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.",
     "views ranks the articles and can differ from the last value of weeklyViews: views sums only the days in the daily top lists.",
     "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out.",
   ],

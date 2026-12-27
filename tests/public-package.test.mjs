@@ -199,6 +199,30 @@ test("loadCities loads only the requested country's places, the same places getC
   await assert.rejects(async () => loadCities(1), TypeError);
 });
 
+test("loadAdministrativeDivisions loads only the requested country's divisions, the same getAdministrativeDivisions returns", async () => {
+  const loaded = observedDataImports("", `const { loadAdministrativeDivisions } = await import("@getpanorama/data/global/divisions/load"); await loadAdministrativeDivisions("br"); await loadAdministrativeDivisions("BR");`, { collapse: false });
+  // An ISO alpha-2 code loads that country's file only; other identifiers also load the country table.
+  assert.deepEqual(loaded.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-cities/divisions-by-country/BR.json"]);
+  const byIso3 = observedDataImports("", `const { loadAdministrativeDivisions } = await import("@getpanorama/data/global/divisions/load"); await loadAdministrativeDivisions("BRA");`, { collapse: false });
+  assert.deepEqual(byIso3.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-cities/divisions-by-country/BR.json", "geography/global-countries/countries.json"]);
+  const { loadAdministrativeDivisions } = await import("@getpanorama/data/global/divisions/load");
+  const divisions = await import("@getpanorama/data/global/divisions");
+  const brazil = await loadAdministrativeDivisions("BR");
+  assert.equal(brazil.length, 27);
+  assert.ok(Object.isFrozen(brazil) && Object.isFrozen(brazil[0]));
+  assert.equal(await loadAdministrativeDivisions("076"), brazil);
+  assert.equal(await loadAdministrativeDivisions("BRA"), brazil);
+  assert.equal(await loadAdministrativeDivisions(divisions.getAdministrativeDivision("BR-SP").countryId), brazil);
+  for (const unknown of ["XX", "xx", "toString", "__proto__", "", "BRAZIL"]) assert.deepEqual(await loadAdministrativeDivisions(unknown), [], unknown);
+  for (const country of new Set(divisions.administrativeDivisions.map((division) => division.countryCode))) {
+    assert.deepEqual(await loadAdministrativeDivisions(country), divisions.getAdministrativeDivisions(country), country);
+  }
+  assert.deepEqual(await loadAdministrativeDivisions("XX"), []);
+  await assert.rejects(async () => loadAdministrativeDivisions(1), TypeError);
+  const searched = observedDataImports("", `const { searchCities } = await import("@getpanorama/data/global/cities/load"); await searchCities("BR", "campinas", { division: "BR.27" });`, { collapse: false });
+  assert.deepEqual(searched.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-cities/by-country/BR.json", "geography/global-cities/divisions-by-country/BR.json", "geography/global-countries/countries.json"]);
+});
+
 test("country names load one language at a time and resolve regional tags", async () => {
   const loaded = observedDataImports("", `const n = await import("@getpanorama/data/global/names"); await n.getCountryName("DE", "pt-BR"); await n.loadCountryNames("pt");`, { collapse: false });
   assert.deepEqual(loaded.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-countries/names/pt.json"]);
@@ -259,7 +283,7 @@ test("light subpaths load a small share of the packaged data", () => {
   const size = (path) => readFileSync(path.startsWith("file:") ? new URL(path) : path).length;
   const packaged = listJson(datasetRoot).reduce((sum, path) => sum + size(path), 0);
   for (const specifier of ["@getpanorama/data", "@getpanorama/data/catalog", "@getpanorama/data/global/countries",
-    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/divisions", "@getpanorama/data/global/names", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
+    "@getpanorama/data/global/cities/load", "@getpanorama/data/global/divisions", "@getpanorama/data/global/divisions/load", "@getpanorama/data/global/names", "@getpanorama/data/global/boundaries", "@getpanorama/data/economics/ptax",
     "@getpanorama/data/europe", "@getpanorama/data/trends", "@getpanorama/data/brazil/area-codes"]) {
     const loaded = observedDataImports(specifier, undefined, { collapse: false }).reduce((sum, path) => sum + size(path), 0);
     assert.ok(loaded <= packaged * 0.1, `${specifier} loads ${loaded} of ${packaged} packaged data bytes`);
@@ -275,6 +299,7 @@ test("root import loads no record snapshots; domain imports load only their own 
     "@getpanorama/data/global/cities": ["geography/global-cities/by-country/*", "geography/global-cities/divisions.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/global/cities/load": ["geography/global-countries/countries.json"],
     "@getpanorama/data/global/divisions": ["geography/global-cities/divisions.json", "geography/global-countries/countries.json"],
+    "@getpanorama/data/global/divisions/load": [],
     "@getpanorama/data/global/names": [],
     "@getpanorama/data/global/boundaries": ["geography/global-countries/boundaries.json", "geography/global-countries/countries.json"],
     "@getpanorama/data/economics/ptax": ["economics/bcb-ptax/history.json", "economics/bcb-ptax/observations.json"],
@@ -340,7 +365,7 @@ test("/all retains the complete pre-1.0 root export names, plus the country name
     "loadCurrencyNames", "getCurrencyName", "loadLanguageNames", "getLanguageName", "getCountriesByCallingCode", "getCountriesByCurrency",
     "getWikipediaTrends", "getCountryWikipediaTrends", "getNewsAttention", "wikipediaTrendLanguages", "wikipediaTrends", "newsAttention", "weeklyTrendsManifest",
     "getAreaCode", "getStatesByAreaCode", "getAreaCodesByState", "areaCodes", "areaCodesManifest",
-    "searchCities", "searchAdministrativeDivisions",
+    "searchCities", "searchAdministrativeDivisions", "loadAdministrativeDivisions",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());
   assert.equal(all.getCountry("BR")?.codes.iso3, "BRA");

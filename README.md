@@ -49,7 +49,7 @@ Records and lists come frozen: to sort, sort a copy (`[...list].sort(…)`).
 | Dataset | What's in it | Linked by | Source | Import |
 |---|---|---|---|---|
 | `global-countries` | 250 countries and territories: codes, capitals, currencies, languages, flags, outlines; names in 104 languages | `id`: every other dataset points to it | Natural Earth, GeoNames, CLDR, IANA | `global/countries`, `global/names` |
-| `global-cities` | 172,388 places and 3,803 states and provinces | `countryId`; a place's state through `administrativeCodes.level1` | GeoNames | `global/cities/load`, `global/divisions` |
+| `global-cities` | 172,388 places and 3,803 states and provinces | `countryId`; a place's state through `administrativeCodes.level1` | GeoNames | `global/cities/load`, `global/divisions`, `global/divisions/load` |
 | `bcb-ptax` | Brazil: the Central Bank's official daily exchange rates (PTAX) for 10 currencies, last year | Currency code, as in `getCountriesByCurrency` | Central Bank of Brazil | `economics/ptax` |
 | `br-area-codes` | Brazil: the 67 area codes (DDD) and their states | `divisionCode` of each state; not to cities | Anatel | `brazil/area-codes` |
 | `eurostat-nuts3-population` | Population of 1,338 European regions (NUTS 3: provinces, counties and similar areas) | `countryId`; not to states or cities | Eurostat | `europe` |

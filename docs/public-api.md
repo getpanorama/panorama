@@ -24,6 +24,7 @@ Install size is about 24 MB, most of it places, but a bundle only carries the pa
 | `global/names` | about 4 KB, plus about 2 KB for each kind (countries, currencies, languages) and language you load |
 | `global/boundaries` | about 169 KB |
 | `global/cities/load` | about 79 KB, plus one country per call (Brazil: about 190 KB) |
+| `global/divisions/load` | about 6 KB, plus one country per call (Brazil: about 1 KB) |
 | `global/divisions` | about 185 KB: every country's states and provinces |
 | `global/cities` | about 5.1 MB: every place at once, for scripts and servers |
 | `economics/ptax` | about 51 KB |
@@ -31,7 +32,7 @@ Install size is about 24 MB, most of it places, but a bundle only carries the pa
 | `trends` | about 140 KB, plus the country catalog |
 | `brazil/area-codes` | about 2 KB |
 
-For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once (about 19 MB of JSON before compression) and returns them without `await`; use it in scripts and servers that query many countries. For states and provinces alone, `global/divisions` loads no places.
+For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once (about 19 MB of JSON before compression) and returns them without `await`; use it in scripts and servers that query many countries. For states and provinces alone, `global/divisions` loads no places; in the browser, `loadAdministrativeDivisions("BR")` from `global/divisions/load` loads only the country you ask for.
 
 `global/cities`, `europe` and `trends` also load the country catalog, to resolve `countryId` and codes; no subpath loads another domain's records. On Node.js, `@getpanorama/data/all` loads every dataset; in a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included.
 
@@ -53,6 +54,7 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 | `@getpanorama/data/global/data` | data only: `countries`, `countriesManifest` | Natural Earth + GeoNames |
 | `@getpanorama/data/global/names` | Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`, `loadCountryNames(locale)`. Currencies: `getCurrencyName(code, locale)`, `loadCurrencyNames(locale)`. Languages: `getLanguageName(code, locale)`, `loadLanguageNames(locale)`. Also `resolveCountryNameLocale(locale)`, `countryNameLocales`; loads one file per kind and language, and no country records | Unicode CLDR |
 | `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country; `searchCities(country, query, { division? })` finds them by name; `cityCountryCodes` | GeoNames |
+| `@getpanorama/data/global/divisions/load` | `loadAdministrativeDivisions(country)` returns a promise of one country's states and provinces, the same as `getAdministrativeDivisions`, and loads only that country; with an ISO alpha-2 code it loads nothing else | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `searchAdministrativeDivisions(query, country?)` by name, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
 | `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
 | `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `searchAdministrativeDivisions`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
@@ -66,7 +68,7 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 
 ### Types
 
-The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` from `global/cities` or `global/cities/load`, `AdministrativeDivision` from `global/divisions`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`.
+The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` from `global/cities` or `global/cities/load`, `AdministrativeDivision` from `global/divisions` or `global/divisions/load`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends` and `AreaCode`/`AreaCodeState` from `brazil/area-codes`.
 
 Every subpath that returns records (all but the root, `catalog` and `global/names`) also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
 

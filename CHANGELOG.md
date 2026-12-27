@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0
+
+- `loadAdministrativeDivisions(country)` in the new subpath `global/divisions/load` loads one country's states and provinces, and only that country: a browser form that lists Brazil's states carries about 7 KB instead of 185 KB (minified and gzipped). It returns the same divisions as `getAdministrativeDivisions`; with an ISO alpha-2 code it loads no other data. The state and city recipe uses it.
+- `searchCities` with a `division` loads only that country's divisions to check the code, not every country's.
+
 ## 1.5.1
 
 - `searchCities` and `searchAdministrativeDivisions` read a hyphen or extra spaces as one space ("saint denis" finds Saint-Denis, "sao  paulo" São Paulo), ignore apostrophes ("Hawaiʻi") and fold Đ, ð, ł, ø, æ, œ and ß ("Đà Lạt" finds Ðà Lạt).

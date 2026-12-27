@@ -63,7 +63,8 @@
     "Added administrativeLevel2Name from GeoNames admin2Codes: the name of the second-level division (municipality, county or district, depending on the country).",
     "Added isoCode to divisions: the ISO 3166-2 code (Wikidata P300) of the Wikidata item whose GeoNames ID (P1566) matches the division, when exactly one code of that item belongs to the division's country.",
     "Named BR-DF \"Distrito Federal\", its official name, where GeoNames has the English \"Federal District\"; every other division keeps the GeoNames name.",
-    "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers."
+    "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers.",
+    "Copied the divisions into one file per country, divisions-by-country/<ISO alpha-2>.json, with the same records in the same order as divisions.json, which divisionsSha256 covers."
   ],
   "limitations": [
     "This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.",
@@ -161,6 +162,7 @@
   },
   "packageFiles": [
     "by-country/*.json",
-    "divisions.json"
+    "divisions.json",
+    "divisions-by-country/*.json"
   ]
 }

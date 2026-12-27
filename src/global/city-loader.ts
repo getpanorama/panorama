@@ -2,6 +2,7 @@
 // Loads one country's places on demand. Importing this module loads no place file: each country's file is its own chunk.
 import { countries } from "./country-data.js";
 import { cityLoaders } from "./city-loaders.js";
+import { loadAdministrativeDivisions } from "./division-loader.js";
 import { expandPlaces } from "./place-format.js";
 import type { GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -80,9 +81,8 @@ export async function searchCities(identifier: string, query: string, options: C
   if (level1 !== undefined && places.length) {
     // A bare code that is not a GeoNames code ("SP"), or is one but also another division's ISO code ("13" in Japan
     // is GeoNames' Hyōgo and ISO's Tokyo), would quietly search nothing or the wrong state.
-    // Loaded only here: the division list is large, and `global/cities/load` should stay small in a bundle.
-    const { getAdministrativeDivisions } = await import("./divisions.js");
-    const divisions = getAdministrativeDivisions(places[0].countryCode);
+    // Only this country's divisions, and only here: `global/cities/load` should stay small in a bundle.
+    const divisions = await loadAdministrativeDivisions(places[0].countryCode);
     const geoNames = divisions.find((item) => item.admin1Code === level1);
     const iso = divisions.find((item) => item.isoCode?.endsWith(`-${level1}`));
     if (!geoNames && divisions.length) {

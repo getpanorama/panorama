@@ -89,13 +89,13 @@ console.log(`${reais} ≈ ${dollars} (PTAX of ${usd.referenceDate})`);
 
 ## State, then city: a cascading select
 
-The user picks a state, then a city in it. States come from `global/divisions`, which loads no places; the places of one country come from `loadCities`, only when asked. In Brazil each place carries its municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name, so a list of municipalities keeps one entry per code. Places alone are not a municipality list: districts share names with municipalities (Bahia has two "Laje"), and `PPLX` places are neighborhoods.
+The user picks a state, then a city in it. States come from `loadAdministrativeDivisions`, which loads one country's states and no places; the places of one country come from `loadCities`, only when asked. In Brazil each place carries its municipality: `administrativeCodes.level2` is the 7-digit IBGE municipality code and `administrativeLevel2Name` its name, so a list of municipalities keeps one entry per code. Places alone are not a municipality list: districts share names with municipalities (Bahia has two "Laje"), and `PPLX` places are neighborhoods.
 
 ```js
-import { getAdministrativeDivisions } from "@getpanorama/data/global/divisions";
+import { loadAdministrativeDivisions } from "@getpanorama/data/global/divisions/load";
 import { loadCities } from "@getpanorama/data/global/cities/load";
 
-const states = [...getAdministrativeDivisions("BR")].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+const states = [...await loadAdministrativeDivisions("BR")].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 const state = states.find((division) => division.isoCode === "BR-BA"); // the value the user picked
 if (!state) throw new Error("Unknown state");
 

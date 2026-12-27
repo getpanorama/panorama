@@ -8,6 +8,7 @@ export type { CountryQueryOptions, PanoramaLocale, CountryOrArea, GlobalDatasetM
 export type { DeepReadonly } from "./shared/immutable.js";
 export { getCountryBoundary, countryBoundaries } from "./global/boundaries.js";
 export { loadCities, searchCities, cityCountryCodes } from "./global/city-loader.js";
+export { loadAdministrativeDivisions } from "./global/division-loader.js";
 export { countryNameLocales, resolveCountryNameLocale, loadCountryNames, getCountryName, findCountryCodeByName, loadCurrencyNames, getCurrencyName, loadLanguageNames, getLanguageName } from "./global/country-names.js";
 export type { CountryNames, CurrencyNames, LanguageNames } from "./global/country-names.js";
 export type { CountryBoundary } from "./global/types.js";

@@ -114,22 +114,26 @@ GeoNames carries the municipality of about 99% of them: Bahia shows 416 of its 4
 
 ## Find a state or city from what the user typed
 
-For a search box instead of a select, look states and places up by name. Both searches ignore case and accents and put the best match first:
+For a search box instead of a select, look states and places up by name. Within one country, filter that country's states yourself, as below: it loads only those states. `searchCities` ignores case and accents and puts the best match first:
 
 ```js
-import { searchAdministrativeDivisions } from "@getpanorama/data/global/divisions";
+import { loadAdministrativeDivisions } from "@getpanorama/data/global/divisions/load";
 import { searchCities } from "@getpanorama/data/global/cities/load";
 
-const [state] = searchAdministrativeDivisions("sao paulo", "BR");
+const fold = (text = "") => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const typed = fold("sao paulo");
+const states = await loadAdministrativeDivisions("BR");
+// "SP" is the end of the ISO code (BR-SP); otherwise match the start of the name.
+const state = states.find((division) => division.isoCode?.toLowerCase() === `br-${typed}`) ?? states.find((division) => fold(division.name).startsWith(typed));
 if (!state) throw new Error("No state matches");
 
-const cities = await searchCities("BR", "sao jose", { division: state.code });
+const cities = (await searchCities("BR", "sao jose", { division: state.code })).slice(0, 10); // the first ten suggestions
 // A district can share its municipality's name (Bahia has two "Laje"): show the municipality when it differs.
 const labels = cities.map((city) => (city.administrativeLevel2Name && city.administrativeLevel2Name !== city.name ? `${city.name} (${city.administrativeLevel2Name})` : city.name));
 console.log(state.name, labels.slice(0, 3));
 ```
 
-`division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it. Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
+`division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it. To search states across every country, with ranked matches, use `searchAdministrativeDivisions(query, country?)` from `global/divisions`; it carries every country's states (about 185 KB in a bundle). Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
 
 ## What time it is in a country's largest cities
 

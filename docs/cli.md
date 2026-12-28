@@ -54,6 +54,8 @@ The list shows each dataset's ID, name, record count and review status. `panoram
 
 ## Export a dataset
 
+For Excel, LibreOffice or Google Sheets, download the spreadsheets attached to each GitHub Release instead: they are in Portuguese, with semicolons and decimal commas, and include the exchange rate history. The CLI writes CSV for programs: English column names, commas, decimal points.
+
 ```sh
 panorama export global-countries --format csv --output countries.csv
 panorama export global-cities --format json --output places.json

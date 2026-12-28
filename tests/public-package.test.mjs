@@ -226,6 +226,12 @@ test("loadAdministrativeDivisions loads only the requested country's divisions, 
   }
   assert.deepEqual(await loadAdministrativeDivisions("XX"), []);
   await assert.rejects(async () => loadAdministrativeDivisions(1), TypeError);
+  const { searchCities } = await import("@getpanorama/data/global/cities/load");
+  await assert.rejects(() => searchCities("BR", "campinas", { division: "AR.01" }), /division of AR, not of BR/);
+  assert.equal((await searchCities("BR", "campinas", { division: "BR.27" }))[0]?.name, "Campinas");
+  // The division loader is a lazy chunk of global/cities/load: importing searchCities alone must not pull it in.
+  const cityLoaderSource = readFileSync(join(output, "src/global/city-loader.js"), "utf8");
+  assert.doesNotMatch(cityLoaderSource, /^import .*division-loader/m);
   const searched = observedDataImports("", `const { searchCities } = await import("@getpanorama/data/global/cities/load"); await searchCities("BR", "campinas", { division: "BR.27" });`, { collapse: false });
   assert.deepEqual(searched.map((path) => path.split("/datasets/")[1]).sort(), ["geography/global-cities/by-country/BR.json", "geography/global-cities/divisions-by-country/BR.json"]);
 });

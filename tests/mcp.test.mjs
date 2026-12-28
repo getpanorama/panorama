@@ -57,6 +57,28 @@ test("an unknown protocol version gets the newest supported one", async () => {
   assert.equal(byId.get(1).result.protocolVersion, "2025-06-18");
 });
 
+test("audit 7: a client response is not answered, an empty batch gets one error, and cut lists say so", async () => {
+  const { lines, byId } = await session([initialize,
+    { jsonrpc: "2.0", id: 21, result: {} },
+    [],
+    call(3, "list_countries", { language: "es" }),
+    call(4, "find_places", { country: "BR", state: "MG", limit: 5 }),
+    call(5, "find_places", { country: "BR", name: "Rio", limit: 2 }),
+    call(6, "get_region_population", { country: "DE" }),
+  ]);
+  assert.ok(!lines.some((line) => line.includes('"id":21')), "a response from the client gets no reply");
+  const empty = lines.map((line) => JSON.parse(line)).find((message) => !Array.isArray(message) && message.id === null);
+  assert.equal(empty?.error.code, -32600);
+  const result = (id) => byId.get(id).result.structuredContent.data;
+  assert.match(result(3).note, /not only official/);
+  assert.ok(result(3).countries.some((country) => country.code === "BR"));
+  assert.equal(result(4).places.length, 5);
+  assert.match(result(4).note, /Showing 5 of \d+ places/);
+  assert.match(result(5).note, /these names contain it/);
+  assert.equal(result(5).places[0].name, "Rio de Janeiro");
+  assert.match(result(6).note, /Showing the 20 most populous of \d+ regions/);
+});
+
 test("a year of PTAX history stays small for an agent's context", async () => {
   const { byId } = await session([initialize, call(2, "get_exchange_rates", { currency: "USD", from: "1990-01-01", to: "2100-12-31" })]);
   const result = byId.get(2).result;
@@ -214,7 +236,7 @@ test("MCP refuses malformed dates, says when a range is clipped, and flags names
   assert.match(text(byId.get(5)), /outside the history/);
   assert.doesNotMatch(text(byId.get(5)), /weekends/);
   assert.match(data(byId.get(6)).note, /English names/);
-  assert.equal(data(byId.get(7)).note, undefined);
+  assert.doesNotMatch(data(byId.get(7)).note ?? "", /English names/);
   assert.equal(byId.get(8).result.isError, true);
   assert.equal(data(byId.get(9)).regions[0].regionCode, "DE300");
 });

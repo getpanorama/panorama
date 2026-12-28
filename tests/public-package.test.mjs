@@ -572,3 +572,13 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
   assert.ok(rows.every((row) => !/^[=+\-@]/.test(row.ddi_sem_mais)), "no dialing code reads as a formula");
   assert.equal(rows[0].nome, "Afeganistão", "sorted by the Portuguese name");
 });
+
+test("the state and place spreadsheets carry the Brazilian state abbreviation and IBGE number before the source columns", () => {
+  const rows = (file) => readFileSync(join(output, "downloads", file), "utf8").replace(/^\ufeff/, "").split("\r\n").filter(Boolean);
+  const [header, ...states] = rows("estados-e-provincias.csv");
+  assert.match(header, /"sigla_uf";"codigo_uf";"fonte";"snapshot_importado_em"$/);
+  assert.ok(states.some((row) => row.startsWith('"BR.15";') && row.includes(';"MG";"31";')), "Minas Gerais is MG, IBGE 31 (GeoNames 15)");
+  assert.ok(states.some((row) => row.startsWith('"FR.') && row.includes(';;;"GeoNames')), "outside Brazil the two columns are empty");
+  const [placesHeader] = rows("lugares-povoados-do-mundo.csv");
+  assert.match(placesHeader, /"sigla_uf";"codigo_uf";"fonte";"snapshot_importado_em"$/);
+});

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0
+
+- Spreadsheets: `estados-e-provincias.csv` and `lugares-povoados-do-mundo.csv` gain `sigla_uf` (`MG`) and `codigo_uf` (`31`, the number IBGE uses) for Brazil, before the source columns, so they join with IBGE tables. The numeric `codigo_regional_1` is GeoNames' code, a different number (Minas Gerais is `15` there). Both come from data already in the package, the ISO code and the IBGE municipality codes GeoNames gives places, not from IBGE files.
+
 ## 1.6.3
 
 - `searchCities` loads the division check only when you pass a `division`: `global/cities/load` with `searchCities` drops from about 13 KB to 11 KB in a bundle (1.6.1's 7 KB holds for `loadCities` alone).

@@ -70,7 +70,8 @@
     "This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.",
     "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
     "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
-    "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division."
+    "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.",
+    "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700)."
   ],
   "removedDuplicateSourceIds": [
     "7987",

@@ -2,36 +2,35 @@
 
 ## Does Panorama need network access at runtime?
 
-No. The datasets ship with the package, so country, city, time zone and
-currency lookups work offline. Exchange rates are the exception in one
-respect: they come from bundled snapshots, so they reflect the snapshot
-date rather than a live feed. Check the exchange rate metadata when the
-freshness of a rate matters.
+No. `@getpanorama/data` ships its datasets with the package and makes no
+network calls at runtime. The bundled PTAX exchange rates are a snapshot
+of official BRL reference rates, not a live feed, so check the rate date
+when freshness matters.
 
 ## Which JavaScript runtimes are supported?
 
-Node.js 18.20 or later is supported for ESM `import`. CommonJS `require`
-needs Node.js 20.19 or later, or 22.12 or later, because it relies on
-Node's require of ES modules. Bun and Deno are covered by the test suite.
-Browsers are supported through a bundler such as Vite, webpack or esbuild.
-There is no CDN build or browser global. The package includes TypeScript
-declarations. See [public-api.md](./public-api.md) for the full runtime
-notes.
+The package is ESM only, with no CommonJS build. Node 18.20 or later is
+supported for ESM `import`, and `require` works on Node 20.19 or later
+and 22.12 or later through Node's require of ES modules. Bun, Deno and
+edge runtimes are not tested. Browser use is through a bundler such as
+Vite, webpack or esbuild. There is no CDN build or browser global. See
+[public-api.md](./public-api.md) for the full runtime notes.
 
 ## How do I keep my bundle small?
 
-Import from the narrow entry point you need instead of the package root.
-For example, import country helpers from `@getpanorama/panorama/countries`
-and currency helpers from `@getpanorama/panorama/currencies`. Each entry
-point is tree-shakeable, so bundlers can drop the datasets you do not use.
+Import from the narrow subpath you need instead of the package root. The
+root `@getpanorama/data` export re-exports every dataset, so a bundler
+cannot tree-shake it. For example, use `@getpanorama/data/global/countries`
+for countries, `@getpanorama/data/economics/currencies` for currencies and
+`@getpanorama/data/economics/ptax` for PTAX rates. The full subpath list
+is in [public-api.md](./public-api.md).
 
-## Why did a lookup return `undefined`?
+## How do I look up a country?
 
-Lookups return `undefined` when the code or identifier is not recognised.
-Check that you passed the code in the format the function expects, for
-example an ISO alpha-2 code for `getCountry` or an IANA name such as
-`Europe/London` for time zone helpers. Codes are case sensitive in some
-helpers, so prefer the documented casing.
+Use `getCountryByAlpha2("BR")` from `@getpanorama/data/global/countries`.
+The country records include a `timeZones` field with IANA time zone names.
+There are no separate time zone helper functions and no offset
+calculation.
 
 ## How current is the data, and where does it come from?
 
@@ -56,12 +55,8 @@ If types are missing, confirm you imported from a typed entry point, that
 TypeScript can resolve the package exports, and that your
 `moduleResolution` setting matches the README guidance.
 
-If a module is not found, confirm the package is installed, check the
-import path against the README, and clear stale bundler caches.
-
-If time zone offsets differ between environments, compare the Node and
-ICU versions in each environment, as offset calculations can depend on
-the runtime data.
+If a module is not found, confirm the package is installed and check the
+import path against the subpaths in [public-api.md](./public-api.md).
 
 ## Support
 

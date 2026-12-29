@@ -6,10 +6,10 @@ import type { CurrencyQuote, GlobalDatasetManifest } from "../global/types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
-export const currencyQuotes: DeepReadonly<CurrencyQuote[]> = freezeSnapshot(observationsJson as CurrencyQuote[]);
+export const currencyQuotes: DeepReadonly<CurrencyQuote[]> = /* @__PURE__ */ freezeSnapshot(observationsJson as CurrencyQuote[]);
 /** Every daily closing in the snapshot, sorted by currency and then date. */
-export const currencyQuoteHistory: DeepReadonly<CurrencyQuote[]> = freezeSnapshot(historyJson as CurrencyQuote[]);
-export const currencyQuotesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(manifestJson as GlobalDatasetManifest);
+export const currencyQuoteHistory: DeepReadonly<CurrencyQuote[]> = /* @__PURE__ */ freezeSnapshot(historyJson as CurrencyQuote[]);
+export const currencyQuotesManifest: DeepReadonly<GlobalDatasetManifest> = /* @__PURE__ */ freezeSnapshot(manifestJson as GlobalDatasetManifest);
 export type { CurrencyQuote, GlobalDatasetManifest } from "../global/types.js";
 export type { DeepReadonly } from "../shared/immutable.js";
 /**

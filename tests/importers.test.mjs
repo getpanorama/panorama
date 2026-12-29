@@ -58,13 +58,23 @@ async function workspace(run) {
       return { match, file, status };
     }));
     await writeFile(join(directory, "routes.json"), JSON.stringify(entries));
-    return spawnSync(process.execPath, ["--import", mock, join(directory, script)], {
-      encoding: "utf8", env: { ...process.env, PANORAMA_FETCH_ROUTES: join(directory, "routes.json") },
-    });
+    return child(spawnSync(process.execPath, [...childNode, "--import", mock, join(directory, script)], {
+      encoding: "utf8", timeout: childTimeoutMs, killSignal: "SIGKILL", env: { ...process.env, PANORAMA_FETCH_ROUTES: join(directory, "routes.json") },
+    }), script);
   };
-  const validate = (name) => spawnSync(process.execPath, [join(directory, "validators", name)], { encoding: "utf8" });
+  const validate = (name) => child(spawnSync(process.execPath, [...childNode, join(directory, "validators", name)], { encoding: "utf8", timeout: childTimeoutMs, killSignal: "SIGKILL" }), name);
   try { await run({ json, save, importFrom, validate, directory }); }
   finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+// Node 24 can deadlock while exiting on an uncaught error with V8 compiling in the background (nodejs/node#64274):
+// children run without concurrent compilation, and a stuck one is killed (it handles SIGTERM) and fails its test
+// with its output, instead of holding CI until the job timeout.
+const childTimeoutMs = 180_000;
+const childNode = ["--no-concurrent-sparkplug", "--no-concurrent-recompilation"];
+function child(result, name) {
+  if (result.error?.code === "ETIMEDOUT") assert.fail(`${name} did not finish within ${childTimeoutMs / 1000} s\n${result.stdout}\n${result.stderr}`);
+  return result;
 }
 
 function succeeded(result) {

@@ -28,5 +28,5 @@ export interface EuropeanRegionalPopulationManifest {
   readonly contentSha256: string;
 }
 
-export const europeanRegionalPopulation: DeepReadonly<EuropeanRegionalPopulationObservation[]> = freezeSnapshot(observationsJson as EuropeanRegionalPopulationObservation[]);
-export const europeanRegionalPopulationManifest: DeepReadonly<EuropeanRegionalPopulationManifest> = freezeSnapshot(manifestJson as EuropeanRegionalPopulationManifest);
+export const europeanRegionalPopulation: DeepReadonly<EuropeanRegionalPopulationObservation[]> = /* @__PURE__ */ freezeSnapshot(observationsJson as EuropeanRegionalPopulationObservation[]);
+export const europeanRegionalPopulationManifest: DeepReadonly<EuropeanRegionalPopulationManifest> = /* @__PURE__ */ freezeSnapshot(manifestJson as EuropeanRegionalPopulationManifest);

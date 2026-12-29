@@ -140,9 +140,9 @@
         }
       ],
       "referencePeriod": null,
-      "datasetVersion": "0.6.12",
-      "importedAt": "2026-12-26T04:34:20.679Z",
-      "contentSha256": "f5a2b3281a241dbc17967000e3e1b6b7e3bfdddd22731400e6741cc2cf580e5d",
+      "datasetVersion": "0.6.13",
+      "importedAt": "2026-12-29T21:29:14.041Z",
+      "contentSha256": "3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218",
       "sources": [
         {
           "name": "Natural Earth",
@@ -691,12 +691,12 @@
       "foreignKeys": [],
       "relationships": [],
       "referencePeriod": {
-        "from": "2025-12-26",
-        "to": "2026-12-24"
+        "from": "2025-12-29",
+        "to": "2026-12-29"
       },
-      "datasetVersion": "0.2.2",
-      "importedAt": "2026-12-26T17:14:05.419Z",
-      "contentSha256": "61d54794aaa68c08c4833fd38e0c3ba402fcdaf69ccf4d95ee5d833b7aaf6136",
+      "datasetVersion": "0.2.3",
+      "importedAt": "2026-12-29T18:55:11.041Z",
+      "contentSha256": "336f15f11fbf0e31a8c64403b2b8a81d91311f3658d44f82c445d45e635e3ca6",
       "sources": [
         {
           "name": "Banco Central do Brasil, PTAX",
@@ -1084,9 +1084,9 @@
       ],
       "relationships": [],
       "referencePeriod": null,
-      "datasetVersion": "0.1.1",
-      "importedAt": "2026-12-24T04:33:06.923Z",
-      "contentSha256": "f353225ed9bc93805e4337dae8999e37b240bdf069295ff318df57913a0d32be",
+      "datasetVersion": "0.1.2",
+      "importedAt": "2026-12-29T21:31:44.036Z",
+      "contentSha256": "6bc6a842ad5fe399fa420e0cd196be75824054ac7de328378ae28db731065ae1",
       "sources": [
         {
           "name": "Anatel",
@@ -1112,7 +1112,7 @@
         "Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.",
         "The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.",
         "municipalities counts municipalities per code, not phone numbers or population.",
-        "A code that covers more than one state lists every state, the state with most municipalities first."
+        "A code that covers more than one state lists every state, its main state first: the one with the largest share of its own municipalities in the code, not necessarily the one with most municipalities there."
       ]
     }
   ]

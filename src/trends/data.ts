@@ -58,6 +58,6 @@ export interface WeeklyTrendsManifest {
   readonly contentSha256: string;
 }
 
-export const wikipediaTrends: DeepReadonly<WikipediaTrend[]> = freezeSnapshot(observationsJson as WikipediaTrend[]);
-export const newsAttention: DeepReadonly<NewsAttention[]> = freezeSnapshot(newsJson as NewsAttention[]);
-export const weeklyTrendsManifest: DeepReadonly<WeeklyTrendsManifest> = freezeSnapshot(manifestJson as WeeklyTrendsManifest);
+export const wikipediaTrends: DeepReadonly<WikipediaTrend[]> = /* @__PURE__ */ freezeSnapshot(observationsJson as WikipediaTrend[]);
+export const newsAttention: DeepReadonly<NewsAttention[]> = /* @__PURE__ */ freezeSnapshot(newsJson as NewsAttention[]);
+export const weeklyTrendsManifest: DeepReadonly<WeeklyTrendsManifest> = /* @__PURE__ */ freezeSnapshot(manifestJson as WeeklyTrendsManifest);

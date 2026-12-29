@@ -23,7 +23,7 @@ let counter = 0;
 let workflow;
 let guard;
 let publish;
-const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { env: environment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { timeout: 600_000, killSignal: "SIGKILL", env: environment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const sha = (text) => createHash("sha256").update(text).digest("hex");
 
 before(async () => {
@@ -58,7 +58,7 @@ function stepScript(job, fragment) {
 }
 
 function bash(script, cwd, env) {
-  return spawnSync("bash", ["-eo", "pipefail", "-c", script], { cwd, env: { ...environment, ...env }, encoding: "utf8" });
+  return spawnSync("bash", ["-eo", "pipefail", "-c", script], { timeout: 600_000, killSignal: "SIGKILL", cwd, env: { ...environment, ...env }, encoding: "utf8" });
 }
 
 /** A repository that looks like the public one: the check scripts, an export manifest and one exported file. */
@@ -127,7 +127,7 @@ test("a pull request cannot weaken the check that judges it: the scripts run fro
   assert.equal(bash(stepScript("leak-scan", "Verification scripts from the base commit"), world.repository, env).status, 0);
 
   // What the pull request's own scanner says: nothing. That is the weakness the base copy removes.
-  assert.equal(spawnSync(process.execPath, ["scripts/leak-scan.mjs", "--mode", "paths"], { cwd: world.repository }).status, 0);
+  assert.equal(spawnSync(process.execPath, ["scripts/leak-scan.mjs", "--mode", "paths"], { timeout: 600_000, killSignal: "SIGKILL", cwd: world.repository }).status, 0);
   const judged = bash(stepScript("leak-scan", "Forbidden and withheld paths"), world.repository, env);
   assert.equal(judged.status, 1, "the scanner of the base commit still finds the forbidden file");
   assert.match(judged.stderr, /CLAUDE\.md: forbidden path/);
@@ -209,7 +209,7 @@ test("the guard sees a protected file that the pull request deletes or renames",
   const reviews = join(temporary, `reviews-${++counter}.json`);
   const judge = async (list) => {
     await writeFile(reviews, JSON.stringify(list));
-    return spawnSync(process.execPath, [join(root, "scripts/check-protected-paths.mjs"), "--base", base, "--head", head, "--author", "eve", "--association", "NONE", "--reviews", reviews], { cwd: world.repository, encoding: "utf8" });
+    return spawnSync(process.execPath, [join(root, "scripts/check-protected-paths.mjs"), "--base", base, "--head", head, "--author", "eve", "--association", "NONE", "--reviews", reviews], { timeout: 600_000, killSignal: "SIGKILL", cwd: world.repository, encoding: "utf8" });
   };
   const refused = await judge([[]]);
   assert.equal(refused.status, 1);
@@ -359,7 +359,7 @@ test("protected paths: a roles file that was named but cannot be read stops the 
   const head = world.commit("touch a protected file");
   const reviews = join(temporary, `reviews-${++counter}.json`);
   await writeFile(reviews, "[[]]");
-  const run = (extra) => spawnSync(process.execPath, [join(root, "scripts/check-protected-paths.mjs"), "--base", base, "--head", head, "--author", "ana", "--association", "CONTRIBUTOR", "--reviews", reviews, ...extra], { cwd: world.repository, encoding: "utf8" });
+  const run = (extra) => spawnSync(process.execPath, [join(root, "scripts/check-protected-paths.mjs"), "--base", base, "--head", head, "--author", "ana", "--association", "CONTRIBUTOR", "--reviews", reviews, ...extra], { timeout: 600_000, killSignal: "SIGKILL", cwd: world.repository, encoding: "utf8" });
   assert.notEqual(run(["--roles", join(temporary, "missing.tsv")]).status, 0);
   const roles = join(temporary, `roles-${counter}.tsv`);
   await writeFile(roles, "ana\tadmin\n");

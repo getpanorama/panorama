@@ -8,14 +8,14 @@ import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { nameMatchRank, normalizeName, requireText } from "../shared/input.js";
 
 /** GeoNames first-level administrative divisions (states, provinces, regions), sorted by code. */
-export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = freezeSnapshot(divisionsJson as AdministrativeDivision[]);
+export const administrativeDivisions: DeepReadonly<AdministrativeDivision[]> = /* @__PURE__ */ freezeSnapshot(divisionsJson as AdministrativeDivision[]);
 export type { AdministrativeDivision } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";
 
 function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
+  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
 }
 
 let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined;

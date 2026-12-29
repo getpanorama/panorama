@@ -21,19 +21,31 @@ const cldrVersion = "49.0.0";
 const base = `https://raw.githubusercontent.com/unicode-org/cldr-json/${cldrVersion}`;
 const namesUrl = `${base}/cldr-json/cldr-localenames-full/main/pt/territories.json`;
 const languagesUrl = `${base}/cldr-json/cldr-localenames-full/main/pt/languages.json`;
+const aliasesUrl = `${base}/cldr-json/cldr-core/supplemental/aliases.json`;
 const licenseUrl = `${base}/LICENSE`;
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
 const namesBytes = (await fetchSource(namesUrl)).bytes;
 const languagesBytes = (await fetchSource(languagesUrl)).bytes;
+const aliasesBytes = (await fetchSource(aliasesUrl)).bytes;
 const licenseBytes = (await fetchSource(licenseUrl)).bytes;
 if (!licenseBytes.toString("utf8").startsWith("UNICODE LICENSE V3")) throw new Error("CLDR licence is not the Unicode License v3 this import was reviewed under.");
 const territories = JSON.parse(namesBytes.toString("utf8"))?.main?.pt?.localeDisplayNames?.territories;
 if (!territories || typeof territories !== "object") throw new Error("CLDR pt territories.json has no territory names.");
 const languages = JSON.parse(languagesBytes.toString("utf8"))?.main?.pt?.localeDisplayNames?.languages;
 if (!languages || typeof languages !== "object") throw new Error("CLDR pt languages.json has no language names.");
-// The exact tag first (fa-AF is "dari"), then its base language; null when CLDR names neither.
-const languageName = (code) => [code, code.split("-")[0]].map((key) => languages[key]).find((name) => typeof name === "string" && name.trim()) ?? null;
+const languageAliases = JSON.parse(aliasesBytes.toString("utf8"))?.supplemental?.metadata?.alias?.languageAlias;
+if (!languageAliases || typeof languageAliases !== "object") throw new Error("CLDR aliases.json has no language aliases.");
+const plainName = (key) => (typeof languages[key] === "string" && languages[key].trim() ? languages[key] : null);
+// A code CLDR does not name but replaces with another (cmn with zh) takes the replacement's name. For a member of a
+// macrolanguage the menu form names the member ("chinês, mandarim" for cmn), so it comes first.
+const aliasName = (key) => {
+  const alias = languageAliases[key];
+  if (!alias || typeof alias._replacement !== "string" || !/^[a-z]{2,3}$/.test(alias._replacement)) return null;
+  return (alias._reason === "macrolanguage" ? plainName(`${alias._replacement}-alt-menu`) : null) ?? plainName(alias._replacement);
+};
+// The exact tag first (fa-AF is "dari"), then its base language, then CLDR's replacement of it; null when none is named.
+const languageName = (code) => plainName(code) ?? plainName(code.split("-")[0]) ?? aliasName(code.split("-")[0]);
 
 // Territory names of every listed locale, keyed by the ISO alpha-2 codes of the records, in record order.
 const localeUrl = (locale) => `${base}/cldr-json/cldr-localenames-full/main/${locale}/territories.json`;
@@ -114,7 +126,7 @@ const cldrSource = {
   license: "Unicode License v3", licenseUrl: "https://www.unicode.org/license.txt",
   sourceLicenseUrl: `https://github.com/unicode-org/cldr-json/blob/${cldrVersion}/LICENSE`,
   attribution: "Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3.",
-  responses: { territories: { url: namesUrl, sha256: sha256(namesBytes) }, languages: { url: languagesUrl, sha256: sha256(languagesBytes) }, license: { url: licenseUrl, sha256: sha256(licenseBytes) }, territoriesByLocale: localeResponses, currenciesByLocale: currencyResponses, languagesByLocale: languageResponses },
+  responses: { territories: { url: namesUrl, sha256: sha256(namesBytes) }, languages: { url: languagesUrl, sha256: sha256(languagesBytes) }, aliases: { url: aliasesUrl, sha256: sha256(aliasesBytes) }, license: { url: licenseUrl, sha256: sha256(licenseBytes) }, territoriesByLocale: localeResponses, currenciesByLocale: currencyResponses, languagesByLocale: languageResponses },
 };
 const manifest = {
   ...oldManifest,
@@ -124,7 +136,7 @@ const manifest = {
   sources: (oldManifest.sources ?? []).some((source) => source.name === cldrSource.name)
     ? oldManifest.sources.map((source) => (source.name === cldrSource.name ? cldrSource : source))
     : [...(oldManifest.sources ?? []), cldrSource],
-  transformations: [...new Set([...(oldManifest.transformations ?? []), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language.", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.`])],
+  transformations: [...new Set([...(oldManifest.transformations ?? []).filter((line) => !line.startsWith("Added languageNamesPortuguese")), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.`])],
   limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS") && !line.startsWith("Language name files leave out")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", `Language name files leave out rare languages CLDR does not name in that locale (${languageGap}).`])],
   counts: { ...oldManifest.counts, cldrPortugueseNames: named, nameLocales: nameLocales.length, currencyNameCodes: currencyCodes.length, languageNameCodes: languageCodes.length },
   namesSha256: nameFilesSha256,

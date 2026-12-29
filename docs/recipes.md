@@ -19,7 +19,7 @@ console.log(options.length, options.find((option) => option.value === "DE"));
 
 In a `<select>`, put the flag after the name or leave it out: an option that starts with an emoji breaks typing a letter to jump to a country, screen readers read the flag aloud first, and Windows shows flag emoji as two letters. The [flag images](public-api.md#flag-images) work everywhere.
 
-The same list in the visitor's language (104 languages, about 2 KB each):
+The same list in the visitor's language (104 languages, a few KB each):
 
 ```js
 import { countries } from "@getpanorama/data/global/countries";
@@ -133,7 +133,7 @@ const labels = cities.map((city) => (city.administrativeLevel2Name && city.admin
 console.log(state.name, labels.slice(0, 3));
 ```
 
-`division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it. To search states across every country, with ranked matches, use `searchAdministrativeDivisions(query, country?)` from `global/divisions`; it carries every country's states (about 185 KB in a bundle). Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
+`division` takes the state's GeoNames `code` (`"BR.27"`), as the state record carries it, or its ISO code (`"BR-SP"` or `"SP"`). To search states across every country, with ranked matches, use `searchAdministrativeDivisions(query, country?)` from `global/divisions`; it carries every country's states (about 140 KB in a bundle). Place names are GeoNames', so a local spelling it does not record finds nothing; offer the select as a fallback.
 
 ## What time it is in a country's largest cities
 
@@ -152,6 +152,8 @@ for (const city of largest) {
   console.log(`${city.name}: ${time} (${timeZone})`);
 }
 ```
+
+GeoNames lists New York's boroughs as places of their own, so Brooklyn comes third, ahead of Chicago.
 
 ## A country's cities only when the user picks it
 

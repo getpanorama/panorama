@@ -22,7 +22,7 @@ const environment = {
 let temporary;
 let counter = 0;
 const fresh = () => join(temporary, `case-${++counter}`);
-const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { env: environment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { timeout: 600_000, killSignal: "SIGKILL", env: environment, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
 async function put(base, path, content) {
   await mkdir(dirname(join(base, path)), { recursive: true });
@@ -39,7 +39,7 @@ async function repository() {
 function commit(cwd, message, author = ["Ana", "ana@example.invalid"]) {
   git(cwd, "add", "-A");
   execFileSync("git", ["-C", cwd, "commit", "-q", "--allow-empty", "-m", message], {
-    env: { ...environment, GIT_AUTHOR_NAME: author[0], GIT_AUTHOR_EMAIL: author[1], GIT_COMMITTER_NAME: author[0], GIT_COMMITTER_EMAIL: author[1] },
+    timeout: 600_000, killSignal: "SIGKILL", env: { ...environment, GIT_AUTHOR_NAME: author[0], GIT_AUTHOR_EMAIL: author[1], GIT_COMMITTER_NAME: author[0], GIT_COMMITTER_EMAIL: author[1] },
     stdio: "ignore",
   });
   return git(cwd, "rev-parse", "HEAD").trim();

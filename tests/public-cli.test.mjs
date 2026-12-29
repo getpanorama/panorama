@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = resolve(root, "dist-public/panorama.mjs");
-const invoke = (args, cwd = root) => spawnSync(process.execPath, ["--no-warnings", cli, ...args], { cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
+const invoke = (args, cwd = root) => spawnSync(process.execPath, ["--no-warnings", cli, ...args], { timeout: 600_000, killSignal: "SIGKILL", cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024 });
 
 async function inTemporaryDirectory(run) {
   const directory = await mkdtemp(join(tmpdir(), "panorama-public-cli-"));
@@ -148,19 +148,20 @@ test("CSV exports are flat and preserve every nested value of every dataset", ()
 });
 
 test("closing the output pipe early is not a failure", async () => {
-  const child = spawn(process.execPath, ["--no-warnings", cli, "export", "global-countries"], { stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["--no-warnings", cli, "export", "global-countries"], { timeout: 600_000, killSignal: "SIGKILL", stdio: ["ignore", "pipe", "pipe"] });
   let stderr = "";
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   child.stdout.once("data", () => child.stdout.destroy());
   const [code] = await once(child, "close");
   assert.equal(code, 0, stderr);
   assert.doesNotMatch(stderr, /EPIPE/);
+  assert.doesNotMatch(stderr, /panorama-export-provenance/, "an export cut short gets no provenance line");
 });
 
 test("panorama mcp with arguments answers instead of waiting on stdin", () => {
-  const help = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "--help"], { encoding: "utf8", input: "" });
+  const help = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "--help"], { timeout: 600_000, killSignal: "SIGKILL", encoding: "utf8", input: "" });
   assert.deepEqual([help.status, /Usage: panorama mcp/.test(help.stdout)], [0, true]);
-  const extra = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "bogus"], { encoding: "utf8", input: "" });
+  const extra = spawnSync(process.execPath, [resolve(root, "dist-public/panorama.mjs"), "mcp", "bogus"], { timeout: 600_000, killSignal: "SIGKILL", encoding: "utf8", input: "" });
   assert.deepEqual([extra.status, /takes no arguments/.test(extra.stderr)], [2, true]);
 });
 

@@ -55,7 +55,7 @@ Records and lists come frozen: to sort, sort a copy (`[...list].sort(…)`).
 | `eurostat-nuts3-population` | Population of 1,338 European regions (NUTS 3: provinces, counties and similar areas) | `countryId`; not to states or cities | Eurostat | `europe` |
 | `weekly-trends` | Last week's most read Wikipedia articles, and how much the news covered each country (GDELT) | `countryId` on country lists and news; language lists have none | Wikimedia, GDELT | `trends` |
 
-Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 74 KB gzipped for countries in a bundle (each import costs its own size: see [Bundle size](docs/public-api.md#bundle-size)); cities load one country at a time, and names one language at a time (about 2 KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
+Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 37 KB gzipped for countries in a bundle (each import costs its own size: see [Bundle size](docs/public-api.md#bundle-size)); cities load one country at a time, and names one language at a time (a few KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
 
 ## Without writing code
 

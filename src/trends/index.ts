@@ -10,7 +10,7 @@ import { requireText } from "../shared/input.js";
 function countryIdOf(identifier: string): string | undefined {
   const value = requireText(identifier, "country");
   const code = value.toUpperCase();
-  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value))?.id;
+  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")))?.id;
 }
 
 const trendLanguageAliases: Readonly<Record<string, string>> = { nb: "no", nn: "no", iw: "he", in: "id", ji: "yi", mo: "ro" };
@@ -58,7 +58,7 @@ export function getNewsAttention(country?: string): DeepReadonly<NewsAttention[]
 }
 
 /** Language codes of the Wikipedia editions with a weekly list, sorted. */
-export const wikipediaTrendLanguages: readonly string[] = Object.freeze([...new Set(wikipediaTrends.filter((row) => row.scope === "language").map((row) => row.language))].sort());
+export const wikipediaTrendLanguages: readonly string[] = /* @__PURE__ */ (() => Object.freeze([...new Set(wikipediaTrends.filter((row) => row.scope === "language").map((row) => row.language))].sort()))();
 
 export { wikipediaTrends, newsAttention, weeklyTrendsManifest };
 export type { NewsAttention, WeeklyTrendsManifest, WikipediaTrend } from "./data.js";

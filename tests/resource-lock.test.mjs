@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { hostname, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { acquireResourceLocks, resourceLockPath } from "../sources/shared/resource-lock.mjs";
 
@@ -157,4 +157,17 @@ test("journal recovery requires the target lock and is safe to rerun from indepe
   assert.equal(secondCode, 0, secondError);
   assert.equal(await readFile(join(target, "version"), "utf8"), "previous");
   await assert.rejects(readFile(journal), { code: "ENOENT" });
+});
+
+test("a dead owner whose recovery is held by a live process still times out instead of spinning", { skip: process.platform !== "linux" }, async (t) => {
+  const resource = await fixture(t);
+  const lockPath = resourceLockPath(resource);
+  const exited = spawn(process.execPath, ["-e", ""]);
+  await new Promise((resolve) => exited.once("close", resolve));
+  await mkdir(join(lockPath, ".reaping"), { recursive: true });
+  await writeFile(join(lockPath, "owner.json"), JSON.stringify({ version: 1, token: "dead", pid: exited.pid, host: hostname(), resource }));
+  await writeFile(join(lockPath, ".reaping", "owner.json"), JSON.stringify({ version: 1, token: "reaper", pid: process.pid, host: hostname(), resource }));
+  const started = Date.now();
+  await assert.rejects(acquireResourceLocks([resource], { timeoutMs: 300, pollIntervalMs: 20 }), { code: "PANORAMA_LOCK_TIMEOUT" });
+  assert.ok(Date.now() - started < 5_000);
 });

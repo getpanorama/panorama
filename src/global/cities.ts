@@ -9,8 +9,8 @@ import type { AdministrativeDivision, GlobalCity, GlobalDatasetManifest } from "
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
-export const cities: DeepReadonly<GlobalCity[]> = freezeSnapshot(cityFiles.flatMap(expandPlaces));
-export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
+export const cities: DeepReadonly<GlobalCity[]> = /* @__PURE__ */ freezeSnapshot(cityFiles.flatMap(expandPlaces));
+export const citiesManifest: DeepReadonly<GlobalDatasetManifest> = /* @__PURE__ */ freezeSnapshot(citiesManifestJson as GlobalDatasetManifest);
 import { getAdministrativeDivision } from "./divisions.js";
 // The divisions live in global/divisions, which loads no places; they are re-exported here as before.
 export { administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision, searchAdministrativeDivisions } from "./divisions.js";
@@ -48,5 +48,5 @@ export function getCitiesByCountry(identifier: string): DeepReadonly<GlobalCity[
 function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
+  return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
 }

@@ -7,5 +7,5 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("installed package works from an isolated external consumer project", () => {
-  execFileSync(process.execPath, [resolve(root, "scripts/verify-public-consumer.mjs")], { cwd: root, stdio: "inherit" });
+  execFileSync(process.execPath, [resolve(root, "scripts/verify-public-consumer.mjs")], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, stdio: "inherit" });
 });

@@ -156,10 +156,8 @@ async function acquireOne(resource, { timeoutMs, pollIntervalMs }) {
       throw new Error(`Resource lock exists without valid owner metadata at ${lockPath}; manual inspection is required.`);
     }
     const state = processState(lastOwner);
-    if (state === "dead") {
-      await tryRecoverAbandoned(lockPath, lastOwner);
-      continue;
-    }
+    // Retry at once only after a recovery; otherwise wait like any busy lock, so the deadline still applies.
+    if (state === "dead" && await tryRecoverAbandoned(lockPath, lastOwner)) continue;
     if (Date.now() >= deadline) throw new ResourceLockTimeoutError(absolute, lastOwner);
     await delay(Math.min(pollIntervalMs, Math.max(1, deadline - Date.now())));
   }

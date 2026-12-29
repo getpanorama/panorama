@@ -165,6 +165,8 @@ const normalize = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u
  * @param locale A BCP 47 tag, resolved with `resolveCountryNameLocale`.
  * @returns A promise of the ISO alpha-2 code, or of `undefined` when no name matches.
  * @throws {TypeError} When an argument is not a string.
+ * In English it also takes the older names GeoNames and Natural Earth use (`"Turkey"`, `"Ivory Coast"`,
+ * `"Czech Republic"`) and the ISO alpha-3 code (`"USA"`); those load the country catalog on the first miss.
  * @example await findCountryCodeByName("alemanha", "pt-BR") // "DE"
  */
 export async function findCountryCodeByName(name: string, locale: string): Promise<string | undefined> {
@@ -175,11 +177,21 @@ export async function findCountryCodeByName(name: string, locale: string): Promi
   if (exact || resolveCountryNameLocale(locale)?.split("-")[0] !== "en") return exact;
   // CLDR's English short forms ("St. Lucia", "Bosnia & Herzegovina", "Myanmar (Burma)") also answer to the spelled-out
   // names people and `getCountry` use: "Saint Lucia", "Bosnia and Herzegovina", "Myanmar" or "Burma".
-  const english = (value: string) => normalize(value).replace(/\s*&\s*/g, " and ").replace(/\bst\.\s*/g, "saint ");
+  const english = (value: string) => normalize(value).replace(/\s*&\s*/g, " and ").replace(/\bst(?:\.\s*|\s+)/g, "saint ");
   const spelled = english(name);
-  return Object.keys(names).find((code) => {
-    const full = english(names[code]!);
+  // A regional English ("en-GB") also answers to the base English names that `getCountry` returns.
+  const base = await loadCountryNames("en");
+  const candidates = base && base !== names ? [names, base] : [names];
+  const short = candidates.flatMap((table) => Object.keys(table).map((code) => [code, table[code]!] as const)).find(([, label]) => {
+    const full = english(label);
     const parenthesis = /^(.*?)\s*\((.*)\)$/.exec(full);
     return [full, ...(parenthesis ? [parenthesis[1]!, parenthesis[2]!] : [])].includes(spelled);
   });
+  if (short) return short[0];
+  // Older or longer English names from GeoNames and Natural Earth ("Turkey", "Ivory Coast", "Czech Republic"), and the
+  // ISO alpha-3 code ("USA"). The country catalog is its own chunk, loaded only when CLDR's names did not match.
+  const { countries } = await import("./country-data.js");
+  const match = countries.find((country) => country.codes.iso3.toLowerCase() === wanted
+    || [country.names.geoNames, country.names.naturalEarthEnglish].some((alternative) => alternative && english(alternative) === spelled));
+  return match?.codes.iso2;
 }

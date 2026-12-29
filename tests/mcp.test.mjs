@@ -13,7 +13,7 @@ const cli = resolve(root, "dist-public/panorama.mjs");
 /** Sends the messages, closes stdin and returns the responses by id, plus whatever reached stderr. */
 function session(messages) {
   return new Promise((done, reject) => {
-    const child = spawn(process.execPath, [cli, "mcp"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [cli, "mcp"], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
@@ -160,7 +160,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.ok(data(14).data.articles.length > 0, "Brazil has a reading list");
   const rising = data(15).data.countries.map((row) => row.baselineRatio);
   assert.deepEqual(rising, [...rising].sort((a, b) => (b ?? -1) - (a ?? -1)), "sort baselineRatio puts what stands out first");
-  assert.deepEqual(data(16).data.states.map((state) => state.isoCode), ["BR-GO", "BR-DF"], "61 covers Goiás and the Federal District");
+  assert.deepEqual(data(16).data.states.map((state) => state.isoCode), ["BR-DF", "BR-GO"], "61 covers Goiás and the Federal District");
   assert.ok(data(16).attribution[0].credits.some((credit) => credit.includes("Anatel")));
   assert.deepEqual(data(17).data.areaCodes.map((row) => row.areaCode), ["11", "12", "13", "14", "15", "16", "17", "18", "19"]);
   assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
@@ -274,7 +274,7 @@ test("find_places takes a state by its GeoNames code without the country, as the
 });
 
 test("the MCP server exits quietly when the client stops reading", async () => {
-  const child = spawn(process.execPath, [cli, "mcp"], { cwd: root, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn(process.execPath, [cli, "mcp"], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, stdio: ["pipe", "pipe", "pipe"] });
   let stderr = "";
   child.stderr.on("data", (chunk) => { stderr += chunk; });
   child.stdout.once("data", () => child.stdout.destroy());

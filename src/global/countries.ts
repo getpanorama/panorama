@@ -29,7 +29,7 @@ function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: Panoram
 }
 /**
  * Finds a country or area by Panorama ID, ISO alpha-2 or ISO alpha-3 code (codes are case-insensitive).
- * @param identifier `"BR"`, `"bra"`, the numeric code `"076"` or a Panorama ID such as `"panorama:global:country:…"`.
+ * @param identifier `"BR"`, `"bra"`, the numeric code `"076"` (or `"76"`) or a Panorama ID such as `"panorama:global:country:…"`.
  * @param options `locale: "pt-BR"` puts the Portuguese name in `name` where the sources have one.
  * @returns The frozen record, or `undefined` when nothing matches.
  * @throws {TypeError} When `identifier` is not a string.
@@ -38,12 +38,12 @@ function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: Panoram
 export function getCountry(identifier: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea> | undefined {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
+  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
   return country ? localizedCountry(country, (options ?? {}).locale) : undefined;
 }
 /**
  * Searches country names by substring, ignoring case and accents, in English and Portuguese.
- * Best matches come first: an exact name, then a name that starts with the query, then a word that does, then any
+ * Best matches come first: an exact name or ISO alpha-2/alpha-3 code, then a name that starts with the query, then a word that does, then any
  * substring; ties keep snapshot order.
  * @returns Frozen matches; `[]` for an empty query or no match.
  * @throws {TypeError} When `query` is not a string.
@@ -60,7 +60,8 @@ export function searchCountries(query: string, options: CountryQueryOptions = {}
     return value.includes(normalizedQuery) ? 3 : 4;
   };
   return freezeSnapshot(countries
-    .map((country, index) => ({ country, index, score: Math.min(...[country.name, country.names.geoNames, country.names.naturalEarthEnglish, country.names.cldrEnglish, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
+    // An exact ISO alpha-2 or alpha-3 code ranks with an exact name: "US" and "USA" find the United States first.
+    .map((country, index) => ({ country, index, score: [country.codes.iso2, country.codes.iso3].some((code) => code.toLowerCase() === normalizedQuery) ? 0 : Math.min(...[country.name, country.names.geoNames, country.names.naturalEarthEnglish, country.names.cldrEnglish, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
       .filter((name): name is string => Boolean(name)).map(rank)) }))
     .filter(({ score }) => score < 4)
     .sort((a, b) => a.score - b.score || a.index - b.index)
@@ -97,5 +98,5 @@ export function getCountriesByCurrency(code: string, options: CountryQueryOption
     .map((country) => localizedCountry(country, (options ?? {}).locale)));
 }
 export { countries, countriesManifest } from "./country-data.js";
-export type { CountryOrArea, GlobalDatasetManifest } from "./types.js";
+export type { ContinentCode, CountryOrArea, GlobalDatasetManifest } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";

@@ -24,7 +24,7 @@ export interface AreaCode {
   readonly areaCode: string;
   readonly countryId: string;
   readonly countryCode: "BR";
-  /** The states the code covers, the one with most municipalities first. Most codes cover one; 42, 47, 49 and 61 cover two. */
+  /** The states the code covers, its main state first (the one with the largest share of its municipalities in the code). Most codes cover one; 42, 47, 49 and 61 cover two. */
   readonly states: readonly AreaCodeState[];
   /** Municipalities that use the code. */
   readonly municipalities: number;
@@ -40,8 +40,8 @@ export interface AreaCodesManifest {
   readonly contentSha256: string;
 }
 
-export const areaCodes: DeepReadonly<AreaCode[]> = freezeSnapshot(areaCodesJson as AreaCode[]);
-export const areaCodesManifest: DeepReadonly<AreaCodesManifest> = freezeSnapshot(manifestJson as AreaCodesManifest);
+export const areaCodes: DeepReadonly<AreaCode[]> = /* @__PURE__ */ freezeSnapshot(areaCodesJson as AreaCode[]);
+export const areaCodesManifest: DeepReadonly<AreaCodesManifest> = /* @__PURE__ */ freezeSnapshot(manifestJson as AreaCodesManifest);
 
 /**
  * Two digits from what people write: `"11"`, `"(11)"`, `"011"`, `"+55 11"`, `"+55 (011)"`, or a whole phone number with
@@ -80,7 +80,7 @@ function digitsOf(code: string): string {
  * @returns The frozen record, or `undefined` for a code Anatel does not assign or a foreign number (`"+1 212…"`). A
  *   number without `+` or `00` is read as Brazilian: pass only numbers you know are from Brazil.
  * @throws {TypeError} When `code` is not a string.
- * @example getAreaCode("61")?.states.map((state) => state.isoCode) // ["BR-GO", "BR-DF"]
+ * @example getAreaCode("61")?.states.map((state) => state.isoCode) // ["BR-DF", "BR-GO"]
  */
 export function getAreaCode(code: string): DeepReadonly<AreaCode> | undefined {
   const digits = digitsOf(code);
@@ -88,7 +88,7 @@ export function getAreaCode(code: string): DeepReadonly<AreaCode> | undefined {
 }
 
 /**
- * The states an area code covers, the one with most municipalities first.
+ * The states an area code covers, its main state first (the one with the largest share of its municipalities in the code).
  * @param code `"11"`, `"(11)"`, `"011"`, `"+55 11"` or a whole phone number such as `"(21) 99999-0000"`.
  * @returns Frozen states; `[]` for a code Anatel does not assign.
  * @throws {TypeError} When `code` is not a string.
@@ -100,13 +100,14 @@ export function getStatesByAreaCode(code: string): DeepReadonly<AreaCodeState[]>
 
 /**
  * The area codes used in a state, in numeric order.
- * @param state ISO 3166-2 code (`"BR-SP"`) or the two-letter state abbreviation (`"SP"`).
+ * @param state ISO 3166-2 code (`"BR-SP"`), the two-letter state abbreviation (`"SP"`) or the GeoNames division
+ * code the state records carry (`"BR.27"`).
  * @returns Frozen records; `[]` for an unknown state.
  * @throws {TypeError} When `state` is not a string.
  * @example getAreaCodesByState("SP").map((row) => row.areaCode) // ["11", "12", …, "19"]
  */
 export function getAreaCodesByState(state: string): DeepReadonly<AreaCode[]> {
-  const value = requireText(state, "state").toUpperCase();
+  const value = requireText(state, "state").trim().toUpperCase();
   const isoCode = value.startsWith("BR-") ? value : `BR-${value}`;
-  return freezeSnapshot(areaCodes.filter((row) => row.states.some((candidate) => candidate.isoCode === isoCode)));
+  return freezeSnapshot(areaCodes.filter((row) => row.states.some((candidate) => candidate.isoCode === isoCode || candidate.divisionCode.toUpperCase() === value)));
 }

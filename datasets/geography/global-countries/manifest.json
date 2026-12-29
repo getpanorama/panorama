@@ -1,9 +1,9 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.6.12",
+  "datasetVersion": "0.6.13",
   "createdAt": "2026-11-18T00:08:01.370Z",
-  "importedAt": "2026-12-26T04:34:20.679Z",
+  "importedAt": "2026-12-29T21:29:14.041Z",
   "sourceUpdatedAt": {
     "naturalEarth": null,
     "geoNames": "Sat, 26 Dec 2026 02:56:44 GMT"
@@ -49,6 +49,10 @@
         "languages": {
           "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/pt/languages.json",
           "sha256": "d20672dba7ed5ba3bfb89e8d2a969a2de0cde858ce7265aa03695e8ec14e77f8"
+        },
+        "aliases": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/aliases.json",
+          "sha256": "ee30563c98bb6217adebbdc97b0ca7a0ff834973011a6890cddfd83c6250e729"
         },
         "license": {
           "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/LICENSE",
@@ -664,11 +668,11 @@
     "Preserved local Twemoji SVG paths separately from emoji values when image assets are available.",
     "Stored Twemoji flag SVGs locally and exposed their relative paths separately from Unicode flag emoji.",
     "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.",
-    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language.",
     "Added timeZones: the IANA zone names zone.tab lists for each ISO alpha-2 code, in zone.tab order.",
     "Wrote names/<locale>.json for 104 CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.",
     "Wrote currency-names/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and language-names/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.",
-    "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above)."
+    "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).",
+    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn)."
   ],
   "limitations": [
     "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
@@ -698,9 +702,9 @@
   },
   "flagImageAssetsSha256": "f5c01cf084ae482eb77d213d4cee66dc8b280fc352fc6e7cddb143b7b8696547",
   "namesSha256": "15c4c1b715ad2bd2fd8b895850eb45b31055b4cc15b6f515279dba8ca71676b8",
-  "contentSha256": "f5a2b3281a241dbc17967000e3e1b6b7e3bfdddd22731400e6741cc2cf580e5d",
+  "contentSha256": "3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218",
   "boundariesSha256": "653732b0994a23485bcf779caa7513657a07285708b67188785a86e3452a5160",
-  "versionHash": "776272bb1a33584ada6eb31d4d7ddf5b5e828d963509eccd3b5e0d0ade9d7472",
+  "versionHash": "d18f385b1999a52ec881c529d4316edcf1f289243b4c4858eaa0a4802d9e1a9f",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

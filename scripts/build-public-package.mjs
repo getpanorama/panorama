@@ -90,6 +90,7 @@ await buildPublicArtifacts(output, {
   // tsc re-emits imported JSON with a space after every ":" and ",", about 8% more bytes. Ship the committed
   // snapshot files instead: the same values, byte for byte what the manifests describe.
   await restoreSnapshotBytes(resolve(stage, "datasets"));
+  await cp(resolve(root, "src/global/country-records.json"), resolve(stage, "src/global/country-records.json"));
   },
   assemble: async (stage) => {
   await mkdir(resolve(stage, "downloads"), { recursive: true });

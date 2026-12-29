@@ -29,7 +29,7 @@ test("the README's table of what is inside matches the manifests", async () => {
 });
 
 test("the data transparency pages match the catalog, and every published hash can be recomputed from the exports", async () => {
-  const result = spawnSync(process.execPath, ["scripts/build-data-trust.mjs", "--check"], { cwd: root, encoding: "utf8" });
+  const result = spawnSync(process.execPath, ["scripts/build-data-trust.mjs", "--check"], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   const { createHash } = await import("node:crypto");
   const { listDatasets, getDataset } = await import("@getpanorama/data");
@@ -47,7 +47,7 @@ test("every recipe runs against the package and prints no undefined", async () =
     const blocks = [...(await read(file)).matchAll(/```js\n([\s\S]*?)```/g)].map(([, code]) => code);
     assert.ok(blocks.length >= 6, file);
     for (const code of blocks) {
-      const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", code], { cwd: root, encoding: "utf8" });
+      const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", code], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, encoding: "utf8" });
       assert.equal(result.status, 0, `${file}: ${result.stderr}\n${code}`);
       assert.ok(result.stdout.trim().length > 0 && !/undefined/.test(result.stdout), `${file}: ${result.stdout}\n${code}`);
     }
@@ -62,7 +62,7 @@ test("every recipe type-checks as TypeScript with strict on, as the recipes page
   try {
     const files = await Promise.all(blocks.map(async (code, index) => { const file = join(directory, `recipe-${index}.mts`); await writeFile(file, code); return file; }));
     const result = spawnSync(process.execPath, ["node_modules/typescript/bin/tsc", "--ignoreConfig", "--strict", "--noEmit", "--module", "nodenext",
-      "--moduleResolution", "nodenext", "--target", "es2022", "--skipLibCheck", ...files], { cwd: root, encoding: "utf8" });
+      "--moduleResolution", "nodenext", "--target", "es2022", "--skipLibCheck", ...files], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, result.stdout + result.stderr);
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -137,7 +137,7 @@ test("the README example runs against the package and its dataset table matches 
   for (const file of ["README.md"]) {
     const readme = await read(file);
     const [, example] = readme.match(/```js\n([\s\S]*?)```/);
-    const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { cwd: root, encoding: "utf8" });
+    const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, `${file}: ${result.stderr}`);
     assert.doesNotMatch(result.stdout, /undefined/, file);
     for (const dataset of listDatasets()) assert.ok(readme.includes(`| \`${dataset.id}\` |`), `${file}: ${dataset.id}`);

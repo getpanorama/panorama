@@ -82,12 +82,31 @@ export async function twemojiRoutes(countries, license, readFlag) {
   return [...flags, { match: ["LICENSE-GRAPHICS"], body: license }];
 }
 
+/** The CLDR language aliases the snapshot's names went through (cldr-core supplemental aliases.json). */
+const cldrLanguageAliases = {
+  bcl: { _reason: "macrolanguage", _replacement: "bik" },
+  bh: { _reason: "macrolanguage", _replacement: "bho" },
+  cmn: { _reason: "macrolanguage", _replacement: "zh" },
+  diq: { _reason: "macrolanguage", _replacement: "zza" },
+  fuc: { _reason: "macrolanguage", _replacement: "ff" },
+};
+
 /** CLDR pt territory names rebuilt from the snapshot, plus the licence text the importer requires. */
 export function cldrRoutes(countries, license) {
   const territories = Object.fromEntries(countries.filter((country) => country.names.cldrPortuguese).map((country) => [country.codes.iso2, country.names.cldrPortuguese]));
+  // Names by tag from the snapshot; a code named through a CLDR alias gives its name to the replacement instead.
+  const snapshotNames = countries.flatMap((country) => country.languages.map((code, index) => [code, country.languageNamesPortuguese?.[index]])).filter(([, name]) => name);
+  const ptLanguages = { ...committedNames("language-names").pt };
+  for (const [code, name] of snapshotNames) {
+    const alias = cldrLanguageAliases[code.split("-")[0]];
+    if (!alias) ptLanguages[code] = name;
+    else if (alias._reason === "macrolanguage" && ptLanguages[alias._replacement] && ptLanguages[alias._replacement] !== name) ptLanguages[`${alias._replacement}-alt-menu`] = name;
+    else ptLanguages[alias._replacement] ??= name;
+  }
   return [
     { match: ["cldr-localenames-full/main/pt/territories.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { territories } } } }) },
-    { match: ["cldr-localenames-full/main/pt/languages.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { languages: { ...committedNames("language-names").pt, ...Object.fromEntries(countries.flatMap((country) => country.languages.map((code, index) => [code, country.languageNamesPortuguese?.[index]])).filter(([, name]) => name)) } } } } }) },
+    { match: ["cldr-localenames-full/main/pt/languages.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { languages: ptLanguages } } } }) },
+    { match: ["cldr-core/supplemental/aliases.json"], body: JSON.stringify({ supplemental: { metadata: { alias: { languageAlias: cldrLanguageAliases } } } }) },
     { match: ["cldr-json/", "/LICENSE"], body: license },
     // The other locales' names, as the committed name files hold them.
     ...Object.entries(committedNames("names")).filter(([locale]) => locale !== "pt").map(([locale, names]) => ({

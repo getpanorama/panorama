@@ -37,6 +37,7 @@ const expected = ["codigo ibge", "uf", "municipio", "codigo_nacional"];
 if (JSON.stringify(header.split(";").map(plain)) !== JSON.stringify(expected)) throw new Error(`Anatel changed the columns of PGCN.csv: ${header}`);
 
 const byCode = new Map();
+const municipalitiesByState = new Map();
 let municipalities = 0;
 for (const line of lines) {
   const [municipalityCode, uf, , areaCode] = line.split(";").map((field) => field.trim());
@@ -46,6 +47,7 @@ for (const line of lines) {
   const states = byCode.get(areaCode) ?? new Map();
   states.set(state.isoCode, (states.get(state.isoCode) ?? 0) + 1);
   byCode.set(areaCode, states);
+  municipalitiesByState.set(state.isoCode, (municipalitiesByState.get(state.isoCode) ?? 0) + 1);
   municipalities += 1;
 }
 if (byCode.size < 60 || municipalities < 5000) throw new Error(`PGCN.csv looks incomplete: ${byCode.size} area codes, ${municipalities} municipalities.`);
@@ -55,8 +57,9 @@ const areaCodes = [...byCode].sort(([a], [b]) => Number(a) - Number(b)).map(([ar
   areaCode,
   countryId: brazil.id,
   countryCode: "BR",
-  // Most codes stay inside one state; a few cover municipalities on both sides of a border (61: DF and GO).
-  states: [...states].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([isoCode, count]) => {
+  // Most codes stay inside one state; a few cover municipalities on both sides of a border (61: DF and GO). The code's
+  // main state comes first: the one with the largest share of its own municipalities in it (all of DF, 12 of GO's 246).
+  states: [...states].sort((a, b) => b[1] / municipalitiesByState.get(b[0]) - a[1] / municipalitiesByState.get(a[0]) || b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([isoCode, count]) => {
     const state = stateByIso.get(isoCode);
     return { isoCode, divisionCode: state.code, name: state.name, municipalities: count };
   }),
@@ -82,6 +85,7 @@ const manifest = withDistributionMetadata(oldManifest, {
   sourceResponses: { [sourceUrl]: { sha256: sha256(response.bytes), bytes: response.bytes.length, lastModified: lastModified ?? null } },
   transformations: [
     "PGCN.csv (Latin-1) assigns each municipality to a national code (DDD). Rows are grouped by code and state; each state keeps how many of the code's municipalities it holds.",
+    "A code's states are ordered by the share of each state's own municipalities the code covers, largest first, then by municipality count and ISO code: 61 lists Distrito Federal (its only municipality) before Goiás (12 of 246).",
     "States are linked by ISO 3166-2 code (BR- plus the source's UF) to the divisions of global-cities, which give divisionCode and the name.",
     "The source's municipality codes and names are not kept.",
   ],
@@ -89,7 +93,7 @@ const manifest = withDistributionMetadata(oldManifest, {
     "Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.",
     "The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.",
     "municipalities counts municipalities per code, not phone numbers or population.",
-    "A code that covers more than one state lists every state, the state with most municipalities first.",
+    "A code that covers more than one state lists every state, its main state first: the one with the largest share of its own municipalities in the code, not necessarily the one with most municipalities there.",
   ],
   counts: { areaCodes: areaCodes.length, states: new Set(areaCodes.flatMap((row) => row.states.map((state) => state.isoCode))).size, municipalities },
   contentSha256,

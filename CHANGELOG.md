@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.8.0
+
+- `findCountryCodeByName` in English also finds the older names GeoNames and Natural Earth use ("Turkey", "Ivory Coast", "Czech Republic", "United States of America") and the alpha-3 code ("USA"); before, only CLDR's names matched.
+- `searchCountries` puts an exact ISO code first: "US" and "USA" find the United States, "DEU" finds Germany.
+- `searchCities` takes `division` as an ISO 3166-2 code (`"BR-SP"`) or abbreviation (`"SP"`) too, like the MCP server; it rejected with `RangeError` before. A code that is GeoNames' for one division and ISO's for another (`"13"` in Japan) still rejects with `RangeError`.
+- Every country lookup (`getCountry`, `loadCities`, `getAdministrativeDivisions`, `getCountryBoundary`, trends) finds Brazil by `"76"` as well as `"076"`; `getAreaCodesByState` takes the GeoNames division code (`"BR.27"`), the key that links the datasets.
+- `findCountryCodeByName` in a regional English (`"en-GB"`) also takes the base English names that `getCountry` returns, and "St Kitts and Nevis" without the full stop.
+- Types: `continent` is `ContinentCode` (`"AF" | "AN" | "AS" | "EU" | "NA" | "OC" | "SA"`, exported), and `flagEmoji`, `flagImage`, `geoNamesId` and `areaKm2` are no longer typed `| null`: every country has them, and the validator now fails a snapshot that lacks one. Code that checks for `null` keeps compiling.
+- Docs: a "Coming from another package" table (i18n-iso-countries, country-state-city, countries-and-timezones) and when `Intl.DisplayNames` is enough; the API reference says GeoNames gives no municipality code for a few Brazilian places, the city of São Paulo among them, so counting codes gives fewer than 5,570. npm keywords add `iso-3166-2`, `subdivisions`, `cldr`, `country-names` and `i18n`.
+- Data: PTAX quotes of 2026-12-29.
+- Smaller bundles: bundlers now drop the snapshots you import but never use. `global/countries` falls from about 74 KB to 48 KB gzipped (the manifest is no longer carried along), `economics/ptax` from 51 KB to under 1 KB when you only read the latest quotes, `brazil/area-codes` from 3 KB to 2 KB, and `getNewsAttention` from about 185 KB to 50 KB (it no longer carries the Wikipedia lists).
+- Smaller still: the country table no longer stores neighbour IDs, flag emoji and flag file names; they are derived from the neighbour and ISO codes when it loads, with the same values. `global/countries` drops from about 48 KB to 37 KB gzipped, and `global/boundaries`, `global/divisions` and `europe`, which carry the countries, about 11 KB each.
+- CLI: `export` writes the records in pieces instead of building the whole export as one string. `export global-cities` peaks at about 330 MB of memory instead of 720 MB (JSON) and 370 MB instead of 620 MB (CSV); the output and its SHA-256 are unchanged.
+- CLI: an `export` piped into a reader that stops early (`| head`) exits quietly; it no longer prints the provenance line as if the whole export had been delivered.
+- `getAreaCode` and `getStatesByAreaCode` list a code's main state first: 61 gives the Federal District, then Goiás. States are ordered by the share of their own municipalities the code covers (all of the Federal District, 12 of Goiás's 246), no longer by the raw count; 42, 47 and 49 keep their order.
+- Data: `languageNamesPortuguese` names codes CLDR knows only through its aliases: Singapore's `cmn` reads "chinês, mandarim" (CLDR's menu name for Mandarin) instead of `null`, and `diq`, `fuc`, `bcl` and `bh` take the name of the language CLDR replaces them with. The array stays aligned with `languages`, so a country that lists both `zh-HK` and `zh` still shows "chinês" twice.
+
 ## 1.7.0
 
 - Spreadsheets: `estados-e-provincias.csv` and `lugares-povoados-do-mundo.csv` gain `sigla_uf` (`MG`) and `codigo_uf` (`31`, the number IBGE uses) for Brazil, before the source columns, so they join with IBGE tables. The numeric `codigo_regional_1` is GeoNames' code, a different number (Minas Gerais is `15` there). Both come from data already in the package, the ISO code and the IBGE municipality codes GeoNames gives places, not from IBGE files.

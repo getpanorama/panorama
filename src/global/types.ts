@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
+/** GeoNames continent code: Africa, Antarctica, Asia, Europe, North America, Oceania, South America. */
+export type ContinentCode = "AF" | "AN" | "AS" | "EU" | "NA" | "OC" | "SA";
+
 export interface CountryOrArea {
   readonly id: string;
   readonly name: string;
   /** Unicode flag emoji derived from ISO alpha-2; not an official image asset. */
-  readonly flagEmoji: string | null;
-  /** Relative path in the global-countries dataset to an optional local Twemoji SVG. */
-  readonly flagImage: string | null;
+  readonly flagEmoji: string;
+  /** Relative path in the global-countries dataset to the local Twemoji SVG (`"flags/br.svg"`). */
+  readonly flagImage: string;
   readonly names: {
     readonly geoNames: string;
     readonly naturalEarthEnglish: string | null;
@@ -16,10 +19,10 @@ export interface CountryOrArea {
     readonly cldrPortuguese: string | null;
   };
   readonly codes: { readonly iso2: string; readonly iso3: string; readonly isoNumeric: string | null };
-  readonly geoNamesId: string | null;
+  readonly geoNamesId: string;
   readonly capital: string | null;
-  readonly continent: string | null;
-  readonly areaKm2: number | null;
+  readonly continent: ContinentCode;
+  readonly areaKm2: number;
   readonly currencies: readonly { readonly code: string; readonly name: string | null }[];
   readonly languages: readonly string[];
   /** International calling codes from GeoNames, e.g. ["+55"]; a few countries have more than one (["+1-809", "+1-829"]). */

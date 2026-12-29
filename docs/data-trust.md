@@ -22,13 +22,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Item | Value |
 |---|---|
 | Dataset | `global-countries` |
-| Dataset version | 0.6.12 |
-| Imported on | 2026-12-26 |
+| Dataset version | 0.6.13 |
+| Imported on | 2026-12-29 |
 | Reference period | not applicable |
 | Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/global/countries` |
-| Content SHA-256 | `f5a2b3281a241dbc17967000e3e1b6b7e3bfdddd22731400e6741cc2cf580e5d` |
+| Content SHA-256 | `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218` |
 | To recompute | `countries` from `@getpanorama/data/global/countries` |
 
 **Sources**
@@ -90,13 +90,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Item | Value |
 |---|---|
 | Dataset | `bcb-ptax` |
-| Dataset version | 0.2.2 |
-| Imported on | 2026-12-26 |
-| Reference period | 2025-12-26 – 2026-12-24 |
-| Records | `currencies` 10, `observations` 10, `history` 2,490 |
+| Dataset version | 0.2.3 |
+| Imported on | 2026-12-29 |
+| Reference period | 2025-12-29 – 2026-12-29 |
+| Records | `currencies` 10, `observations` 10, `history` 2,500 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/economics/ptax` |
-| Content SHA-256 | `61d54794aaa68c08c4833fd38e0c3ba402fcdaf69ccf4d95ee5d833b7aaf6136` |
+| Content SHA-256 | `336f15f11fbf0e31a8c64403b2b8a81d91311f3658d44f82c445d45e635e3ca6` |
 | To recompute | `currencyQuotes` from `@getpanorama/data/economics/ptax` |
 
 **Sources**
@@ -172,13 +172,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Item | Value |
 |---|---|
 | Dataset | `br-area-codes` |
-| Dataset version | 0.1.1 |
-| Imported on | 2026-12-24 |
+| Dataset version | 0.1.2 |
+| Imported on | 2026-12-29 |
 | Reference period | not applicable |
 | Records | `areaCodes` 67, `states` 27, `municipalities` 5,565 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/brazil/area-codes` |
-| Content SHA-256 | `f353225ed9bc93805e4337dae8999e37b240bdf069295ff318df57913a0d32be` |
+| Content SHA-256 | `6bc6a842ad5fe399fa420e0cd196be75824054ac7de328378ae28db731065ae1` |
 | To recompute | `areaCodes` from `@getpanorama/data/brazil/area-codes` |
 
 **Sources**
@@ -190,4 +190,4 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Anatel's file is dated by its last-modified header (sourceUpdatedAt); municipalities created after it are not counted. The area codes themselves rarely change.
 - The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.
 - municipalities counts municipalities per code, not phone numbers or population.
-- A code that covers more than one state lists every state, the state with most municipalities first.
+- A code that covers more than one state lists every state, its main state first: the one with the largest share of its own municipalities in the code, not necessarily the one with most municipalities there.

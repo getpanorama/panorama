@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createHash, randomUUID } from "node:crypto";
-import { rename, rm, stat, writeFile } from "node:fs/promises";
+import { open, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, resolve } from "node:path";
+import { Writable } from "node:stream";
 
 export const publicCliUsage = `Panorama: offline public datasets, with sources
 
@@ -72,7 +73,26 @@ function csvFor(rows, { columns, jsonColumns, lists }) {
     if (column === "title" && /^[=+\-@\t\r]/.test(String(value))) return quote(`'${value}`);
     return quote(String(value));
   };
-  return `${columns.map(quote).join(",")}\r\n${rows.map((row) => columns.map((column) => cell(at(row, column), column)).join(",")).join("\r\n")}\r\n`;
+  return { header: `${columns.map(quote).join(",")}\r\n`, row: (row) => `${columns.map((column) => cell(at(row, column), column)).join(",")}\r\n` };
+}
+
+/**
+ * The export text in pieces of a few thousand records, so the largest dataset is never held as one string. Joined,
+ * the pieces are exactly `JSON.stringify(rows, null, 2)` plus a newline, or the CSV with a header and CRLF rows.
+ */
+function* exportChunks(rows, format, layout, size = 2000) {
+  if (format === "json" && !rows.length) {
+    yield "[]\n";
+    return;
+  }
+  const csv = format === "csv" ? csvFor(rows, layout) : undefined;
+  const record = csv ? csv.row : (row) => `  ${JSON.stringify(row, null, 2).replaceAll("\n", "\n  ")}`;
+  yield csv ? csv.header : "[\n";
+  for (let start = 0; start < rows.length; start += size) {
+    const piece = rows.slice(start, start + size).map(record);
+    yield csv ? piece.join("") : `${piece.join(",\n")}${start + size < rows.length ? ",\n" : ""}`;
+  }
+  yield csv ? (rows.length ? "" : "\r\n") : "\n]\n";
 }
 
 class UsageError extends Error {}
@@ -120,6 +140,24 @@ function extraCounts({ counts }) {
   if (Number.isInteger(counts.newsCountries)) lines.push(`News attention: ${counts.newsCountries} countries, in getNewsAttention (not in this export; see the spreadsheet atencao-do-noticiario-por-pais.csv)`);
   if (Number.isInteger(counts.administrativeDivisions)) lines.push(`States and provinces: ${counts.administrativeDivisions}, in getAdministrativeDivisions`);
   return lines.map((line) => `${line}\n`).join("");
+}
+
+/**
+ * Writes text and waits until the stream has taken it. False when the reader closed the pipe (EPIPE); a stand-in
+ * stream that is not a Node.js Writable is written to without waiting.
+ */
+function writeOut(stream, text) {
+  if (!(stream instanceof Writable)) {
+    stream.write(text);
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve, reject) => {
+    stream.write(text, (error) => {
+      if (!error) resolve(true);
+      else if (error.code === "EPIPE") resolve(false);
+      else reject(new Error(`could not write the output: ${error.message}`, { cause: error }));
+    });
+  });
 }
 
 /** Exit codes: 0 success, 1 read/write or integrity failure, 2 invalid usage. */
@@ -176,8 +214,14 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
     }
     const values = loaded.records;
     const layout = format === "csv" ? csvLayout(values) : undefined;
-    const content = format === "json" ? `${JSON.stringify(values, null, 2)}\n` : csvFor(values, layout);
-    const exportSha256 = createHash("sha256").update(content, "utf8").digest("hex");
+    // The hash is taken while the export is written; the provenance gets it once the last piece is out.
+    const hash = createHash("sha256");
+    const pieces = function* () {
+      for (const chunk of exportChunks(values, format, layout)) {
+        hash.update(chunk, "utf8");
+        yield chunk;
+      }
+    };
     const provenance = {
       formatVersion: "1.2.0",
       dataset,
@@ -187,7 +231,7 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
         // The name only: the sidecar travels with the file, and a full path would reveal the user's directories.
         fileName: output === undefined ? null : basename(output),
         recordCount: values.length,
-        exportSha256,
+        exportSha256: null,
         ...(format === "csv" ? {
           encoding: "utf-8",
           delimiter: ",",
@@ -220,8 +264,12 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
       // never leaves a truncated export or an export next to a sidecar that describes another file.
       // A random name opened with "wx" never follows a link or overwrites a file someone else placed there.
       const temporary = `.panorama-${randomUUID()}.tmp`;
-      try { await writeFile(path + temporary, content, { encoding: "utf8", flag: "wx" }); }
-      catch (error) { await rm(path + temporary, { force: true }); throw new Error(`Could not write export: ${error.message}`, { cause: error }); }
+      try {
+        const file = await open(path + temporary, "wx");
+        try { for (const chunk of pieces()) await file.write(chunk, null, "utf8"); }
+        finally { await file.close(); }
+      } catch (error) { await rm(path + temporary, { force: true }); throw new Error(`Could not write export: ${error.message}`, { cause: error }); }
+      provenance.export.exportSha256 = hash.digest("hex");
       try { await writeFile(metadataPath + temporary, `${JSON.stringify(provenance, null, 2)}\n`, { encoding: "utf8", flag: "wx" }); }
       catch (error) {
         await Promise.all([rm(path + temporary, { force: true }), rm(metadataPath + temporary, { force: true })]);
@@ -239,7 +287,9 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
       }
       stdout.write(`Export saved: ${path}\nProvenance saved: ${metadataPath}\n`);
     } else {
-      stdout.write(content);
+      // A reader such as `head` may close the pipe before the end: the export did not reach it, so no provenance.
+      for (const chunk of pieces()) if (!(await writeOut(stdout, chunk))) return 0;
+      const exportSha256 = provenance.export.exportSha256 = hash.digest("hex");
       // A person at a terminal gets one line; a script reading stderr still gets the full provenance JSON.
       if (stderr.isTTY) stderr.write(`Provenance: ${id} ${dataset.version}, ${values.length} records, sha256 ${exportSha256.slice(0, 12)}…. Use --output to save it next to the file.\n`);
       else stderr.write(`${JSON.stringify({ type: "panorama-export-provenance", ...provenance })}\n`);

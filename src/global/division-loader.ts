@@ -28,7 +28,7 @@ export function loadAdministrativeDivisions(identifier: string): Promise<DeepRea
   const code = value.toUpperCase();
   if (/^[A-Z]{2}$/.test(code)) return loadIso2(code);
   return import("./country-data.js").then(({ countries }) => {
-    const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
+    const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
     return country ? loadIso2(country.codes.iso2) : empty();
   });
 }

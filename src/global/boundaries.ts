@@ -7,7 +7,7 @@ import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
 
 /** Natural Earth 1:110m admin-0 boundaries, one per country that has one, in country order. */
-export const countryBoundaries: DeepReadonly<CountryBoundary[]> = freezeSnapshot(boundariesJson as CountryBoundary[]);
+export const countryBoundaries: DeepReadonly<CountryBoundary[]> = /* @__PURE__ */ freezeSnapshot(boundariesJson as CountryBoundary[]);
 export type { CountryBoundary } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";
 
@@ -24,7 +24,7 @@ let boundaryIndex: Map<string, DeepReadonly<CountryBoundary>> | undefined;
 export function getCountryBoundary(identifier: string): DeepReadonly<CountryBoundary> | undefined {
   const value = requireText(identifier, "identifier");
   const code = value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{3}$/.test(value) && candidate.codes.isoNumeric === value));
+  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
   if (!country) return undefined;
   boundaryIndex ??= new Map(countryBoundaries.map((boundary) => [boundary.countryId, boundary]));
   return boundaryIndex.get(country.id);

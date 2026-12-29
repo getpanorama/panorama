@@ -88,7 +88,12 @@ for (const country of countries) {
   if (!Array.isArray(country.neighbourCodes) || !Array.isArray(country.neighbourIds)) {
     fail(`invalid neighbour collections for ${country.codes.iso3}`);
   }
-  if (country.flagEmoji !== null && typeof country.flagEmoji !== "string") fail(`invalid flag emoji for ${country.codes.iso2}`);
+  // The public types promise these fields on every country.
+  if (typeof country.flagEmoji !== "string" || !country.flagEmoji) fail(`invalid flag emoji for ${country.codes.iso2}`);
+  if (typeof country.flagImage !== "string") fail(`missing flag image for ${country.codes.iso2}`);
+  if (!/^\d+$/.test(country.geoNamesId ?? "")) fail(`missing GeoNames ID for ${country.codes.iso2}`);
+  if (!["AF", "AN", "AS", "EU", "NA", "OC", "SA"].includes(country.continent)) fail(`invalid continent for ${country.codes.iso2}`);
+  if (!(typeof country.areaKm2 === "number" && country.areaKm2 >= 0)) fail(`invalid area for ${country.codes.iso2}`);
   if (country.flagImage !== null && country.flagImage !== undefined) {
     if (!/^flags\/[a-z]{2}\.svg$/.test(country.flagImage)) fail(`invalid flag image path for ${country.codes.iso2}`);
     const image = await readFile(resolve(root, geography, country.flagImage));

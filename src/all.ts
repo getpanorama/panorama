@@ -25,6 +25,8 @@ export { getAreaCode, getStatesByAreaCode, getAreaCodesByState, areaCodes, areaC
 export type { AreaCode, AreaCodeState, AreaCodesManifest } from "./brazil/area-codes.js";
 export { getCountryFacts, loadCountryDivisionFacts, loadDivisionFacts } from "./global/facts.js";
 export type { CountryFacts, DatedFigure, DivisionFacts } from "./global/facts.js";
+export { getCountryCodesInRegion, getCountryConventions } from "./global/conventions.js";
+export type { CountryConventions, UnRegion } from "./global/conventions.js";
 export { getBiome, getBiomesByState, getStateBiomes, getBiomeName, biomes, stateBiomes, biomesManifest } from "./brazil/biomes.js";
 export type { Biome, BiomeId, StateBiomes, BiomesManifest } from "./brazil/biomes.js";
 export { getDataset, getSchemaCatalog, listDatasets } from "./public-catalog.js";

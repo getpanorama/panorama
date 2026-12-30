@@ -49,6 +49,7 @@ ES modules with top-level `await`: save as `index.mjs`. Records come frozen; sor
 | 250 countries and territories | `global/countries` |
 | Names in 104 languages | `global/names` |
 | Capitals, population, neighbors | `global/facts` |
+| Week, clock, units, UN regions | `global/conventions` |
 | 172,388 places, 3,803 states | `global/cities/load` |
 | PTAX rates, 10 currencies | `economics/ptax` |
 | Brazilian area codes (DDD) | `brazil/area-codes` |

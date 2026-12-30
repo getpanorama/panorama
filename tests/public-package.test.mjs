@@ -408,6 +408,7 @@ test("root import loads no record snapshots; domain imports load only their own 
     "@getpanorama/data/brazil/area-codes": ["geography/br-area-codes/area-codes.json"],
     "@getpanorama/data/brazil/biomes": ["geography/br-biomes/biomes.json", "geography/br-biomes/states.json"],
     "@getpanorama/data/global/facts": ["geography/global-countries/facts.json"],
+    "@getpanorama/data/global/conventions": ["geography/global-countries/conventions.json"],
     "@getpanorama/data/catalog": [],
   };
   for (const [specifier, expected] of Object.entries(domainRecords)) {
@@ -425,6 +426,7 @@ test("root import loads no record snapshots; domain imports load only their own 
     "geography/global-cities/by-country/*",
     "geography/global-cities/divisions.json",
     "geography/global-countries/boundaries.json",
+    "geography/global-countries/conventions.json",
     "geography/global-countries/facts.json",
     "src/global/country-records.json",
     "trends/weekly-trends/news.json",
@@ -472,7 +474,7 @@ test("/all retains the complete pre-1.0 root export names, plus the country name
     "getAreaCode", "getStatesByAreaCode", "getAreaCodesByState", "areaCodes", "areaCodesManifest",
     "searchCities", "searchAdministrativeDivisions", "loadAdministrativeDivisions",
     "getCountryCapitalNames", "getDemonym", "getHighestPointName", "getDivisionName", "getDivisionCapitalName",
-    "getCountryFacts", "loadCountryDivisionFacts", "loadDivisionFacts",
+    "getCountryFacts", "loadCountryDivisionFacts", "loadDivisionFacts", "getCountryConventions", "getCountryCodesInRegion",
     "getBiome", "getBiomesByState", "getStateBiomes", "getBiomeName", "biomes", "stateBiomes", "biomesManifest",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());
@@ -676,6 +678,7 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
     facts: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/facts.json", import.meta.url), "utf8")),
     names: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/fact-names/pt.json", import.meta.url), "utf8")),
     languageNames: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/language-names/pt.json", import.meta.url), "utf8")),
+    conventions: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/conventions.json", import.meta.url), "utf8")),
   }).replace(/^\ufeff/, "").trimEnd().split("\r\n");
   const factHeader = facts[0].split(";").map((cell) => cell.slice(1, -1));
   const factBrazil = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "BR").map((cell, index) => [factHeader[index], cell]));
@@ -683,6 +686,14 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
   assert.equal(factBrazil.mao_de_direcao, "direita");
   assert.equal(factBrazil.sem_saida_para_o_mar, "não");
   assert.equal(factBrazil.idiomas_oficiais, "português");
+  assert.equal(factBrazil.sub_regiao_onu, "South America");
+  assert.equal(factBrazil.codigo_sub_regiao_onu, "005");
+  assert.equal(factBrazil.primeiro_dia_da_semana, "domingo");
+  assert.equal(factBrazil.fim_de_semana, "sábado, domingo");
+  assert.equal(factBrazil.relogio, "24 horas");
+  assert.equal(factBrazil.casas_decimais_da_moeda, "BRL 2");
+  const factUnitedStates = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "US").map((cell, index) => [factHeader[index], cell]));
+  assert.deepEqual([factUnitedStates.sistema_de_medidas, factUnitedStates.unidade_de_temperatura, factUnitedStates.tamanho_do_papel, factUnitedStates.relogio], ["americano", "Fahrenheit", "Carta (US Letter)", "12 horas"]);
 });
 
 test("the state and place spreadsheets carry the Brazilian state abbreviation and IBGE number (states also region and capital) before the source columns", () => {

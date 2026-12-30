@@ -35,6 +35,41 @@ const localized = countries
 console.log(localized.find((option) => option.value === "DE")); // { value: "DE", name: "Alemanha" }
 ```
 
+## Countries grouped by region
+
+A `<select>` with an `<optgroup>` per UN region (Africa, Americas, Asia, Europe, Oceania), or per subregion.
+
+```js
+import { countries } from "@getpanorama/data/global/countries";
+import { getCountryConventions } from "@getpanorama/data/global/conventions";
+
+const groups = new Map();
+for (const country of countries) {
+  const region = getCountryConventions(country.codes.iso2)?.region?.name ?? "Other";
+  groups.set(region, [...(groups.get(region) ?? []), country.name]);
+}
+console.log([...groups.keys()].sort(), groups.get("Europe")?.length);
+```
+
+## Date picker and units that fit the user's country
+
+The first day of the week, the clock and the units people expect, from the country alone (no locale string needed).
+
+```js
+import { getCountryConventions } from "@getpanorama/data/global/conventions";
+
+const conventions = getCountryConventions("US");
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+if (conventions) {
+  console.log(`Week starts on ${days[conventions.week.firstDay - 1]}`); // Week starts on Sunday
+  const time = new Intl.DateTimeFormat(conventions.locale, { hour: "numeric", minute: "2-digit", hourCycle: conventions.hourCycle, timeZone: "UTC" });
+  console.log(time.format(new Date(Date.UTC(2026, 0, 1, 15, 30)))); // 3:30 PM
+  console.log(conventions.temperatureUnit, conventions.paperSize); // fahrenheit US-Letter
+}
+```
+
+`currencyDigits` gives the decimals of a price input: `getCountryConventions("JP")?.currencyDigits.JPY` is 0.
+
 ## Phone prefix and postal code in an address form
 
 Each country has its calling codes and the shape of its postal code. The pattern checks the shape, not that the code exists.

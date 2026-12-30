@@ -302,6 +302,7 @@ new Intl.NumberFormat(getCountryConventions("CH")?.locale, { style: "currency", 
 - **`hourCycle`** is an Intl value: "h12" (1:00 PM) or "h23" (13:00). Pass it to `Intl.DateTimeFormat`.
 - **Regions** are the UN M49 continental regions (Africa 002, Americas 019, Asia 142, Europe 150, Oceania 009) and their subregions, named in English. Groupings such as Latin America (419) or the European Union are not used. Antarctica's subregion is CLDR's "QO" (Outlying Oceania), not an M49 code.
 - **`locale`** is CLDR's single most likely locale, not the list of languages spoken (that is `languages` in `global/countries`, and official languages are in `global/facts`). Where CLDR has no entry for the country, it is English with the country's code, as CLDR's own rule does ("en-GB", "en-AQ").
+- **Versus `Intl`:** the values are CLDR 49's. Browsers and Node.js ship their own CLDR release, often an older one, so a few can differ: CLDR 49 moved Argentina, Chile, Paraguay, Uruguay and Zambia to the 24-hour clock, while Node.js 26 (CLDR 48) still says 12-hour. Panorama's answer is the same on every runtime.
 - These are common usage, not law: many people in the United Kingdom use metric units, and many offices in Brazil use other paper sizes.
 
 ## Facts from Wikidata and Natural Earth

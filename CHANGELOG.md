@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1
+Docs only.
+
+- Docs: `global/conventions` notes where its CLDR 49 values differ from the older CLDR in browsers and Node.js (the 24-hour clock in Argentina, Chile, Paraguay, Uruguay and Zambia).
+
 ## 1.13.0
 Country conventions from Unicode CLDR: week, clock, units, paper size and UN regions.
 

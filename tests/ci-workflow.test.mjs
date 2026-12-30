@@ -369,11 +369,25 @@ test("protected paths: a roles file that was named but cannot be read stops the 
 });
 
 test("publish.yml: the release job only attaches the checked build's spreadsheets, after publishing", async () => {
-  const release = publish.slice(publish.indexOf("\n  release:\n"));
+  // The job ends at the next blank line before a top-level entry (the comment of the MCP Registry job).
+  const start = publish.indexOf("\n  release:\n");
+  const end = publish.indexOf("\n\n  ", start + 1);
+  const release = publish.slice(start, end < 0 ? undefined : end);
   assert.match(release, /needs: publish/);
   assert.match(release, /permissions:\n {6}contents: write\n {4}steps:/);
   assert.doesNotMatch(release, /checkout@|id-token|environment:|npm |node |secrets\./);
   assert.match(release, /gh release create "v\$VERSION" --repo "\$GITHUB_REPOSITORY" --verify-tag/);
   const build = publish.slice(publish.indexOf("\n  build:\n"), publish.indexOf("\n  publish:\n"));
   assert.match(build, /cp dist-public\/downloads\/\* "\$RUNNER_TEMP\/release\/"/);
+});
+
+test("publish.yml: the MCP Registry job runs only the pinned, verified publisher, after publishing, and cannot fail the release", () => {
+  const job = publish.slice(publish.indexOf("\n  mcp-registry:\n"));
+  assert.match(job, /needs: publish/);
+  assert.match(job, /continue-on-error: true/);
+  assert.match(job, /permissions:\n {6}id-token: write\n {4}env:/);
+  assert.doesNotMatch(job, /checkout@|environment:|npm |secrets\.|releases\/latest/);
+  assert.match(job, /MCP_PUBLISHER_VERSION: v\d+\.\d+\.\d+/);
+  assert.match(job, /cosign verify-blob --bundle/);
+  assert.match(job, /\.\/mcp-publisher login github-oidc/);
 });

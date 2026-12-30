@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.2
+Listed in the official MCP Registry.
+
+- MCP: the package declares its name in the official MCP Registry (`mcpName`: `io.github.getpanorama/data`), and each release is listed there after it reaches npm, so AI clients that browse the registry can find the server.
+
 ## 1.13.1
 Docs only.
 

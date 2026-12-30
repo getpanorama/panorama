@@ -123,7 +123,7 @@ Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`
 
 #### `@getpanorama/data/global/boundaries`
 
-`getCountryBoundary(id)` returns a record whose `geometry` is the country's outline as a GeoJSON Polygon or MultiPolygon; `countryBoundaries`. Data: Natural Earth 1:110m.
+`getCountryBoundary(id)` returns a record whose `geometry` is the country's outline as a GeoJSON Polygon or MultiPolygon; `countryBoundaries`. Data: Natural Earth 1:110m. Some territories are drawn inside their sovereign's outline and have no boundary of their own: France's includes French Guiana, Norway's includes Svalbard, so a point-in-polygon test puts Cayenne in FR.
 
 #### `@getpanorama/data/global/cities`
 
@@ -330,7 +330,7 @@ await getDivisionCapitalName("BR-SP", "ja"); // "サンパウロ"
 - **Where neighbours come from:** `neighboursSource` is `"wikidata"` when Wikidata's shared-border statements (P47) are complete for the country (they hold every pair the map shows), otherwise `"natural-earth"`, from shared edges on the map. Cross-border neighbours always come from the map.
 - **Capitals of divisions:** `capitalId` is Wikidata's. `global/divisions` has no capital of its own; the states spreadsheet falls back on the GeoNames seat (the division's one `PPLA` place) where Wikidata has none, and says which in `fonte_da_capital`.
 - **Populations and areas** are the latest Wikidata figures, preferred rank first; years differ between countries, so compare with care. They are not the World Bank or UN figures.
-- **Names:** in each language's Wikidata labels (`"pt-BR"` uses Brazilian Portuguese labels, then Portuguese). A name Wikidata does not have in that language is `undefined`; coverage varies, from nearly complete in English to a few names in some languages. `getDivisionName` loads every country's division names for that language at once (about 35 to 45 KB gzipped).
+- **Names:** in each language's Wikidata labels (`"pt-BR"` uses Brazilian Portuguese labels, then Portuguese; `"zh"` uses Simplified Chinese labels, then Wikidata's plain Chinese label, which is sometimes in Traditional script: about 470 division and fact names). A name Wikidata does not have in that language is `undefined`; coverage varies, from nearly complete in English to a few names in some languages. `getDivisionName` loads every country's division names for that language at once (about 35 to 45 KB gzipped).
 
 ## Exchange rates (PTAX)
 
@@ -392,6 +392,7 @@ getBiomeName("mata-atlantica", "en"); // "Atlantic Forest"
 
 - `getEuropeanRegionalPopulation` takes a NUTS 3 code or the parent country by Panorama ID, ISO code or NUTS prefix (`EL` is the same as `GR`). A country query returns the NUTS 3 regions observed for 2025.
 - `countryId` links each region to its country record. NUTS regions are statistical areas and do not always match a country's states or provinces.
+- Overseas regions count under their parent country, as Eurostat files them: Guadeloupe, Martinique, Guyane, La Réunion and Mayotte (`FRY1` to `FRY5`) link to France, and Jan Mayen and Svalbard (`NO0B1`, `NO0B2`) to Norway, though `global/countries` has separate records for them (GP, MQ, GF, RE, YT, SJ). Eurostat gives 0 people for Jan Mayen and Svalbard (Svalbard has about 2,500 residents); the value is kept as published.
 
 ## Weekly trends
 

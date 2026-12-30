@@ -312,9 +312,10 @@ const tools = [
         currency: { ...text, description: "USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK or SEK; all (latest only) when omitted." },
         from: { ...text, description: "YYYY-MM-DD" },
         to: { ...text, description: "YYYY-MM-DD" },
+        quotes: { type: "boolean", description: "false: the summary only, without each day's quote (for averages over long ranges)." },
       },
     },
-    async run({ currency, from, to }, api) {
+    async run({ currency, from, to, quotes: withQuotes }, api) {
       const ptax = await api.ptax();
       const code = currency ? (currencyWords[normalize(currency)] ?? String(currency).trim().toUpperCase()) : undefined;
       const known = [...new Set(ptax.getCurrencyQuotes().map((quote) => quote.baseCurrency))];
@@ -345,7 +346,7 @@ const tools = [
           return { mean: round(values.reduce((sum, value) => sum + value, 0) / values.length), min: Math.min(...values), max: Math.max(...values), first: values[0], last: values.at(-1) };
         };
         const summary = { rateSell: summaryOf("rateSell"), rateBuy: summaryOf("rateBuy") };
-        return { data: { currency: code, quoteCurrency: "BRL", ...(bulletins.length === 1 ? { bulletinType: bulletins[0] } : {}), coverage, ...(note ? { note } : {}), count: history.length, summary, quotes }, datasets: ["bcb-ptax"] };
+        return { data: { currency: code, quoteCurrency: "BRL", ...(bulletins.length === 1 ? { bulletinType: bulletins[0] } : {}), coverage, ...(note ? { note } : {}), count: history.length, summary, ...(withQuotes === false ? {} : { quotes }) }, datasets: ["bcb-ptax"] };
       }
       return { data: ptax.getCurrencyQuotes(code), datasets: ["bcb-ptax"] };
     },
@@ -565,6 +566,7 @@ function invalidArguments(tool, args) {
     if (schema.type === "integer" && (!Number.isInteger(value) || (schema.minimum !== undefined && value < schema.minimum) || (schema.maximum !== undefined && value > schema.maximum))) {
       return `${name} must be an integer${schema.minimum !== undefined ? ` from ${schema.minimum}` : ""}${schema.maximum !== undefined ? ` to ${schema.maximum}` : ""}.`;
     }
+    if (schema.type === "boolean" && typeof value !== "boolean") return `${name} must be true or false.`;
     if (schema.type === "array" && (!Array.isArray(value) || value.some((item) => typeof item !== "string"))) return `${name} must be a list of strings.`;
     if (schema.enum && !schema.enum.includes(value)) return `${name} must be one of ${schema.enum.join(", ")}.`;
   }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0
+Shorter PTAX answers for agents, apostrophe search, documented source limits.
+
+- MCP: `get_exchange_rates` takes `quotes: false` to return only the summary of a history (a year of daily quotes is about 15 KB of an agent's context).
+- Search: a space typed where a name has an apostrophe finds it ("Santa Bárbara D Oeste" finds Santa Bárbara d'Oeste).
+- CLI: a negative `--limit` gets the range error instead of "Missing value".
+- Data: news attention maps GDELT's codes for Wake, Palmyra and Johnston atolls to the United States Minor Outlying Islands (from the next weekly import).
+- Docs: limitations of the sources: territories inside their sovereign's boundary, Eurostat's overseas regions and Svalbard, Traditional script in some Chinese names.
+
 ## 1.14.0
 Fixes from a full audit: country names work everywhere, fairer news counts, clearer MCP answers.
 

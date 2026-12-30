@@ -34,5 +34,9 @@ export function nameMatchRank(name: string, query: string): number {
   if (name === query) return 0;
   if (name.startsWith(query)) return 1;
   if (name.split(/[\s\-'(),.]+/).some((word) => word.startsWith(query))) return 2;
-  return name.includes(query) ? 3 : 4;
+  if (name.includes(query)) return 3;
+  // Apostrophes are dropped ("d'Oeste" is "doeste"), so a space typed in their place ("D Oeste") would miss: compare
+  // without spaces as a last resort, ranked as a partial match.
+  const [bareName, bareQuery] = [name.replace(/ /g, ""), query.replace(/ /g, "")];
+  return bareQuery && bareQuery !== query && bareName.includes(bareQuery) ? 3 : 4;
 }

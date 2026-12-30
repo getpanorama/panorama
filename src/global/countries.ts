@@ -3,21 +3,15 @@ import { countries } from "./country-data.js";
 import type { CountryOrArea } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
+import { aliasedCode } from "./country-aliases.js";
 
 export type PanoramaLocale = "pt-BR" | "en";
-export interface CountryQueryOptions { locale?: PanoramaLocale | undefined; }
+/** `"pt-BR"` (or `"pt-br"`, `"pt_BR"`, `"pt"`) for Brazilian Portuguese names; any other string gives the English name. */
+export interface CountryQueryOptions { locale?: PanoramaLocale | (string & {}) | undefined; }
 function normalize(value: string): string {
   // Straight and curly apostrophes are the same letter to a reader: "Côte d'Ivoire" finds "Côte d’Ivoire". NFKD folds
   // fullwidth letters ("Ｂｒａｚｉｌ"), and the Turkish dotless "ı" folds to "i", as in global/names.
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2018\u2019\u02bc`´]/g, "'").trim().toLocaleLowerCase("en").replace(/ı/g, "i");
-}
-// Common names and abbreviations that are not ISO codes or snapshot names, in English and Portuguese, keyed as
-// `aliasKey` writes them. Constituent countries of the United Kingdom resolve to it.
-const countryAliases: Readonly<Record<string, string>> = { uae: "AE", drc: "CD", ksa: "SA", scotland: "GB", wales: "GB", "northern ireland": "GB", "holy see": "VA", "the gambia": "GM", "the bahamas": "BS", "czech republic": "CZ", palestine: "PS", holanda: "NL", inglaterra: "GB", escocia: "GB", "pais de gales": "GB", "irlanda do norte": "GB", "gra-bretanha": "GB", "gra bretanha": "GB", eua: "US", "estados unidos da america": "US", "coreia do sul": "KR", "coreia do norte": "KP", birmania: "MM", suazilandia: "SZ", "costa do marfim": "CI", "republica tcheca": "CZ", "republica checa": "CZ", tchequia: "CZ", russia: "RU", uk: "GB", "great britain": "GB", britain: "GB", england: "GB", holland: "NL", usa: "US", burma: "MM", swaziland: "SZ", "cape verde": "CV", "east timor": "TL", "ivory coast": "CI", "cote divoire": "CI", "cote d ivoire": "CI" };
-const aliasKey = (value: string): string => normalize(value).replace(/'/g, "");
-function aliasedCode(value: string): string | undefined {
-  const key = aliasKey(value);
-  return Object.hasOwn(countryAliases, key) ? countryAliases[key] : undefined;
 }
 /**
  * The CLDR "pt" (Brazilian Portuguese) name first; Natural Earth's where CLDR has none or uses a disambiguation form
@@ -29,7 +23,7 @@ function brazilianPortugueseName(country: DeepReadonly<CountryOrArea>): string {
   if (cldr && !(naturalEarth && /\s-\s|\(|, RAE /.test(cldr))) return cldr;
   return naturalEarth ?? cldr ?? country.name;
 }
-function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: PanoramaLocale): DeepReadonly<CountryOrArea> {
+function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: string): DeepReadonly<CountryOrArea> {
   if (!locale) return country;
   // JavaScript callers often pass "pt-br", "pt_BR" or "pt"; anything else gets the English name.
   const name = /^pt(?:[-_]br)?$/i.test(String(locale)) ? brazilianPortugueseName(country) : country.name;

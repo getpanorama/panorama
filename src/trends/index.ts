@@ -2,6 +2,7 @@
 // What the world read and what the news covered last week. A weekly snapshot: `weeklyTrendsManifest.referencePeriod`
 // gives the week.
 import { countries } from "../global/country-data.js";
+import { aliasedCode } from "../global/country-aliases.js";
 import { newsAttention, weeklyTrendsManifest, wikipediaTrends } from "./data.js";
 import type { NewsAttention, WikipediaTrend } from "./data.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -9,7 +10,7 @@ import { requireText } from "../shared/input.js";
 
 function countryIdOf(identifier: string): string | undefined {
   const value = requireText(identifier, "country");
-  const code = value.toUpperCase();
+  const code = aliasedCode(value) ?? value.toUpperCase();
   return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")))?.id;
 }
 

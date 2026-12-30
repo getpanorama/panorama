@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.14.0
+Fixes from a full audit: country names work everywhere, fairer news counts, clearer MCP answers.
+
+- Data: weekly news attention now counts GDELT's older codes for Serbia (RB) and the Gaza Strip (GZ), which were dropped (about two thirds of Serbia's articles on some days); codes no table maps are reported by the importer. Week of 2026-12-21 to 2026-12-27.
+- Data: places that share a name, state and population but lie in different second-level divisions or more than 10 km apart are no longer removed as GeoNames duplicates (Nocatee, Florida: two places 328 km apart); 43 places are back.
+- Data: the `global/facts` limitations say that official languages include languages official in part of a country only (the United States lists Spanish and Hawaiian, not English, as Wikidata has it).
+- Spreadsheets: in `em-alta-na-wikipedia.csv` and `atencao-do-noticiario-por-pais.csv`, `vezes_o_normal` is empty where `base_pequena` is `sim`, so sorting by it shows real spikes first (the library keeps the number); `lista` says `por país`, with the accent (was `por pais`).
+- Countries: every function that takes a country now accepts the common names and abbreviations `getCountry` accepts (`"UK"`, `"USA"`, `"EUA"`, `"Holland"`): divisions, cities, facts, names, conventions, boundaries and trends returned nothing for them.
+- `getCountryCodesInRegion("5")` reads it as `"005"`.
+- TypeScript: `locale` in country options accepts any string, as the code always did (`navigator.language`).
+- MCP: `find_places` gives each place's UTC offset and local time at the time of the call; `translate_names` takes country codes and names as the other tools do; clearer descriptions (PTAX history is the 12 months before the snapshot; biomes are per state). The MCP Registry entry has a title, a website and a description that names what the data covers.
+- Docs: `getCountryBoundary` returns a record with a GeoJSON `geometry`; what each dataset's `contentSha256` covers.
+- MCP: the server reads each message once and caps it at 4 MiB; a longer line gets a parse error and the session goes on (a client that never sent a newline could make it slow and large).
+- CLI: error messages show control characters typed in arguments as `\u` escapes instead of sending them to the terminal.
+- Publish workflow: refuses a version input that is not a plain semver.
+
 ## 1.13.3
 Listed in the official MCP Registry.
 

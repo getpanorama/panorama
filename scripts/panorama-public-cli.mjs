@@ -226,7 +226,9 @@ export async function runPublicCli(context) {
   try {
     return await run({ cwd: process.cwd(), stdout: process.stdout, ...context, stderr });
   } catch (error) {
-    stderr.write(`${error instanceof UsageError ? `${error.message}\nRun "${error.help}" for usage.` : `Error: ${error.message}`}\n`);
+    // Messages may quote what was typed: control characters (terminal escapes) are shown as \u escapes, never sent raw.
+    const message = String(error.message).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    stderr.write(`${error instanceof UsageError ? `${message}\nRun "${error.help}" for usage.` : `Error: ${message}`}\n`);
     return error instanceof UsageError ? 2 : 1;
   }
 }

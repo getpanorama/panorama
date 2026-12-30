@@ -449,6 +449,7 @@ const countryLimitations = [
   `landlocked is null where Wikidata does not class the country as landlocked and Natural Earth can tell neither way (${landlockedUnknown.join(", ") || "none"}): Wikidata's class is incomplete, so null is not false.`,
   "population is Wikidata's latest sourced figure (preferred, or normal with a reference), not always the one Wikidata ranks preferred; its year and method vary by country (census, estimate), so figures are not comparable as one series.",
   "officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.",
+  "officialLanguages include languages official in part of a country only, because Wikidata uses the same qualifier (P518) for regions (Belgium's three languages) and for single territories (Spanish in Puerto Rico): the United States lists Spanish, Hawaiian, Samoan, Chamorro and Carolinian, and not English, which Wikidata ranks deprecated at the federal level.",
   `Name coverage varies by locale: capitals named in ${coverage("countries", "capital")} countries, demonyms in ${coverage("countries", "demonym")}, highest points in ${coverage("countries", "highestPoint")} per locale. ${unlabelled.join(", ")} ${unlabelled.length === 1 ? "has" : "have"} no labels on Wikidata, so no names; "ca-ES-valencia" has none of its own and uses Catalan's.`,
 ];
 const divisionTransformations = [

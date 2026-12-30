@@ -2,6 +2,7 @@
 // States, provinces and regions on their own, without the 172,000 places: a browser form that lists a country's
 // states imports this subpath (under 1 MB of data) instead of global/cities (about 19 MB).
 import divisionsJson from "../../datasets/geography/global-cities/divisions.json" with { type: "json" };
+import { aliasedCode } from "./country-aliases.js";
 import { countries } from "./country-data.js";
 import type { AdministrativeDivision, GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -14,7 +15,7 @@ export type { DeepReadonly } from "../shared/immutable.js";
 
 function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
-  const code = value.toUpperCase();
+  const code = aliasedCode(value) ?? value.toUpperCase();
   return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
 }
 

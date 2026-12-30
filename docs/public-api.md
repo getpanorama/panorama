@@ -123,7 +123,7 @@ Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`
 
 #### `@getpanorama/data/global/boundaries`
 
-`getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries`. Data: Natural Earth 1:110m.
+`getCountryBoundary(id)` returns a record whose `geometry` is the country's outline as a GeoJSON Polygon or MultiPolygon; `countryBoundaries`. Data: Natural Earth 1:110m.
 
 #### `@getpanorama/data/global/cities`
 
@@ -151,7 +151,7 @@ Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`
 
 #### `@getpanorama/data/global/conventions`
 
-`getCountryConventions(iso2)`: UN M49 region and subregion, most likely locale, first day of the week and weekend, 12- or 24-hour clock, measurement system, temperature unit, paper size and the decimal digits of each currency; `getCountryCodesInRegion(m49)`: the countries in a region or subregion. Both synchronous; codes as in `global/facts`. Data: Unicode CLDR.
+`getCountryConventions(iso2)`: UN M49 region and subregion, most likely locale, first day of the week and weekend, 12- or 24-hour clock, measurement system, temperature unit, paper size and the decimal digits of each currency; `getCountryCodesInRegion(m49)`: the countries in a region or subregion (`"005"` or `"5"`). Both synchronous; codes as in `global/facts`. Data: Unicode CLDR.
 
 #### `@getpanorama/data/brazil/biomes`
 
@@ -228,7 +228,7 @@ The clone is the application's copy, not an update to the snapshot. For a projec
 Countries also carry `callingCodes` (`["+55"]`), `topLevelDomain` (`".br"`) and `postalCode` (`{ format: "#####-###", pattern: "^(?:\\d{5}-\\d{3})$" }`, or `null`), all from GeoNames.
 
 - **Names:** without `locale`, `name` is the modern English name from CLDR (`names.cldrEnglish`: "Türkiye", "Czechia", "Côte d’Ivoire"), or Natural Earth's where CLDR uses a disambiguation form. The older forms stay in `names` and in search ("Turkey" still finds Türkiye).
-- **`locale: "pt-BR"`** uses the Brazilian Portuguese name from Unicode CLDR (`names.cldrPortuguese`, 250 countries and territories): `AM` is "Armênia", `SG` "Singapura". Where CLDR has no name, or uses a disambiguation form ("Congo - Kinshasa", "Mianmar (Birmânia)"), the Natural Earth 1:110m name is used instead (`names.naturalEarthPortuguese`). `locale` changes only `name`: other fields stay as the source has them (`capital` is still "Brasilia"). Any other `locale` value (`"fr"`, `"en-US"`, `"pt-PT"`) gives the English name without an error, so code that passes the user's locale keeps working (TypeScript allows only `"pt-BR"` and `"en"`). For other languages, including European Portuguese, use [`global/names`](#country-names-in-other-languages).
+- **`locale: "pt-BR"`** uses the Brazilian Portuguese name from Unicode CLDR (`names.cldrPortuguese`, 250 countries and territories): `AM` is "Armênia", `SG` "Singapura". Where CLDR has no name, or uses a disambiguation form ("Congo - Kinshasa", "Mianmar (Birmânia)"), the Natural Earth 1:110m name is used instead (`names.naturalEarthPortuguese`). `locale` changes only `name`: other fields stay as the source has them (`capital` is still "Brasilia"). `"pt-br"`, `"pt_BR"` and `"pt"` work too. Any other `locale` string (`"fr"`, `"en-US"`, `"pt-PT"`) gives the English name without an error, so code that passes the user's locale (`navigator.language`) keeps working, in TypeScript too. For other languages, including European Portuguese, use [`global/names`](#country-names-in-other-languages).
 - **Search:** `searchCountries` ignores case and accents and also searches the CLDR names: "singapura", "SINGAPURA" and "Armênia" find the country, and so does "singapore". Exact names and exact ISO codes (`"US"`, `"USA"`) come first, then names that start with the query, then any match.
 - **Aliases:** `getCountry` and `searchCountries` also know a short list of common abbreviations and alternative names that are not ISO codes, in English and Portuguese: `"UK"`, `"Great Britain"`, `"EUA"`, `"UAE"`, `"DRC"`, `"Holland"`, `"Burma"`, `"Ivory Coast"`, `"Czech Republic"`, `"Coreia do Sul"` and others. `getCountry("UK")` returns the United Kingdom, and `searchCountries("eua")` puts the United States first. England, Scotland, Wales and Northern Ireland (also in Portuguese) give the United Kingdom, not a record of their own. ISO codes always win, and a plain country name is still not a `getCountry` identifier: search for it. The MCP server resolves countries with the same list.
 - **Time zones:** `timeZones` lists the country's IANA time zones (tzdata 2026f, `zone.tab`), such as `"America/Sao_Paulo"`, in `zone.tab` order: the first is not the main one (Brazil's starts with `America/Noronha`); use them directly with `Intl.DateTimeFormat`. A zone newer than the runtime's tzdata is refused by its `Intl`: `America/Coyhaique` (tzdata 2025b) throws `RangeError` on Node.js 22.12.0 (checked in CI) and works with tzdata 2025b or newer (`process.versions.tz`). It is empty where `zone.tab` does not list the code (for example, `XK`).

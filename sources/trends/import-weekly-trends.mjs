@@ -140,7 +140,11 @@ const countryInfoBytes = (await fetchSource("https://download.geonames.org/expor
 record("geonames:countryInfo", countryInfoBytes);
 const fipsToIso = new Map(countryInfoBytes.toString("utf8").split("\n").filter((line) => line && !line.startsWith("#"))
   .map((line) => line.split("\t")).filter((fields) => fields[3]).map((fields) => [fields[3], fields[0]]));
+// GDELT also uses older FIPS codes GeoNames no longer lists: RB for Serbia (GeoNames: RI) and GZ for the Gaza Strip
+// (Palestine, GeoNames: WE). Left unmapped, their events were dropped.
+for (const [fips, iso2] of [["RB", "RS"], ["GZ", "PS"]]) if (!fipsToIso.has(fips)) fipsToIso.set(fips, iso2);
 const attention = new Map();
+const unmapped = new Map();
 const temporary = await mkdtemp(join(tmpdir(), "panorama-gdelt-"));
 try {
   for (const day of weeks.flat()) {
@@ -157,6 +161,8 @@ try {
       rows += 1;
       const country = countryByIso2.get(fipsToIso.get(fields[51]));
       const articles = Number(fields[33]);
+      // A code no table maps is counted, so a new one shows in the import log instead of vanishing (OS/OC are oceans).
+      if (!country && fields[51] && Number.isFinite(articles)) unmapped.set(fields[51], (unmapped.get(fields[51]) ?? 0) + articles);
       const tone = Number(fields[34]);
       if (!country || !Number.isFinite(articles) || articles < 0 || !Number.isFinite(tone)) continue;
       const entry = attention.get(country.codes.iso2) ?? { country, events: 0, articles: 0, toneSum: 0, weeklyArticles: Array(weeks.length).fill(0) };
@@ -173,6 +179,8 @@ try {
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }
+const unmappedTop = [...unmapped].filter(([code]) => !["OS", "OC"].includes(code)).sort((a, b) => b[1] - a[1]).slice(0, 5);
+if (unmappedTop.length) console.warn(`GDELT country codes left out (articles): ${unmappedTop.map(([code, n]) => `${code} ${n}`).join(", ")}`);
 const news = [...attention.values()].filter((entry) => entry.articles > 0)
   .map(({ country, events, articles, toneSum, weeklyArticles }) => ({ countryCode: country.codes.iso2, countryId: country.id, events, articles, averageTone: Math.round((toneSum / articles) * 100) / 100, weeklyArticles, baselineRatio: baselineRatio(weeklyArticles) }))
   .sort((a, b) => b.articles - a.articles || (a.countryCode < b.countryCode ? -1 : 1));
@@ -218,7 +226,7 @@ const manifest = withDistributionMetadata(oldManifest, {
     "observations.json, scope \"country\": for each country, the daily top lists by country of the seven days are summed per article (views_ceil), keeping Wikipedia editions only; the 20 articles with most views are kept.",
     "Both lists leave out the main page and pages outside the main namespace (special pages, portals, talk and project pages), using each wiki's namespace names and aliases.",
     "observations.json, scope \"language\": weeklyViews holds each article's exact views (all access methods, user traffic, from the per-article pageviews endpoint) in the four weeks before the reference week and in the reference week, oldest first; baselineRatio is the last of them divided by the average of the four before, rounded to two decimals. Country lists have no daily series, so both are null there.",
-    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals.",
+    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo, plus RB for Serbia and GZ for the Gaza Strip, older codes GDELT still uses): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals.",
   ],
   limitations: [
     "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",

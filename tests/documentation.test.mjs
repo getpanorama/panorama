@@ -153,7 +153,7 @@ test("the MCP Registry name in package.json is the one the Publish workflow list
   const workflow = await read(".github/workflows/publish.yml");
   assert.equal(packageJson.mcpName, "io.github.getpanorama/data");
   assert.ok(workflow.includes(`name: "${packageJson.mcpName}"`), "publish.yml lists another server name");
-  const description = /description: "([^"]+)",\n\s+repository:/.exec(workflow)?.[1];
+  const description = /description: "([^"]+)",\n\s+websiteUrl:/.exec(workflow)?.[1];
   assert.ok(description && description.length <= 100, "the registry refuses descriptions over 100 characters");
   assert.match(workflow, /packageArguments: \[\{ type: "positional", value: "mcp" \}\]/, "the server starts with `npx @getpanorama/data mcp`");
 });

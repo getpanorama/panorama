@@ -33,6 +33,8 @@ export function getCountryConventions(code: string): DeepReadonly<CountryConvent
  * @example getCountryCodesInRegion("005").length // 16
  */
 export function getCountryCodesInRegion(code: string): readonly string[] {
-  const wanted = requireText(code, "code").trim().toUpperCase();
+  const text = requireText(code, "code").trim().toUpperCase();
+  // M49 codes are three digits; "5" means "005", as numeric country codes do elsewhere.
+  const wanted = /^\d{1,2}$/.test(text) ? text.padStart(3, "0") : text;
   return Object.freeze(Object.keys(conventions).filter((iso2) => conventions[iso2]?.region?.code === wanted || conventions[iso2]?.subregion?.code === wanted));
 }

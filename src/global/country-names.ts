@@ -3,6 +3,7 @@
 // country records and no name file: each kind and language is its own chunk, loaded by the first call that asks for it.
 import { countryNameLoaders, currencyNameLoaders, languageNameLoaders } from "./country-name-loaders.js";
 import { freezeSnapshot } from "../shared/immutable.js";
+import { aliasedCode } from "./country-aliases.js";
 import { countryIso2 } from "./country-code.js";
 import { requireText } from "../shared/input.js";
 import { legacyLanguages, resolveLocale } from "../shared/locale.js";
@@ -148,6 +149,9 @@ export async function findCountryCodeByName(name: string, locale: string): Promi
   const wanted = normalize(requireText(name, "name"));
   const names = await loadCountryNames(locale);
   if (!names || !wanted) return undefined;
+  // Common names and abbreviations ("UK", "USA", "EUA") answer in every locale, as in getCountry.
+  const aliased = aliasedCode(name);
+  if (aliased && Object.hasOwn(names, aliased)) return aliased;
   const exact = Object.keys(names).find((code) => normalize(names[code]!) === wanted);
   if (exact || resolveCountryNameLocale(locale)?.split("-")[0] !== "en") return exact;
   // CLDR's English short forms ("St. Lucia", "Bosnia & Herzegovina", "Myanmar (Burma)") also answer to the spelled-out

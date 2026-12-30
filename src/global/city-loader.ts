@@ -2,6 +2,7 @@
 // Loads one country's places on demand. Importing this module loads no place file: each country's file is its own chunk.
 // An ISO alpha-2 code needs nothing else; the country table (about 270 KB) loads only for other identifiers.
 import { cityLoaders } from "./city-loaders.js";
+import { aliasedCode } from "./country-aliases.js";
 import { expandPlaces } from "./place-format.js";
 import type { GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -24,7 +25,7 @@ export function loadCities(identifier: string): Promise<DeepReadonly<GlobalCity[
   let value: string;
   // A bad argument rejects the promise instead of throwing before it exists, so loadCities(x).catch(...) sees it.
   try { value = requireText(identifier, "identifier"); } catch (error) { return Promise.reject(error); }
-  const code = value.toUpperCase();
+  const code = aliasedCode(value) ?? value.toUpperCase();
   if (/^[A-Z]{2}$/.test(code)) return loadIso2(code);
   return import("./country-data.js").then(({ countries }) => {
     const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));

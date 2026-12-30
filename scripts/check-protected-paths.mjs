@@ -26,7 +26,9 @@ export const protectedPaths = [
 
 /** Maintainers of the project: organization members and owners. Keep the organization limited to maintainers. */
 const maintainerAssociations = new Set(["OWNER", "MEMBER"]);
-const reviewerAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+// COLLABORATOR also covers outside collaborators with read or triage access: such a reviewer counts only through a role
+// of write or above (reviewerRoles), read from the collaborator permission API.
+const reviewerAssociations = new Set(["OWNER", "MEMBER"]);
 /** The same two levels as repository roles, which do not depend on whether organization membership is public. */
 const maintainerRoles = new Set(["admin", "maintain"]);
 const reviewerRoles = new Set(["admin", "maintain", "write"]);

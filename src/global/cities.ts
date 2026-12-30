@@ -2,6 +2,7 @@
 // Every place at once (about 19 MB, 172,000 records). In a browser, use global/cities/load for one country at a time
 // and global/divisions for states and provinces.
 import { cityFiles } from "./city-files.js";
+import { aliasedCode } from "./country-aliases.js";
 import { expandPlaces } from "./place-format.js";
 import citiesManifestJson from "../../datasets/geography/global-cities/manifest.json" with { type: "json" };
 import { countries } from "./country-data.js";
@@ -47,6 +48,6 @@ export function getCitiesByCountry(identifier: string): DeepReadonly<GlobalCity[
 
 function findCountry(identifier: string) {
   const value = requireText(identifier, "identifier");
-  const code = value.toUpperCase();
+  const code = aliasedCode(value) ?? value.toUpperCase();
   return countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
 }

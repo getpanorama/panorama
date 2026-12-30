@@ -1,1 +1,1 @@
-{"MC.00":{"wikidataId":null,"capitalId":null,"neighbours":[],"neighboursSource":"natural-earth","crossBorderNeighbours":null,"coastal":true,"areaKm2":null,"population":null}}
+{"MC.00":{"wikidataId":"Q55115","capitalId":null,"neighbours":[],"neighboursSource":"natural-earth","crossBorderNeighbours":["FR.93"],"coastal":true,"areaKm2":0.2,"population":{"value":975,"year":2008}}}

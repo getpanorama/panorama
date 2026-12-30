@@ -32,10 +32,11 @@ Install size is about 33 MB, most of it places and the names of states and provi
 | `trends` | about 125 KB for Wikipedia trends, about 50 KB for news attention alone; the country catalog included |
 | `brazil/area-codes` | about 2 KB |
 | `global/facts` | about 8 KB for country facts (`getCountryFacts`); division facts add one country per call (Brazil: about 1 KB, the United States: about 2 KB) |
-| `global/names` facts | capitals, demonyms and highest points: about 4 KB per language; division, division-capital and division demonym names: about 35 to 45 KB per language (every country's divisions at once) |
+| `loadDivisionFacts` alone | about 9 KB without the country facts, plus one country per call (Brazil: about 1 KB) |
+| `global/names` facts | `getCountryCapitalNames` or `getHighestPointName`: about 4 KB, plus about 4 KB per language; `getDivisionName` or `getDivisionCapitalName`: about 7 KB, plus about 35 to 45 KB per language (every country's divisions at once); `getDemonym` (countries and divisions): about 9 KB, plus the files of what you ask for |
 | `brazil/biomes` | about 4 KB, names in every language included |
 
-A bundler emits the per-country files of `global/cities/load` and `global/divisions/load` as separate chunks (about 475 files); the browser downloads only the countries you load, and warnings about large chunks refer to those lazy files.
+A bundler emits the per-country files of `global/cities/load` and `global/divisions/load` as separate chunks (about 475 files); the browser downloads only the countries you load, and warnings about large chunks refer to those lazy files. esbuild with `--splitting` also emits a chunk for every name file `global/names` can load (about 750 files, every language), even when you import only `getCountryName`; they stay on disk, and the browser downloads only the languages you call.
 
 For cities, use `global/cities/load`: `loadCities("BR")` loads one country only when you ask, and it is the right choice in the browser. `global/cities` loads every place at once (about 19 MB of JSON before compression) and returns them without `await`; use it in scripts and servers that query many countries. For states and provinces alone, `global/divisions` loads no places; in the browser, `loadAdministrativeDivisions("BR")` from `global/divisions/load` loads only the country you ask for.
 
@@ -51,37 +52,86 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 
 ### Coming from another package
 
-| You wrote | With Panorama |
-|---|---|
-| `countries.getName("DE", "pt")` (i18n-iso-countries) | `await getCountryName("DE", "pt")` from `global/names` |
-| `countries.getAlpha2Code("Alemanha", "pt")` | `await findCountryCodeByName("Alemanha", "pt")` |
-| `countries.alpha3ToAlpha2("DEU")` | `getCountry("DEU")?.codes.iso2` from `global/countries` |
-| `State.getStatesOfCountry("BR")` (country-state-city) | `await loadAdministrativeDivisions("BR")` from `global/divisions/load` |
-| `City.getCitiesOfState("BR", "SP")` | `(await loadCities("BR")).filter((city) => city.administrativeCodes.level1 === "27")`, or `searchCities("BR", query, { division: "SP" })` |
-| `ct.getCountry("BR").timezones` (countries-and-timezones) | `getCountry("BR")?.timeZones` |
+- `countries.getName("DE", "pt")` (i18n-iso-countries) becomes `await getCountryName("DE", "pt")` from `global/names`
+- `countries.getAlpha2Code("Alemanha", "pt")` becomes `await findCountryCodeByName("Alemanha", "pt")`
+- `countries.alpha3ToAlpha2("DEU")` becomes `getCountry("DEU")?.codes.iso2` from `global/countries`
+- `State.getStatesOfCountry("BR")` (country-state-city) becomes `await loadAdministrativeDivisions("BR")` from `global/divisions/load`
+- `City.getCitiesOfState("BR", "SP")` becomes `(await loadCities("BR")).filter((city) => city.administrativeCodes.level1 === "27")`, or `searchCities("BR", query, { division: "SP" })`
+- `ct.getCountry("BR").timezones` (countries-and-timezones) becomes `getCountry("BR")?.timeZones`
 
 ## Entry points
 
-| Import | Functions/data | Dataset |
-|---|---|---|
-| `@getpanorama/data` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` and the `PublicDataset` type; loads no record snapshots | catalog of the seven included datasets |
-| `@getpanorama/data/all` | Gathers the public exports kept from before the light root | every public domain |
-| `@getpanorama/data/global/countries` | `getCountry(id, options?)` by Panorama ID, ISO-2, ISO-3 or numeric code (`"076"` or `"76"`); `searchCountries(name, options?)`; `getCountriesByCallingCode("+351")`; `getCountriesByCurrency("EUR")`; `countries`, `countriesManifest` | Natural Earth + GeoNames |
-| `@getpanorama/data/global` | the same exports as `global/countries`, kept for compatibility; prefer `global/countries` | Natural Earth + GeoNames |
-| `@getpanorama/data/global/data` | data only: `countries`, `countriesManifest` | Natural Earth + GeoNames |
-| `@getpanorama/data/global/names` | Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`, `loadCountryNames(locale)`. Currencies: `getCurrencyName(code, locale)`, `loadCurrencyNames(locale)`. Languages: `getLanguageName(code, locale)`, `loadLanguageNames(locale)`. Facts (Wikidata labels): `getCountryCapitalNames(iso2, locale)`, `getDemonym(iso2OrDivisionCode, locale)`, `getHighestPointName(iso2, locale)`, `getDivisionName(code, locale)`, `getDivisionCapitalName(code, locale)`. Also `resolveCountryNameLocale(locale)`, `countryNameLocales`; loads one file per kind and language, and the country records only when an English name is not in CLDR | Unicode CLDR |
-| `@getpanorama/data/global/cities/load` | `loadCities(country)` returns a promise of one country's places, and loads only that country (with an ISO alpha-2 code it loads nothing else; other codes also load the country catalog); `searchCities(country, query, { division? })` finds them by name; `cityCountryCodes` | GeoNames |
-| `@getpanorama/data/global/divisions/load` | `loadAdministrativeDivisions(country)` returns a promise of one country's states and provinces, equal to `getAdministrativeDivisions` (equal values, not the same objects: compare by `code`), and loads only that country; with an ISO alpha-2 code it loads nothing else | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
-| `@getpanorama/data/global/divisions` | `getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `searchAdministrativeDivisions(query, country?)` by name, `administrativeDivisions`: states and provinces without the places | GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2 |
-| `@getpanorama/data/global/boundaries` | `getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries` | Natural Earth 1:110m |
-| `@getpanorama/data/global/cities` | `getCitiesByCountry`, `cities`, `citiesManifest` (every place at once); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `searchAdministrativeDivisions`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)` | GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes` |
-| `@getpanorama/data/economics/ptax` | `getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest` | Central Bank of Brazil PTAX |
-| `@getpanorama/data/europe` | `getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest` | Eurostat NUTS 3 |
-| `@getpanorama/data/trends` | `getWikipediaTrends(language)`, `getCountryWikipediaTrends(country)`, `getNewsAttention(country?)`, `wikipediaTrendLanguages`, `wikipediaTrends`, `newsAttention`, `weeklyTrendsManifest` | Wikimedia pageviews + GDELT |
-| `@getpanorama/data/brazil/area-codes` | `getAreaCode(code)`, `getStatesByAreaCode(code)`, `getAreaCodesByState(state)`, `areaCodes`, `areaCodesManifest` | Anatel |
-| `@getpanorama/data/global/facts` | `getCountryFacts(iso2)`: official languages, driving side, landlocked, highest point and elevation, population with its year, capital and Wikidata IDs (synchronous); `loadCountryDivisionFacts(iso2)` and `loadDivisionFacts(code)` (`"BR.27"` or `"BR-SP"`): capital, bordering divisions and their source, cross-border neighbours, coastal, area, population with its year (promises, one country per file). Names are in `global/names` | Wikidata (CC0), Natural Earth admin-1 |
-| `@getpanorama/data/brazil/biomes` | `getBiomesByState(state)`, `getBiome(idOrName)`, `getStateBiomes(state)`, `getBiomeName(biome, locale)`, `biomes`, `stateBiomes`, `biomesManifest`: the six biomes and the states each lies in | Panorama (manually compiled, CC0), Wikidata names |
-| `@getpanorama/data/catalog` | `listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` | metadata of the seven included datasets only |
+#### `@getpanorama/data`
+
+`listDatasets()`, `getDataset(id)`, `getSchemaCatalog()` and the `PublicDataset` type; loads no record snapshots. Data: catalog of the seven included datasets.
+
+#### `@getpanorama/data/all`
+
+Gathers the public exports kept from before the light root. Data: every public domain.
+
+#### `@getpanorama/data/global/countries`
+
+`getCountry(id, options?)` by Panorama ID, ISO-2, ISO-3 or numeric code (`"076"` or `"76"`); `searchCountries(name, options?)`; `getCountriesByCallingCode("+351")`; `getCountriesByCurrency("EUR")`; `countries`, `countriesManifest`. Data: Natural Earth + GeoNames.
+
+#### `@getpanorama/data/global`
+
+The same exports as `global/countries`, kept for compatibility; prefer `global/countries`. Data: Natural Earth + GeoNames.
+
+#### `@getpanorama/data/global/data`
+
+Data only: `countries`, `countriesManifest`. Data: Natural Earth + GeoNames.
+
+#### `@getpanorama/data/global/names`
+
+Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`, `loadCountryNames(locale)`. Currencies: `getCurrencyName(code, locale)`, `loadCurrencyNames(locale)`. Languages: `getLanguageName(code, locale)`, `loadLanguageNames(locale)`. Facts (Wikidata labels): `getCountryCapitalNames(iso2, locale)`, `getDemonym(iso2OrDivisionCode, locale)`, `getHighestPointName(iso2, locale)`, `getDivisionName(code, locale)`, `getDivisionCapitalName(code, locale)`. Also `resolveCountryNameLocale(locale)`, `countryNameLocales`; loads one file per kind and language, and the country records only when an English name is not in CLDR. Data: Unicode CLDR.
+
+#### `@getpanorama/data/global/cities/load`
+
+`loadCities(country)` returns a promise of one country's places, and loads only that country (with an ISO alpha-2 code it loads nothing else; other codes also load the country catalog); `searchCities(country, query, { division? })` finds them by name; `cityCountryCodes`. Data: GeoNames.
+
+#### `@getpanorama/data/global/divisions/load`
+
+`loadAdministrativeDivisions(country)` returns a promise of one country's states and provinces, equal to `getAdministrativeDivisions` (equal values, not the same objects: compare by `code`), and loads only that country; with an ISO alpha-2 code it loads nothing else. Data: GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2.
+
+#### `@getpanorama/data/global/divisions`
+
+`getAdministrativeDivisions(country)`, `getAdministrativeDivision("BR-SP")` or `("SP", "BR")`, `getCityAdministrativeDivision(city)` for a place from `loadCities`, `searchAdministrativeDivisions(query, country?)` by name, `administrativeDivisions`: states and provinces without the places. Data: GeoNames `admin1CodesASCII`, Wikidata ISO 3166-2.
+
+#### `@getpanorama/data/global/boundaries`
+
+`getCountryBoundary(id)` returns the country's outline as GeoJSON; `countryBoundaries`. Data: Natural Earth 1:110m.
+
+#### `@getpanorama/data/global/cities`
+
+`getCitiesByCountry`, `cities`, `citiesManifest` (every place at once); first-level divisions as in `global/divisions` (`getAdministrativeDivisions`, `getAdministrativeDivision`, `searchAdministrativeDivisions`, `administrativeDivisions`), plus `getCityAdministrativeDivision(city)`. Data: GeoNames `cities1000`, `admin1CodesASCII` and `admin2Codes`.
+
+#### `@getpanorama/data/economics/ptax`
+
+`getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest`. Data: Central Bank of Brazil PTAX.
+
+#### `@getpanorama/data/europe`
+
+`getEuropeanRegionalPopulation(code?)`, `europeanRegionalPopulation`, `europeanRegionalPopulationManifest`. Data: Eurostat NUTS 3.
+
+#### `@getpanorama/data/trends`
+
+`getWikipediaTrends(language)`, `getCountryWikipediaTrends(country)`, `getNewsAttention(country?)`, `wikipediaTrendLanguages`, `wikipediaTrends`, `newsAttention`, `weeklyTrendsManifest`. Data: Wikimedia pageviews + GDELT.
+
+#### `@getpanorama/data/brazil/area-codes`
+
+`getAreaCode(code)`, `getStatesByAreaCode(code)`, `getAreaCodesByState(state)`, `areaCodes`, `areaCodesManifest`. Data: Anatel.
+
+#### `@getpanorama/data/global/facts`
+
+`getCountryFacts(iso2)`: official languages, driving side, landlocked, highest point and elevation, population with its year, capital and Wikidata IDs (synchronous); `loadCountryDivisionFacts(iso2)` and `loadDivisionFacts(code)` (`"BR.27"` or `"BR-SP"`): capital, bordering divisions and their source, cross-border neighbours, coastal, area, population with its year (promises, one country per file). Names are in `global/names`. Data: Wikidata (CC0), Natural Earth admin-1.
+
+#### `@getpanorama/data/brazil/biomes`
+
+`getBiomesByState(state)`, `getBiome(idOrName)`, `getStateBiomes(state)`, `getBiomeName(biome, locale)`, `biomes`, `stateBiomes`, `biomesManifest`: the six biomes and the states each lies in. Data: Panorama (manually compiled, CC0), Wikidata names.
+
+#### `@getpanorama/data/catalog`
+
+`listDatasets()`, `getDataset(id)`, `getSchemaCatalog()`. Data: metadata of the seven included datasets only.
 
 `@getpanorama/data/package.json` is exported too, for tools that read the installed version. Each subpath also has a `default` condition, so `require()` resolves the same ES modules.
 
@@ -221,6 +271,7 @@ await getDemonym("BR-RJ", "pt-BR"); // "fluminense"
 await getDivisionCapitalName("BR-SP", "ja"); // "サンパウロ"
 ```
 
+- **Codes:** countries take the ISO alpha-2 code only (`"BR"`); divisions take the ISO 3166-2 code (`"BR-SP"`) or the GeoNames code (`"BR.27"`), not the abbreviation alone (`"SP"` is not found).
 - **What is there:** for countries, current capitals (as Wikidata IDs, named through `getCountryCapitalNames`), official languages as ISO 639 codes, driving side, whether landlocked, the highest point with its elevation in meters, and population with its year. For divisions, the capital, the bordering divisions of the same country (GeoNames codes, as `code` in `global/divisions`) and of other countries, whether it is coastal (at least 1 km of coastline on the 1:10m map), area in km² and population with its year.
 - **Missing is `null`:** a fact Wikidata does not have, or has in conflicting statements, is `null`, never guessed. `neighbours: null` means the borders could not be worked out; `[]` means none (an island).
 - **Where neighbours come from:** `neighboursSource` is `"wikidata"` when Wikidata's shared-border statements (P47) are complete for the country (they hold every pair the map shows), otherwise `"natural-earth"`, from shared edges on the map. Cross-border neighbours always come from the map.
@@ -273,7 +324,7 @@ getBiomeName("mata-atlantica", "en"); // "Atlantic Forest"
 - A state lists a biome when any part of it lies there, however small. Each state's biomes are in alphabetical order, not by area: the list cites no shares.
 - States take the abbreviation (`"SP"`), the ISO 3166-2 code (`"BR-SP"`) or the GeoNames code (`"BR.27"`); each record carries `divisionCode` for `global/divisions`.
 - The list follows the 2019 map: small enclaves inside another biome are not listed, and the legal area of the Atlantic Forest law (which includes parts of Ceará and Piauí) is wider than the biome. A 2025 revision of the map moved the Atlantic Forest and Cerrado boundary in parts of Minas Gerais and São Paulo; the list does not follow it yet.
-- Wikidata names some biomes in few languages (Amazônia in about ten); `getBiomeName` returns `undefined` where there is no name.
+- Wikidata names some biomes in few languages (Amazônia in about ten); `getBiomeName` returns `undefined` where there is no name. Locales resolve as in `global/names` (`"zh-TW"` reads `"zh-Hant"`, `"pt-AO"` reads `"pt-PT"`), and a Traditional Chinese request never falls back to the Simplified name. Wikidata's Chinese label for Caatinga is wrong ("植物图鉴", "plant field guide") and is kept as published.
 - The states spreadsheet `estados-e-provincias.csv` has the `biomas` and `quantidade_de_biomas` columns for Brazil.
 
 ## European regional population

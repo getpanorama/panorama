@@ -31,6 +31,8 @@ const t = {
   sources: "Sources", license: "license", hash: "Content SHA-256", recompute: "To recompute", import: "Import", from: "from",
   limitations: "Known limitations",
   statuses: { approved: "approved", conditional: "approved with conditions: attribution and each source's terms" },
+  // CC0 sources ask for credit without requiring it (the manifest's redistribution.attribution is "recommended").
+  conditionalRecommended: "approved with conditions: each source's terms; attribution recommended, not required",
 };
 
 const day = (value) => (value ? String(value).slice(0, 10) : null);
@@ -51,7 +53,8 @@ function page() {
     if (!specifier) throw new Error(`${id}: no hashed records declared in scripts/build-data-trust.mjs`);
     const period = !dataset.referencePeriod ? t.notApplicable : dataset.referencePeriod.from === dataset.referencePeriod.to ? dataset.referencePeriod.from : `${dataset.referencePeriod.from} – ${dataset.referencePeriod.to}`;
     const records = Object.entries(dataset.counts).map(([name, value]) => `\`${name}\` ${value.toLocaleString("en-US")}`).join(", ");
-    const status = t.statuses[dataset.rightsReview?.status] ?? dataset.rightsReview?.status;
+    const status = dataset.rightsReview?.status === "conditional" && dataset.attribution === "recommended"
+      ? t.conditionalRecommended : t.statuses[dataset.rightsReview?.status] ?? dataset.rightsReview?.status;
     const reviewedAt = dataset.rightsReview?.reviewedAt ? ` (${t.reviewed} ${dataset.rightsReview.reviewedAt})` : "";
     lines.push(`## ${dataset.name}`, "",
       `| Item | Value |`, `|---|---|`,

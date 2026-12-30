@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.10.0
+
+Fixes from the audits of the 1.9.0 facts: the right Wikidata items, more names, coasts and borders for more countries, and lighter name functions.
+
+- CLI: `panorama datasets` says "attribution recommended" for `br-biomes`, whose sources are CC0, instead of "attribution required". The catalog entries (`listDatasets`, `getDataset`) gain `attribution`, `"required"` or `"recommended"`, from each manifest; the data transparency page and the MCP `list_sources` say the same.
+- `getBiomeName` resolves locales like `global/names`: `"zh-TW"` reads the Traditional Chinese name (`"zh-Hant"`) and never falls back to the Simplified one, `"pt-AO"` reads `"pt-PT"`, `"es-MX"` reads `"es-419"`. `brazil/biomes` stays about 4 KB gzipped. The `br-biomes` limitations name Wikidata's wrong Chinese label for Caatinga ("植物图鉴"), kept as published.
+- Smaller bundles: the fact name functions of `global/names` no longer carry each other's loader tables or the CLDR name loaders. `getCountryCapitalNames` and `getHighestPointName` fall from about 9 KB to 4 KB gzipped, `getDivisionName` and `getDivisionCapitalName` from about 12 KB to 7 KB, `getDemonym` from about 12 KB to 9 KB, each with fewer chunks on disk (about 100 instead of 300 for the country names).
+- MCP: `get_states` leaves out the note about capitals, population and area when no division shown has any of them (Malta).
+- Docs: the state profile recipe takes `"BR-MT"` directly and no longer imports `global/divisions` (about 140 KB); the facts section says countries take the ISO alpha-2 code and divisions `"BR-SP"` or `"BR.27"`, not `"SP"`; the size table adds `loadDivisionFacts` alone and each fact name function, and notes that esbuild with `--splitting` emits a chunk for every name file. `getStateBiomes` has an example.
+- Facts: the Netherlands is the country (Wikidata Q55), not the Kingdom of the Netherlands (Q29999): a country's item is the one with its GeoNames ID where that differs from the ISO-code item and has more sitelinks. Its population is now 17.9 million (2024).
+- Facts: Natural Earth's French departments, Italian and Spanish provinces, British counties and the provinces of the Philippines, Sri Lanka and Guinea now make up the regions they belong to, and Guyane, Martinique, Guadeloupe and Réunion are matched as territories. Divisions with a coastal flag go from 3,158 to 3,232 and with a cross-border list from 2,903 to 3,036; Amapá borders Guyane and Sipaliwini, Baden-Württemberg borders Grand Est.
+- Facts: Buenos Aires, Hamburg, Seoul, Vienna, Prague, Oslo and other city-states without their GeoNames ID on Wikidata take the Natural Earth polygon's item when it has an ISO 3166-2 code; Beijing is Q956, not a duplicate item. A division whose item is its country's capital city is its own capital. Divisions with an item go from 3,616 to 3,658, with a capital from 3,166 to 3,228.
+- Facts: `landlocked` is known for every country. Andorra, Armenia, Liechtenstein, Paraguay, Rwanda and Uzbekistan are `true` from the map, and Azerbaijan joins Kazakhstan and Turkmenistan: the Caspian Sea counts as a lake for countries (it is still a coast for divisions).
+- Facts: population is the latest sourced figure, not always the one Wikidata ranks preferred: Kenya 47.6 million (2019 census), South Korea 51.6 million (2022), Tunisia 12.0 million (2024). An unsourced newer figure does not replace a preferred one, and future dates are ignored.
+- Facts: a Wikidata neighbour list that is empty for a division whose polygon touches another division of its country is now `null` (Wikidata lacks the statements) instead of `[]`; divisions with a neighbour list go from 3,324 to 3,090.
+- Names: Wikidata's default label fills names in Latin-script languages (Oslo and Abuja as capitals in Portuguese, Spanish and French; 84 more division names and 133 more division capitals in Portuguese); other scripts never take it. Demonyms tagged both masculine and feminine, or singular and plural, are kept ("Malgache" in French).
+- Spreadsheets: in `estados-e-provincias.csv`, `estados_vizinhos` and `vizinhos_em_outros_paises` are in Portuguese alphabetical order (`codigos_dos_estados_vizinhos` follows the names), a name's own "(...)" disambiguator is dropped before the country is added ("Al Jawf (Arábia Saudita)", not "Al Jawf (Arábia Saudita) (Arábia Saudita)"), and no list item holds ", " ("Washington D.C.", "chinês mandarim" in `paises-e-territorios.csv`), so every list splits on ", ".
+- Docs: the README's list of datasets and the API reference's entry points and migration examples are no longer wide tables, so they read on a phone without scrolling sideways.
+
 ## 1.9.0
 
 Facts for every country and state in 104 languages, Brazil's biomes, and lighter answers for AI assistants. The installed package grows from about 25 MB to 33 MB, almost all of it names; bundles keep their size.

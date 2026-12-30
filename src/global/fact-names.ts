@@ -2,10 +2,15 @@
 // Capital, demonym, highest-point and division names in about a hundred languages, from Wikidata labels (CC0). Each
 // file is a list per kind aligned with the country or division order (sources/shared/fact-files.mjs); a number in a
 // list skips that many records. A regional locale's file holds only what differs from its parent's.
-import { countryFactNameLoaders, divisionNameLoaders, factLocaleParents } from "./fact-loaders.js";
+// Country and division names are separate loader tables, each reached only by the functions that read it: a bundle
+// with getCountryCapitalNames carries no division-name loaders, and none carries the CLDR name loaders of
+// global/names (the locales are the same, so they resolve the same way as resolveCountryNameLocale).
+import { countryFactNameLoaders } from "./country-fact-name-loaders.js";
+import { divisionNameLoaders } from "./division-name-loaders.js";
+import { factLocaleParents } from "./fact-locale-parents.js";
 import { geoNamesDivisionCode } from "./division-code.js";
-import { resolveCountryNameLocale } from "./country-names.js";
 import { requireText } from "../shared/input.js";
+import { resolveLocale } from "../shared/locale.js";
 
 type Loaders = Readonly<Record<string, () => Promise<{ default: unknown }>>>;
 type NameValue = string | readonly (string | null)[];
@@ -46,14 +51,17 @@ function load(group: string, loaders: Loaders, codes: () => Promise<readonly str
 const countryCodes = () => import("./country-codes.json", { with: { type: "json" } }).then((module) => module.default as readonly string[]);
 const divisionCodes = () => import("./division-codes.json", { with: { type: "json" } }).then((module) => module.default as readonly string[]);
 
-async function lookup(group: "country" | "division", code: string, kind: string, locale: string): Promise<NameValue | undefined> {
-  const resolved = resolveCountryNameLocale(locale);
-  const names = resolved ? (group === "country" ? load(group, countryFactNameLoaders, countryCodes, resolved) : load(group, divisionNameLoaders, divisionCodes, resolved)) : undefined;
+async function lookup(group: string, loaders: Loaders, codes: () => Promise<readonly string[]>, code: string, kind: string, locale: string): Promise<NameValue | undefined> {
+  const resolved = resolveLocale(Object.keys(loaders), locale);
+  const names = resolved ? load(group, loaders, codes, resolved) : undefined;
   if (!names) return undefined;
   const { index, kinds } = await names;
   const position = index.get(code);
   return position === undefined ? undefined : kinds[kind]?.[position] ?? undefined;
 }
+
+const countryLookup = (code: string, kind: string, locale: string) => lookup("country", countryFactNameLoaders, countryCodes, code, kind, locale);
+const divisionLookup = (code: string, kind: string, locale: string) => lookup("division", divisionNameLoaders, divisionCodes, code, kind, locale);
 
 const iso2 = (code: string) => requireText(code, "code").toUpperCase();
 const asText = (value: NameValue | undefined) => (typeof value === "string" ? value : undefined);
@@ -68,7 +76,7 @@ const asText = (value: NameValue | undefined) => (typeof value === "string" ? va
  * @example await getCountryCapitalNames("BR", "pt-BR") // ["Brasília"]
  */
 export async function getCountryCapitalNames(code: string, locale: string): Promise<readonly string[]> {
-  const value = await lookup("country", iso2(code), "capital", locale);
+  const value = await countryLookup(iso2(code), "capital", locale);
   return Object.freeze(typeof value === "string" ? [value] : (value ?? []).filter((name): name is string => typeof name === "string"));
 }
 
@@ -83,9 +91,9 @@ export async function getCountryCapitalNames(code: string, locale: string): Prom
  */
 export async function getDemonym(code: string, locale: string): Promise<string | undefined> {
   const wanted = iso2(code);
-  if (/^[A-Z]{2}$/.test(wanted)) return asText(await lookup("country", wanted, "demonym", locale));
+  if (/^[A-Z]{2}$/.test(wanted)) return asText(await countryLookup(wanted, "demonym", locale));
   const division = await geoNamesDivisionCode(wanted);
-  return division ? asText(await lookup("division", division, "demonym", locale)) : undefined;
+  return division ? asText(await divisionLookup(division, "demonym", locale)) : undefined;
 }
 
 /**
@@ -97,7 +105,7 @@ export async function getDemonym(code: string, locale: string): Promise<string |
  * @example await getHighestPointName("BR", "pt-BR") // "Pico da Neblina"
  */
 export async function getHighestPointName(code: string, locale: string): Promise<string | undefined> {
-  return asText(await lookup("country", iso2(code), "highestPoint", locale));
+  return asText(await countryLookup(iso2(code), "highestPoint", locale));
 }
 
 /**
@@ -111,7 +119,7 @@ export async function getHighestPointName(code: string, locale: string): Promise
  */
 export async function getDivisionName(code: string, locale: string): Promise<string | undefined> {
   const division = await geoNamesDivisionCode(code);
-  return division ? asText(await lookup("division", division, "name", locale)) : undefined;
+  return division ? asText(await divisionLookup(division, "name", locale)) : undefined;
 }
 
 /**
@@ -124,5 +132,5 @@ export async function getDivisionName(code: string, locale: string): Promise<str
  */
 export async function getDivisionCapitalName(code: string, locale: string): Promise<string | undefined> {
   const division = await geoNamesDivisionCode(code);
-  return division ? asText(await lookup("division", division, "capital", locale)) : undefined;
+  return division ? asText(await divisionLookup(division, "capital", locale)) : undefined;
 }

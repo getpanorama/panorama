@@ -14,6 +14,7 @@ type Manifest = {
   referencePeriod?: { from: string; to: string } | null; counts: Record<string, number | Record<string, number>>;
   source?: Record<string, unknown>; sources?: Array<Record<string, unknown>>; limitations?: string[];
   rightsReview: { status: "conditional"; reviewedAt: string; evidence: string[]; note: string };
+  redistribution: { attribution: "required" | "recommended" };
 };
 /** IDs of the datasets in this package; `getDataset` also accepts any string and returns `undefined` for unknown ones. */
 export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population" | "weekly-trends" | "br-area-codes" | "br-biomes";
@@ -26,6 +27,8 @@ export interface PublicDataset {
    * version, https://github.com/getpanorama/panorama/releases/download/v<version>/<file>. */
   downloads: string[];
   rightsReview: Manifest["rightsReview"];
+  /** Whether the sources' terms require crediting them (`"required"`) or only ask for it (`"recommended"`, as with CC0). */
+  attribution: "required" | "recommended";
   sources: Array<{ name: string; url?: string; license?: string; licenseUrl?: string; attribution?: string }>;
   limitations: string[];
   schema: { format: "JSON Schema 2020-12"; path: string; catalogPath: "schemas/catalog.json"; version: string };
@@ -66,6 +69,7 @@ function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): Pu
     contentSha256: manifest.contentSha256, referencePeriod: manifest.referencePeriod ?? null,
     counts: structuredClone(manifest.counts), packageSubpath, downloads: [...downloads],
     rightsReview: { ...manifest.rightsReview, evidence: [...manifest.rightsReview.evidence] },
+    attribution: manifest.redistribution.attribution === "recommended" ? "recommended" : "required",
     sources: sources.map((source) => ({
       name: String(source.name ?? source.institution ?? "Source not identified"),
       ...(source.url ? { url: String(source.url) } : {}),

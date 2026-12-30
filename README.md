@@ -46,15 +46,26 @@ Records and lists come frozen: to sort, sort a copy (`[...list].sort(…)`).
 
 ## What's inside
 
-| Dataset | What's in it | Linked by | Source | Import |
-|---|---|---|---|---|
-| `global-countries` | 250 countries and territories: codes, capitals, currencies, languages, flags, outlines; official languages, driving side, highest point, population and demonyms; names in 104 languages | `id`: every other dataset points to it | Natural Earth, GeoNames, CLDR, IANA, Wikidata | `global/countries`, `global/facts`, `global/names` |
-| `global-cities` | 172,388 places and 3,803 states and provinces, with their capitals, neighbors, coast, area and population | `countryId`; a place's state through `administrativeCodes.level1` | GeoNames, Wikidata, Natural Earth | `global/divisions/load` and `global/cities/load` (browser, one country at a time); `global/divisions`, `global/cities` (everything at once); `global/facts` |
-| `bcb-ptax` | Brazil: the Central Bank's official daily exchange rates (PTAX) for 10 currencies, last year | Currency code, as in `getCountriesByCurrency` | Central Bank of Brazil | `economics/ptax` |
-| `br-area-codes` | Brazil: the 67 area codes (DDD) and their states | `divisionCode` of each state; not to cities | Anatel | `brazil/area-codes` |
-| `br-biomes` | Brazil: the six biomes and the states each lies in | `divisionCode` of each state | Panorama (compiled by hand), Wikidata | `brazil/biomes` |
-| `eurostat-nuts3-population` | Population of 1,338 European regions (NUTS 3: provinces, counties and similar areas) | `countryId`; not to states or cities | Eurostat | `europe` |
-| `weekly-trends` | Last week's most read Wikipedia articles, and how much the news covered each country (GDELT) | `countryId` on country lists and news; language lists have none | Wikimedia, GDELT | `trends` |
+**Countries** (`global-countries`): 250 countries and territories with codes, capitals, currencies, languages, flags and outlines; official languages, driving side, highest point, population and demonyms; names in 104 languages.
+Import from `global/countries`, `global/facts` or `global/names`. Sources: Natural Earth, GeoNames, CLDR, IANA, Wikidata. Its `id` is what every other dataset points to.
+
+**Places, states and provinces** (`global-cities`): 172,388 places and 3,803 states and provinces, with their capitals, neighbors, coast, area and population.
+Import from `global/divisions/load` and `global/cities/load` (one country at a time, for browsers), `global/divisions` and `global/cities` (everything at once), or `global/facts`. Sources: GeoNames, Wikidata, Natural Earth. Linked by `countryId`; a place's state through `administrativeCodes.level1`.
+
+**Exchange rates** (`bcb-ptax`): the Central Bank of Brazil's official daily rates (PTAX) for 10 currencies over the last year.
+Import from `economics/ptax`. Source: Central Bank of Brazil. Linked by currency code, as in `getCountriesByCurrency`.
+
+**Brazilian area codes** (`br-area-codes`): the 67 area codes (DDD) and their states.
+Import from `brazil/area-codes`. Source: Anatel. Linked by each state's `divisionCode`; not to cities.
+
+**Brazilian biomes** (`br-biomes`): the six biomes and the states each one lies in.
+Import from `brazil/biomes`. Sources: compiled by hand by Panorama, names from Wikidata. Linked by each state's `divisionCode`.
+
+**European regions** (`eurostat-nuts3-population`): population of 1,338 European regions (NUTS 3: provinces, counties and similar areas).
+Import from `europe`. Source: Eurostat. Linked by `countryId`; not to states or cities.
+
+**Trends** (`weekly-trends`): last week's most read Wikipedia articles, and how much the news covered each country.
+Import from `trends`. Sources: Wikimedia, GDELT. Country lists and news are linked by `countryId`; language lists are not.
 
 Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 37 KB gzipped for countries in a bundle (each import costs its own size: see [Bundle size](docs/public-api.md#bundle-size)); cities load one country at a time, and names one language at a time (a few KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
 

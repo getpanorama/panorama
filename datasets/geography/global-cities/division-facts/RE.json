@@ -1,1 +1,1 @@
-{"RE.RE":{"wikidataId":null,"capitalId":null,"neighbours":null,"neighboursSource":null,"crossBorderNeighbours":null,"coastal":null,"areaKm2":null,"population":null}}
+{"RE.RE":{"wikidataId":null,"capitalId":null,"neighbours":[],"neighboursSource":"natural-earth","crossBorderNeighbours":[],"coastal":true,"areaKm2":null,"population":null}}

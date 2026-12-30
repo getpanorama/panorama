@@ -83,6 +83,7 @@ Available IDs:
 - `eurostat-nuts3-population`
 - `weekly-trends`
 - `br-area-codes`
+- `br-biomes` (Brazilian states and the biomes each one lies in)
 
 ## Use in automation
 

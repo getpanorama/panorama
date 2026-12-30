@@ -42,6 +42,8 @@ function expandSparse(list = []) {
 }
 
 const yesNo = (value) => (value === true ? "sim" : value === false ? "não" : null);
+// List columns join their items with ", ", so an item must not hold one ("Washington, D.C.", "chinês, mandarim").
+const listItem = (name) => (typeof name === "string" ? name.replaceAll(", ", " ") : name);
 
 /**
  * @param countries the countries.json records
@@ -58,8 +60,8 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
     if (!fact) return Array.from({ length: 11 }, () => null);
     const capital = capitalNames[index];
     return [
-      Array.isArray(capital) ? capital.filter(Boolean) : capital, demonyms[index],
-      fact.officialLanguages.map((code) => languageNames[code] ?? code), fact.officialLanguages,
+      Array.isArray(capital) ? capital.filter(Boolean).map(listItem) : listItem(capital), demonyms[index],
+      fact.officialLanguages.map((code) => listItem(languageNames[code] ?? code)), fact.officialLanguages,
       fact.drivingSide === "right" ? "direita" : fact.drivingSide === "left" ? "esquerda" : null, yesNo(fact.landlocked),
       fact.highestPoint ? peaks[index] : null, fact.highestPoint?.elevationM, fact.population?.value, fact.population?.year, fact.wikidataId,
     ];
@@ -80,10 +82,10 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
   const rows = sorted.map((country) => [
     portugueseName(country), country.name, country.codes.iso2, country.codes.iso3, country.flagEmoji, country.capital,
     continentNames[country.continent] ?? country.continent,
-    country.currencies.map((currency) => currencyNames[currency.code] ?? currency.name ?? currency.code),
-    country.languageNamesPortuguese?.map((name, index) => name ?? country.languages[index]) ?? country.languages,
+    country.currencies.map((currency) => listItem(currencyNames[currency.code] ?? currency.name ?? currency.code)),
+    country.languageNamesPortuguese?.map((name, index) => listItem(name ?? country.languages[index])) ?? country.languages,
     (country.callingCodes ?? []).map(dialCode), country.topLevelDomain, country.areaKm2, country.timeZones ?? [],
-    (country.timeZones ?? []).length, neighbours(country).map(portugueseName), neighbours(country).map((neighbour) => neighbour.codes.iso2),
+    (country.timeZones ?? []).length, neighbours(country).map((neighbour) => listItem(portugueseName(neighbour))), neighbours(country).map((neighbour) => neighbour.codes.iso2),
     neighbours(country).length, country.currencies.map((currency) => currency.code), country.languages,
     country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.geoNamesId, country.id,
     ...factColumns(country),

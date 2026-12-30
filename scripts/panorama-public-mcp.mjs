@@ -185,10 +185,12 @@ const tools = [
       // A source shared by every row goes once, on top.
       const sources = new Set(divisions.map((row) => row.neighboursSource).filter(Boolean));
       if (sources.size === 1) for (const row of divisions) delete row.neighboursSource;
-      const notes = ["capital, population and area come from Wikidata (latest figures, years vary); neighbours come from Wikidata or Natural Earth (neighboursSource)."];
+      // The facts note only when a row shown has one of those facts: no division of some countries (Malta) has any.
+      const factFields = ["capital", "population", "areaKm2", "neighbours", "crossBorderNeighbours", "coastal"];
+      const notes = divisions.some((row) => factFields.some((field) => row[field] !== undefined && row[field] !== null)) ? ["capital, population and area come from Wikidata (latest figures, years vary); neighbours come from Wikidata or Natural Earth (neighboursSource)."] : [];
       if (biomes) notes.push("biomes: the state's biomes on the official biome map (2019), alphabetical, from a list Panorama compiled by hand.");
       if (page.length < all.length) notes.push(page.length ? `Showing ${start + 1} to ${start + page.length} of ${all.length} divisions; pass offset ${start + page.length} for the next page.` : `offset ${start} is past the ${all.length} divisions.`);
-      return { data: { country: summary(record), count: all.length, ...(sources.size === 1 ? { neighboursSource: [...sources][0] } : {}), divisions, note: notes.join(" ") }, datasets: ["global-cities", "global-countries", ...(biomes ? ["br-biomes"] : [])] };
+      return { data: { country: summary(record), count: all.length, ...(sources.size === 1 ? { neighboursSource: [...sources][0] } : {}), divisions, ...(notes.length ? { note: notes.join(" ") } : {}) }, datasets: ["global-cities", "global-countries", ...(biomes ? ["br-biomes"] : [])] };
     },
   },
   {
@@ -436,7 +438,7 @@ const tools = [
       // All seven in full are about 35 KB, mostly limitations: the overview is short, one dataset is complete.
       const full = dataset !== undefined;
       return { data: (full ? [dataset] : ids).map((id) => api.catalog.getDataset(id)).map((item) => ({
-        id: item.id, name: item.name, version: item.version, importedAt: item.importedAt, counts: item.counts, cite: citeFor(item),
+        id: item.id, name: item.name, version: item.version, importedAt: item.importedAt, counts: item.counts, cite: citeFor(item), attribution: item.attribution,
         sources: item.sources.map((source) => full
           ? { name: source.name, license: source.license, licenseUrl: source.licenseUrl, url: source.url, attribution: source.attribution }
           : { name: source.name, license: source.license }),

@@ -15,13 +15,13 @@ const shipped = (path) => packageJson.files.some((entry) => !entry.startsWith("!
   && !packageJson.files.some((entry) => entry.startsWith("!") && under(path, entry.slice(1)));
 const documents = [...packageJson.files.filter((path) => path.endsWith(".md")), "docs/agents.md"];
 
-test("the README's table of what is inside matches the manifests", async () => {
+test("the README's list of what is inside matches the manifests", async () => {
   const readme = await read("README.md");
   const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
   const number = (value) => value.toLocaleString("en-US");
-  // The "What's inside" table states the main counts.
+  // The "What's inside" list states the main counts.
   const summary = readme.slice(readme.indexOf("## What's inside"), readme.indexOf("## Without writing code"));
-  assert.ok(summary.includes("| Dataset |"), "README.md has the What's inside table");
+  assert.doesNotMatch(summary, /^\|/m, "README.md lists what is inside without a table, so nothing scrolls sideways");
   assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} countries and territories`), summary);
   assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} places`), summary);
   assert.ok(summary.includes(`${(await counts("economics/bcb-ptax")).currencies} currencies`), summary);
@@ -99,9 +99,12 @@ test("the API reference names every export subpath and every runtime export", as
     for (const [subpath, entry] of Object.entries(packageJson.exports)) {
       if (typeof entry === "string") continue;
       const specifier = `@getpanorama/data${subpath.slice(1)}`;
-      const row = reference.split("\n").find((line) => line.startsWith(`| \`${specifier}\` |`));
-      assert.ok(row, `${specifier} has no row in ${file}`);
-      if (["./all", "./global"].includes(subpath)) continue; // Described by reference to the other rows.
+      const start = reference.indexOf(`\n#### \`${specifier}\`\n`);
+      assert.ok(start >= 0, `${specifier} has no section in ${file}`);
+      const rest = reference.slice(start + 1);
+      const next = rest.slice(1).search(/\n#{2,4} /);
+      const row = next < 0 ? rest : rest.slice(0, next + 1);
+      if (["./all", "./global"].includes(subpath)) continue; // Described by reference to the other sections.
       for (const name of Object.keys(await import(specifier))) assert.match(row, new RegExp(`\`${name}[(\`]`), `${file}, ${specifier}: ${name}`);
     }
   }
@@ -132,7 +135,7 @@ test("each English document keeps the shape of its Portuguese original and links
   }
 });
 
-test("the README example runs against the package and its dataset table matches the catalog", async () => {
+test("the README example runs against the package and its dataset list matches the catalog", async () => {
   const { listDatasets } = await import("@getpanorama/data");
   for (const file of ["README.md"]) {
     const readme = await read(file);
@@ -140,6 +143,6 @@ test("the README example runs against the package and its dataset table matches 
     const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, `${file}: ${result.stderr}`);
     assert.doesNotMatch(result.stdout, /undefined/, file);
-    for (const dataset of listDatasets()) assert.ok(readme.includes(`| \`${dataset.id}\` |`), `${file}: ${dataset.id}`);
+    for (const dataset of listDatasets()) assert.ok(readme.includes(`(\`${dataset.id}\`):`), `${file}: ${dataset.id}`);
   }
 });

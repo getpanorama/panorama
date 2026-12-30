@@ -24,11 +24,12 @@ function segmentKm(ax, ay, bx, by) {
 
 /**
  * For each feature: the indexes of the features it touches (at least `minShared` of its vertices near their edges),
- * and the length in km of its outline near no other feature.
+ * the length in km of its outline near no other feature, and how much of that lies in the `inland` boxes
+ * (`[minLon, minLat, maxLon, maxLat]`, for inland seas such as the Caspian).
  * @param {{ geometry: object }[]} features GeoJSON features (Polygon or MultiPolygon).
- * @returns {{ neighbours: number[], unsharedKm: number }[]}
+ * @returns {{ neighbours: number[], unsharedKm: number, inlandKm: number }[]}
  */
-export function admin1Topology(features, { tolerance = 0.001, minShared = 2 } = {}) {
+export function admin1Topology(features, { tolerance = 0.001, minShared = 2, inland = [] } = {}) {
   const cell = tolerance * 20;
   const grid = new Map();
   const key = (x, y) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
@@ -50,7 +51,7 @@ export function admin1Topology(features, { tolerance = 0.001, minShared = 2 } = 
   });
   const near = features.map((feature, index) => {
     const shared = new Map();
-    let unsharedKm = 0;
+    let unsharedKm = 0, inlandKm = 0;
     // The polygons within `tolerance` of a point, other than this one.
     const nearby = (px, py) => {
       const found = new Set();
@@ -66,15 +67,20 @@ export function admin1Topology(features, { tolerance = 0.001, minShared = 2 } = 
       // An edge is coast when its midpoint lies near no other polygon (a straight coast can be one edge between two shared corners).
       for (let i = 1; i < ring.length; i += 1) {
         const [ax, ay] = ring[i - 1], [bx, by] = ring[i];
-        if (nearby((ax + bx) / 2, (ay + by) / 2).size === 0) unsharedKm += segmentKm(ax, ay, bx, by);
+        const mx = (ax + bx) / 2, my = (ay + by) / 2;
+        if (nearby(mx, my).size) continue;
+        const km = segmentKm(ax, ay, bx, by);
+        unsharedKm += km;
+        if (inland.some(([x0, y0, x1, y1]) => mx >= x0 && mx <= x1 && my >= y0 && my <= y1)) inlandKm += km;
       }
     }
-    return { shared, unsharedKm };
+    return { shared, unsharedKm, inlandKm };
   });
   // Both sides count: polygons that meet at one vertex (Distrito Federal and Minas Gerais in Natural Earth 1:10m) touch.
-  return near.map(({ shared, unsharedKm }, index) => ({
+  return near.map(({ shared, unsharedKm, inlandKm }, index) => ({
     neighbours: [...new Set([...shared.keys(), ...near.flatMap(({ shared: other }, j) => (other.has(index) ? [j] : []))])]
       .filter((other) => (shared.get(other) ?? 0) + (near[other].shared.get(index) ?? 0) >= minShared).sort((a, b) => a - b),
     unsharedKm,
+    inlandKm,
   }));
 }

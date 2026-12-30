@@ -54,20 +54,26 @@ export function singleValue(statements, key = "value") {
 }
 
 /**
- * A population figure and its year: the best-ranked statement, and among several the one with the latest point in
- * time (P585). Null when the latest ones disagree, or when there is no figure.
+ * A population figure and its year: the statement with the latest point in time (P585) among the preferred and normal
+ * ones, so a newer census or estimate wins over an older one Wikidata still ranks preferred; where some statement is
+ * preferred, a normal one counts only when it cites a source (`referenced`), so an unsourced newer figure does not
+ * displace a vetted one. Among several for the latest date, the preferred ones. A date after `currentYear` is a
+ * projection and does not count; statements without a date count only when none has one, best-ranked first. Null when
+ * the figures for the latest date disagree, or when there is no figure.
  */
-export function latestFigure(statements) {
-  const candidates = bestRanked(statements).filter((statement) => /^\d+(\.0+)?$/.test(statement.value ?? ""));
-  if (!candidates.length) return null;
+export function latestFigure(statements, currentYear = new Date().getUTCFullYear()) {
+  const numeric = statements.filter((statement) => /^\d+(\.0+)?$/.test(statement.value ?? ""));
+  const anyPreferred = numeric.some((statement) => statement.rank === "preferred");
+  const figures = numeric.filter((statement) => !anyPreferred || statement.rank === "preferred" || statement.referenced !== "false");
   const year = (statement) => (/^\+?(\d{4})-/.exec(statement.time ?? "")?.[1] ?? null);
-  const dated = candidates.filter((statement) => year(statement));
-  const pool = dated.length ? dated : candidates;
+  const dated = figures.filter((statement) => year(statement) && Number(year(statement)) <= currentYear);
+  const pool = dated.length ? dated : bestRanked(figures.filter((statement) => !year(statement)));
+  if (!pool.length) return null;
   const latest = pool.map((statement) => statement.time ?? "").sort().at(-1);
-  const values = [...new Set(pool.filter((statement) => (statement.time ?? "") === latest).map((statement) => Number(statement.value)))];
+  const candidates = bestRanked(pool.filter((statement) => (statement.time ?? "") === latest));
+  const values = [...new Set(candidates.map((statement) => Number(statement.value)))];
   if (values.length !== 1 || !Number.isSafeInteger(values[0]) || values[0] <= 0) return null;
-  const found = pool.find((statement) => (statement.time ?? "") === latest);
-  return { value: values[0], year: year(found) ? Number(year(found)) : null };
+  return { value: values[0], year: year(candidates[0]) ? Number(year(candidates[0])) : null };
 }
 
 // Grammatical-feature qualifiers (P5713 "requires grammatical feature", or P518 "applies to part") of demonym forms.
@@ -75,9 +81,9 @@ const otherForms = new Set(["Q1775415", "Q146786", "Q47088292", "Q47088293", "Q4
 const formPriority = ["Q47088290", "Q499327", "Q110786"]; // masculine singular, masculine, singular
 
 /**
- * One demonym per language, the dictionary form: of the best-ranked forms without a feminine or plural qualifier, the
- * masculine singular one, then the masculine, then the singular, then an unqualified one; null when that still leaves
- * several.
+ * One demonym per language, the dictionary form: of the best-ranked forms, leaving out those with only feminine or
+ * plural qualifiers (a form tagged both masculine and feminine, or singular and plural, stays), the masculine singular
+ * one, then the masculine, then the singular, then an unqualified one; null when that still leaves several.
  * @param statements `{ value, lang, rank, feature }` rows, one per statement and qualifier.
  * @returns Map of Wikidata language code to demonym.
  */
@@ -92,8 +98,9 @@ export function demonymsByLanguage(statements) {
   const byLanguage = new Map();
   for (const form of forms.values()) byLanguage.set(form.lang, [...(byLanguage.get(form.lang) ?? []), form]);
   const result = new Map();
+  const otherOnly = (form) => [...form.features].some((feature) => otherForms.has(feature)) && !formPriority.some((feature) => form.features.has(feature));
   for (const [lang, list] of byLanguage) {
-    const plain = bestRanked(list).filter((form) => form.value && ![...form.features].some((feature) => otherForms.has(feature)));
+    const plain = bestRanked(list.filter((form) => form.value && !otherOnly(form)));
     const rank = (form) => { const found = formPriority.findIndex((feature) => form.features.has(feature)); return found !== -1 ? found : form.features.size === 0 ? formPriority.length : formPriority.length + 1; };
     const best = Math.min(...plain.map(rank));
     const values = [...new Set(plain.filter((form) => rank(form) === best).map((form) => form.value))];

@@ -4,6 +4,7 @@
 import { countryNameLoaders, currencyNameLoaders, languageNameLoaders } from "./country-name-loaders.js";
 import { freezeSnapshot } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
+import { legacyLanguages, resolveLocale } from "../shared/locale.js";
 
 /** Country names of one language, by ISO alpha-2 code. Codes the language does not name are left out. */
 export type CountryNames = Readonly<Record<string, string>>;
@@ -15,12 +16,6 @@ export type LanguageNames = Readonly<Record<string, string>>;
 /** The CLDR locales that have names, sorted: `"de"`, `"pt"` (Brazilian Portuguese), `"pt-PT"`, `"zh-Hant"`, … The same for every kind. */
 export const countryNameLocales: readonly string[] = Object.freeze(Object.keys(countryNameLoaders));
 
-const byLowerCase = new Map(countryNameLocales.map((locale) => [locale.toLowerCase(), locale]));
-const traditionalChineseRegions = new Set(["TW", "HK", "MO"]);
-const spainSpanishRegions = new Set(["ES", "EA", "IC", "GQ", "PH"]);
-
-const legacyLanguages: Readonly<Record<string, string>> = { nb: "no", iw: "he", in: "id", ji: "yi", tl: "fil", mo: "ro" };
-
 /**
  * The supported locale a language tag uses, following CLDR's fallbacks: the exact tag, then language and script,
  * then Portuguese outside Brazil to `pt-PT`, Spanish in the Americas to `es-419`, Chinese in Taiwan, Hong Kong and
@@ -31,28 +26,7 @@ const legacyLanguages: Readonly<Record<string, string>> = { nb: "no", iw: "he", 
  * @example resolveCountryNameLocale("pt-AO") // "pt-PT"
  */
 export function resolveCountryNameLocale(locale: string): string | undefined {
-  const all = requireText(locale, "locale").replace(/_/g, "-").split("-").filter(Boolean);
-  // Extensions and private use ("fr-CA-u-nu-latn", "en-x-test") start at a one-letter subtag and do not name a locale.
-  const singleton = all.findIndex((part, index) => index > 0 && part.length === 1);
-  const parts = singleton === -1 ? all : all.slice(0, singleton);
-  // Browsers still send legacy or macrolanguage tags: Norwegian Bokmål "nb", old Hebrew "iw", Indonesian "in", Tagalog "tl".
-  const lower = (parts[0] ?? "").toLowerCase();
-  // Object.hasOwn: "constructor" or "__proto__" must not reach Object.prototype.
-  const language = Object.hasOwn(legacyLanguages, lower) ? legacyLanguages[lower]! : lower;
-  if (parts.length) parts[0] = language;
-  const script = parts.slice(1).find((part) => /^[a-z]{4}$/i.test(part));
-  const region = parts.slice(1).find((part) => /^([a-z]{2}|\d{3})$/i.test(part))?.toUpperCase();
-  // "en-Latn-GB" and "en-GB-oxendict" are British English: try the language with the region alone too.
-  const candidates = [parts.join("-"), script ? `${language}-${script}` : "", region ? `${language}-${region}` : "", ...(language === "pt" && region && region !== "BR" ? ["pt-PT"] : []),
-    ...(language === "es" && region && !spainSpanishRegions.has(region) ? ["es-419"] : []),
-    ...(language === "zh" && !script && region && traditionalChineseRegions.has(region) ? ["zh-Hant"] : []),
-    // Cantonese in mainland China and Singapore is written in Simplified script, as CLDR's likely subtags say.
-    ...(language === "yue" && !script && (region === "CN" || region === "SG") ? ["yue-Hans"] : []), language];
-  for (const candidate of candidates) {
-    const found = candidate ? byLowerCase.get(candidate.toLowerCase()) : undefined;
-    if (found) return found;
-  }
-  return undefined;
+  return resolveLocale(countryNameLocales, locale);
 }
 
 type Loaders = Readonly<Record<string, () => Promise<{ default: unknown }>>>;

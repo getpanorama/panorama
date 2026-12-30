@@ -76,20 +76,18 @@ Four codes cover two states (61, 42, 47 and 49), so keep the choice open for tho
 `global/facts` gives a state's capital, bordering states, area and population, and `brazil/biomes` its biomes. Names come in the user's language:
 
 ```js
-import { getAdministrativeDivision } from "@getpanorama/data/global/divisions";
 import { loadDivisionFacts } from "@getpanorama/data/global/facts";
 import { getDivisionCapitalName, getDivisionName } from "@getpanorama/data/global/names";
 import { getBiomesByState } from "@getpanorama/data/brazil/biomes";
 
-const state = getAdministrativeDivision("MT", "BR");
-const facts = state ? await loadDivisionFacts(state.code) : undefined;
-if (state && facts) {
+const facts = await loadDivisionFacts("BR-MT"); // ISO 3166-2 code or GeoNames code ("BR.14"), not "MT" alone
+if (facts) {
   const neighbors = await Promise.all((facts.neighbours ?? []).map((code) => getDivisionName(code, "pt-BR")));
   console.log({
-    capital: await getDivisionCapitalName(state.code, "pt-BR"), // "Cuiabá"
+    capital: await getDivisionCapitalName("BR-MT", "pt-BR"), // "Cuiabá"
     neighbors, // ["Amazonas", "Mato Grosso do Sul", "Pará", "Rondônia", "Goiás", "Tocantins"], in GeoNames code order
     population: facts.population, // { value, year }: the year varies, show it
-    biomes: getBiomesByState(state.code).map((biome) => biome.name), // ["Amazônia", "Cerrado", "Pantanal"]
+    biomes: getBiomesByState("MT").map((biome) => biome.name), // ["Amazônia", "Cerrado", "Pantanal"]
   });
 }
 ```

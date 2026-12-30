@@ -345,6 +345,8 @@ test("paging, filters and notes that save an agent a call", async () => {
     call(17, "get_country", { country: "BR", language: "pt-BR" }),
     call(18, "get_exchange_rates", { currency: "USD", from: rangeFrom, to: rangeTo }),
     call(19, "get_states", { country: "RU" }),
+    call(20, "get_states", { country: "MT" }),
+    call(21, "list_sources", {}),
   ]);
   const data = (id) => { assert.notEqual(byId.get(id).result.isError, true, byId.get(id).result.content[0].text); return answer(byId.get(id)).data; };
   const text = (id) => byId.get(id).result.content[0].text;
@@ -375,6 +377,10 @@ test("paging, filters and notes that save an agent a call", async () => {
   assert.equal(data(16).divisions.length, 3);
   assert.equal(data(16).count, data(19).count);
   assert.match(data(19).note, /Showing 1 to 60 of \d+ divisions; pass offset 60/);
+  assert.match(data(19).note, /capital, population and area come from Wikidata/);
+  assert.ok(data(20).divisions.length > 0 && !("note" in data(20)), "no facts note when no division shown has facts");
+  assert.equal(data(21).find((row) => row.id === "br-biomes").attribution, "recommended");
+  assert.equal(data(21).find((row) => row.id === "bcb-ptax").attribution, "required");
   // Neighbours use the ISO codes the rows carry, and the GeoNames code goes only where there is no ISO code.
   const isoCodes = new Set(data(19).divisions.map((row) => row.isoCode));
   const altai = data(19).divisions.find((row) => row.isoCode === "RU-AL");

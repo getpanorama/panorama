@@ -7,6 +7,7 @@ import statesJson from "../../datasets/geography/br-biomes/states.json" with { t
 import manifestJson from "../../datasets/geography/br-biomes/manifest.json" with { type: "json" };
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
+import { pickLocale } from "../shared/locale.js";
 export type { DeepReadonly } from "../shared/immutable.js";
 
 /** Identifier of one of Brazil's six biomes. */
@@ -81,10 +82,12 @@ export function getBiomesByState(state: string): DeepReadonly<Biome[]> {
 }
 
 /**
- * A state's record with its biome ids and the reference it cites.
+ * A state's record with its biome ids and the reference it cites. `getBiomesByState` gives the biome records (names in
+ * every language, states) instead of the ids.
  * @param state ISO 3166-2 code, two-letter abbreviation or GeoNames division code.
  * @returns The frozen record, or `undefined` for an unknown state.
  * @throws {TypeError} When `state` is not a string.
+ * @example getStateBiomes("MT")?.biomes // ["amazonia", "cerrado", "pantanal"]
  */
 export function getStateBiomes(state: string): DeepReadonly<StateBiomes> | undefined {
   const value = requireText(state, "state").trim().toUpperCase();
@@ -95,18 +98,17 @@ export function getStateBiomes(state: string): DeepReadonly<StateBiomes> | undef
 /**
  * A biome's name in a language, from Wikidata labels (`"pt"` and `"pt-BR"` give the Portuguese name).
  * @param biome Biome id or Portuguese name.
- * @param locale A CLDR locale such as `"en"`, `"es"`, `"pt-PT"` or `"zh-Hant"`; `"pt-BR"` and `"en-US"` fall back to their language.
+ * @param locale A BCP 47 tag, resolved like `resolveCountryNameLocale` of `global/names`: `"pt-BR"` and `"en-US"` fall
+ * back to their language, `"pt-AO"` to `"pt-PT"`, `"es-MX"` to `"es-419"`, `"zh-TW"` to `"zh-Hant"` (never to the
+ * Simplified `"zh"`).
  * @returns The name, or `undefined` for an unknown biome or a locale Wikidata does not name it in.
  * @throws {TypeError} When an argument is not a string.
  * @example getBiomeName("mata-atlantica", "en") // "Atlantic Forest"
  */
 export function getBiomeName(biome: string, locale: string): string | undefined {
   const record = getBiome(biome);
-  const tag = requireText(locale, "locale").trim().replace(/_/g, "-");
+  requireText(locale, "locale");
   if (!record) return undefined;
-  const names = record.names;
-  const exact = Object.keys(names).find((key) => key.toLowerCase() === tag.toLowerCase());
-  if (exact) return names[exact];
-  const language = tag.split("-")[0]!.toLowerCase();
-  return Object.hasOwn(names, language) ? names[language] : undefined;
+  const key = pickLocale(record.names, locale);
+  return key === undefined ? undefined : record.names[key];
 }

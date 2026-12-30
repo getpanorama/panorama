@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -31,7 +31,11 @@
     "subdivisions",
     "cldr",
     "country-names",
-    "i18n"
+    "i18n",
+    "capitals",
+    "demonyms",
+    "wikidata",
+    "biomes"
   ],
   "homepage": "https://getpanorama.github.io",
   "repository": {

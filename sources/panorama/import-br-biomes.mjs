@@ -70,6 +70,14 @@ const contentSha256 = sha256(JSON.stringify(stateRecords));
 const biomesSha256 = sha256(JSON.stringify(biomeRecords));
 const versionHash = sha256(JSON.stringify({ contentSha256, biomesSha256 }));
 const unnamed = factLocales.filter((locale) => biomeRecords.some((biome) => !biome.names[locale]));
+// Labels known to be wrong in Wikidata. They are kept as published (the names are Wikidata's, not edited here) and
+// named in the limitations while Wikidata still has them.
+const wrongLabels = [{ biome: "caatinga", locales: ["zh", "zh-Hant"], values: ["植物图鉴", "植物圖鑑"], meaning: "plant field guide" }];
+const wrongLabelNotes = wrongLabels.flatMap(({ biome, locales, values, meaning }) => {
+  const record = biomeRecords.find((candidate) => candidate.id === biome);
+  const found = locales.filter((locale) => values.includes(record.names[locale]));
+  return found.length ? [`Wikidata's Chinese label for ${record.name} is wrong ("${found.map((locale) => record.names[locale]).join("\", \"")}", "${meaning}") and is kept as published, so getBiomeName("${biome}", "${found[0]}") returns it; use the Portuguese or English name for Chinese text until Wikidata is corrected.`] : [];
+});
 const manifest = withDistributionMetadata(oldManifest, {
   id: "br-biomes",
   name: "Biomes of the Brazilian states",
@@ -109,6 +117,7 @@ const manifest = withDistributionMetadata(oldManifest, {
     "Older maps and other classifications differ: vegetation maps put a strip of Caatinga in Maranhão, which the 2019 biome map does not, and a 2025 revision of the map moved the Atlantic Forest and Cerrado boundary in parts of Minas Gerais and São Paulo. The list follows the 2019 map.",
     "The list follows the biome map of 2019 at its scale. Small enclaves mapped inside another biome are not listed (savanna patches in Amapá, Roraima and Pará count as Amazônia), and the legal area of the Atlantic Forest protection law is wider than the biome: Ceará and Piauí are not listed in Mata Atlântica.",
     `Biome names are missing where Wikidata has no label: ${unnamed.length} of ${factLocales.length} locales lack at least one name. The Wikidata items are broader concepts for some biomes (Pampa is the item of the Pampas grassland, which goes beyond Brazil), so a name may be the broader region's.`,
+    ...wrongLabelNotes,
   ],
   counts: { states: stateRecords.length, biomes: biomeRecords.length, stateBiomePairs: stateRecords.reduce((sum, state) => sum + state.biomes.length, 0), nameLocales: new Set(biomeRecords.flatMap((biome) => Object.keys(biome.names))).size },
   contentSha256,

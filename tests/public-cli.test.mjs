@@ -106,6 +106,13 @@ test("dataset listings report the actual number of records", () => {
   }
 });
 
+test("the rights label follows each dataset's attribution terms", () => {
+  const listing = invoke(["datasets"]).stdout.split("\n");
+  assert.ok(listing.some((line) => line.startsWith("br-biomes ") && line.endsWith("· attribution recommended")));
+  assert.ok(listing.some((line) => line.startsWith("bcb-ptax ") && line.endsWith("· attribution required")));
+  assert.match(invoke(["datasets", "br-biomes"]).stdout, /^Rights: attribution recommended · reviewed /m);
+});
+
 test("CSV exports are flat and preserve every nested value of every dataset", () => {
   const flatten = (value, prefix, into) => {
     for (const [key, inner] of Object.entries(value)) {

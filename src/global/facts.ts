@@ -4,7 +4,7 @@
 // this module loads the country facts (about 8 KB gzipped) and no country records; each country's division facts are a
 // separate file, loaded by the first call that asks for that country.
 import countryFactsJson from "../../datasets/geography/global-countries/facts.json" with { type: "json" };
-import { divisionFactLoaders } from "./fact-loaders.js";
+import { divisionFactLoaders } from "./division-fact-loaders.js";
 import { geoNamesDivisionCode } from "./division-code.js";
 import type { CountryFacts, DivisionFacts } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";

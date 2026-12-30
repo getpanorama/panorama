@@ -97,8 +97,8 @@ function* exportChunks(rows, format, layout, size = 2000) {
 
 class UsageError extends Error {}
 
-/** Plain words for the rights review status; the raw status stays in --json and in the sidecar. */
-const rightsLabel = (status) => ({ conditional: "attribution required", open: "open" })[status] ?? status;
+/** Plain words for the rights review; the raw status and attribution stay in --json and in the sidecar. */
+const rightsLabel = ({ rightsReview: { status }, attribution }) => status === "conditional" ? `attribution ${attribution === "recommended" ? "recommended" : "required"}` : status === "open" ? "open" : status;
 
 /** Reject anything not declared, so a typo never silently changes the output. */
 function parseArguments(args, { flags = [], options = [], maxPositionals }) {
@@ -193,8 +193,8 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
     const result = id === undefined ? api.listDatasets() : api.getDataset(id.toLowerCase());
     if (!result) throw new UsageError(`Dataset not found in this package: ${JSON.stringify(id)}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-    else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row.rightsReview.status)}`).join("\n")}\n`);
-    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result.rightsReview.status)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
+    else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row)}`).join("\n")}\n`);
+    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
     return 0;
   }
   if (args[0] === "export") {

@@ -149,7 +149,7 @@ const tools = [
       const { record, error } = await findCountry(api, country);
       if (!record) return notFound(error);
       if (language && !api.names.resolveCountryNameLocale(language)) return notFound(unknownLanguage(api, language));
-      const [cities, facts] = await Promise.all([api.cities(), api.facts()]);
+      const [divisions, facts] = await Promise.all([api.divisions(), api.facts()]);
       const byCode = await facts.loadCountryDivisionFacts(record.codes.iso2);
       // Brazil's states also carry their biomes (br-biomes), named in the chosen language where Wikidata names them.
       const biomes = record.codes.iso2 === "BR" ? await api.biomes() : undefined;
@@ -161,14 +161,14 @@ const tools = [
         const countryCode = code.split(".")[0];
         if (!loaded.has(countryCode)) {
           loaded.add(countryCode);
-          for (const item of cities.getAdministrativeDivisions(countryCode)) if (item.isoCode) isoOf.set(item.code, item.isoCode);
+          for (const item of divisions.getAdministrativeDivisions(countryCode)) if (item.isoCode) isoOf.set(item.code, item.isoCode);
         }
         return isoOf.get(code) ?? code;
       };
-      const all = cities.getAdministrativeDivisions(record.codes.iso2);
+      const all = divisions.getAdministrativeDivisions(record.codes.iso2);
       const start = offset ?? 0;
       const page = all.slice(start, start + (limit ?? 60));
-      const divisions = await Promise.all(page.map(async (division) => {
+      const rows = await Promise.all(page.map(async (division) => {
         const fact = byCode[division.code];
         // Compact: null and empty facts are left out, so a country with 100 divisions stays readable.
         const extra = fact ? {
@@ -183,14 +183,14 @@ const tools = [
         return { name: division.name, ...(division.isoCode ? { isoCode: division.isoCode } : { code: division.code }), ...extra, ...(stateBiomes?.length ? { biomes: stateBiomes } : {}) };
       }));
       // A source shared by every row goes once, on top.
-      const sources = new Set(divisions.map((row) => row.neighboursSource).filter(Boolean));
-      if (sources.size === 1) for (const row of divisions) delete row.neighboursSource;
+      const sources = new Set(rows.map((row) => row.neighboursSource).filter(Boolean));
+      if (sources.size === 1) for (const row of rows) delete row.neighboursSource;
       // The facts note only when a row shown has one of those facts: no division of some countries (Malta) has any.
       const factFields = ["capital", "population", "areaKm2", "neighbours", "crossBorderNeighbours", "coastal"];
-      const notes = divisions.some((row) => factFields.some((field) => row[field] !== undefined && row[field] !== null)) ? ["capital, population and area come from Wikidata (latest figures, years vary); neighbours come from Wikidata or Natural Earth (neighboursSource)."] : [];
+      const notes = rows.some((row) => factFields.some((field) => row[field] !== undefined && row[field] !== null)) ? ["capital, population and area come from Wikidata (latest figures, years vary); neighbours come from Wikidata or Natural Earth (neighboursSource)."] : [];
       if (biomes) notes.push("biomes: the state's biomes on the official biome map (2019), alphabetical, from a list Panorama compiled by hand.");
       if (page.length < all.length) notes.push(page.length ? `Showing ${start + 1} to ${start + page.length} of ${all.length} divisions; pass offset ${start + page.length} for the next page.` : `offset ${start} is past the ${all.length} divisions.`);
-      return { data: { country: summary(record), count: all.length, ...(sources.size === 1 ? { neighboursSource: [...sources][0] } : {}), divisions, ...(notes.length ? { note: notes.join(" ") } : {}) }, datasets: ["global-cities", "global-countries", ...(biomes ? ["br-biomes"] : [])] };
+      return { data: { country: summary(record), count: all.length, ...(sources.size === 1 ? { neighboursSource: [...sources][0] } : {}), divisions: rows, ...(notes.length ? { note: notes.join(" ") } : {}) }, datasets: ["global-cities", "global-countries", ...(biomes ? ["br-biomes"] : [])] };
     },
   },
   {
@@ -219,9 +219,9 @@ const tools = [
       let label = String(state).toUpperCase();
       if (!rows.length) {
         // A name, as find_places takes it: "São Paulo", "distrito federal", "Minas".
-        const cities = await api.cities();
+        const divisions = await api.divisions();
         const wanted = normalize(state);
-        const division = cities.getAdministrativeDivisions("BR").find((item) => normalize(item.name) === wanted) ?? cities.searchAdministrativeDivisions(String(state), "BR")[0];
+        const division = divisions.getAdministrativeDivisions("BR").find((item) => normalize(item.name) === wanted) ?? divisions.searchAdministrativeDivisions(String(state), "BR")[0];
         if (division?.isoCode) {
           rows = areaCodes.getAreaCodesByState(division.isoCode);
           label = division.isoCode.replace(/^BR-/, "");
@@ -249,19 +249,20 @@ const tools = [
     async run({ country, name, state, minPopulation, limit }, api) {
       const { record, error } = await findCountry(api, country);
       if (!record) return notFound(error);
-      const cities = await api.cities();
+      // Only this country's places load (global/cities/load), not all 172,000: one lookup stays light for the whole session.
+      const [divisions, placesOfCountry] = await Promise.all([api.divisions(), api.cityLoader().then((loader) => loader.loadCities(record.codes.iso2))]);
       let division;
       if (state) {
         // As the library reads it: the ISO code or its suffix first ("13" in Japan is ISO's Tokyo, not GeoNames' Hyōgo),
         // then the GeoNames code; then the name, and last a name search ("Minas" finds Minas Gerais).
         const wanted = normalize(state);
-        division = cities.getAdministrativeDivision(state, record.codes.iso2)
-          ?? cities.getAdministrativeDivisions(record.codes.iso2).find((item) => normalize(item.name) === wanted)
-          ?? cities.searchAdministrativeDivisions(state, record.codes.iso2)[0];
+        division = divisions.getAdministrativeDivision(state, record.codes.iso2)
+          ?? divisions.getAdministrativeDivisions(record.codes.iso2).find((item) => normalize(item.name) === wanted)
+          ?? divisions.searchAdministrativeDivisions(state, record.codes.iso2)[0];
         if (!division) return notFound(`No state or province of ${record.name} matches "${state}". Try get_states.`);
       }
       const query = name ? normalize(name) : "";
-      const places = cities.getCitiesByCountry(record.codes.iso2)
+      const places = placesOfCountry
         .filter((place) => place.featureCode !== "PPLX"
           && (!division || place.administrativeCodes.level1 === division.admin1Code)
           && (!query || normalize(place.name).includes(query) || normalize(place.asciiName ?? "").includes(query))
@@ -270,7 +271,7 @@ const tools = [
         .sort((a, b) => (query ? Number(exactPlace(b, query)) - Number(exactPlace(a, query)) : 0) || (b.population ?? 0) - (a.population ?? 0));
       // With a state filter every row has the same state: it goes once, on top.
       const shown = places.slice(0, clampLimit(limit)).map((place) => ({
-        name: place.name, ...(division ? {} : { state: cities.getCityAdministrativeDivision(place)?.name }), municipality: place.administrativeLevel2Name,
+        name: place.name, ...(division ? {} : { state: divisions.getCityAdministrativeDivision(place)?.name }), municipality: place.administrativeLevel2Name,
         population: place.population, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone,
       }));
       // Local names ("Roma", "Lisboa", "München") match nothing or only places that contain them; say so instead of letting a near miss pass as the answer.
@@ -496,10 +497,9 @@ function notFound(message) {
 }
 // Codes and names in English and Portuguese, as a person asks: "Europa", "América do Sul".
 const continentCodes = { af: "AF", africa: "AF", an: "AN", antarctica: "AN", antartida: "AN", antartica: "AN", as: "AS", asia: "AS", eu: "EU", europe: "EU", europa: "EU", na: "NA", "north america": "NA", "america do norte": "NA", oc: "OC", oceania: "OC", sa: "SA", "south america": "SA", "america do sul": "SA" };
-// Common names and codes that are not ISO codes or snapshot names; ISO codes always win.
 // Everyday words for the PTAX currencies, in English and Portuguese, so "dólar" works as well as "USD".
 const currencyWords = { dolar: "USD", dollar: "USD", "dolar americano": "USD", "us dollar": "USD", euro: "EUR", libra: "GBP", "libra esterlina": "GBP", pound: "GBP", iene: "JPY", yen: "JPY", "franco suico": "CHF", "swiss franc": "CHF", "dolar canadense": "CAD", "canadian dollar": "CAD", "dolar australiano": "AUD", "australian dollar": "AUD", "coroa dinamarquesa": "DKK", "coroa norueguesa": "NOK", "coroa sueca": "SEK" };
-const countryAliases = { uae: "AE", drc: "CD", ksa: "SA", scotland: "GB", wales: "GB", "northern ireland": "GB", "holy see": "VA", "the gambia": "GM", "the bahamas": "BS", "czech republic": "CZ", palestine: "PS", holanda: "NL", inglaterra: "GB", escocia: "GB", "pais de gales": "GB", "irlanda do norte": "GB", "gra-bretanha": "GB", "gra bretanha": "GB", eua: "US", "estados unidos da america": "US", "coreia do sul": "KR", "coreia do norte": "KP", birmania: "MM", suazilandia: "SZ", "costa do marfim": "CI", "republica tcheca": "CZ", "republica checa": "CZ", tchequia: "CZ", russia: "RU", uk: "GB", "great britain": "GB", britain: "GB", england: "GB", holland: "NL", usa: "US", burma: "MM", swaziland: "SZ", "cape verde": "CV", "east timor": "TL", "ivory coast": "CI", "cote divoire": "CI", "cote d ivoire": "CI" };
+// Common names that are not ISO codes ("UK", "EUA", "England") resolve in the library's getCountry; these get a note.
 const ukNations = { england: "England", inglaterra: "England", scotland: "Scotland", escocia: "Scotland", wales: "Wales", "pais de gales": "Wales", "northern ireland": "Northern Ireland", "irlanda do norte": "Northern Ireland" };
 /** The library's pt-BR rule (getCountry with locale "pt-BR"): CLDR, unless CLDR uses a disambiguation form. */
 function brazilianPortugueseName(country) {
@@ -516,12 +516,11 @@ async function findCountry(api, value) {
   const query = String(value ?? "").trim();
   if (!query) return { error: "Give a country: an ISO code such as \"BR\" or a name." };
   const direct = api.countries.getCountry(/^\d{1,2}$/.test(query) ? query.padStart(3, "0") : query);
-  if (direct) return { record: direct };
-  const key = normalize(query).replace(/[’']/g, "");
-  if (Object.hasOwn(countryAliases, key)) {
+  if (direct) {
     // A constituent country resolves to the United Kingdom: say so, so "England" data is not taken for England alone.
+    const key = normalize(query).replace(/[’']/g, "");
     if (Object.hasOwn(ukNations, key)) api.notes?.push(`${ukNations[key]} is part of the United Kingdom (GB); this answer is for the whole United Kingdom.`);
-    return { record: api.countries.getCountry(countryAliases[key]) };
+    return { record: direct };
   }
   if (/^[A-Za-z]{2,3}$/.test(query)) return { error: `"${query}" is not an ISO 3166 country code. Use alpha-2 ("GB") or alpha-3 ("GBR"), or a name; search_countries finds codes.` };
   for (const locale of ["en", "pt-BR"]) {
@@ -580,6 +579,35 @@ function withoutNulls(key, value) {
 }
 
 /**
+ * Runs one tool (an object of `tools`, or its name) with arguments as an MCP client sends them: checked against the
+ * input schema, null left out, text trimmed. Returns `{ error }` with a message for the user, or `{ answer }` with
+ * `data`, an optional `note` and `attribution`. Errors the tool throws propagate. Shared by the MCP server and the
+ * CLI lookup commands, so both resolve countries, states and codes the same way.
+ */
+export async function callTool(toolOrName, given, api) {
+  const tool = typeof toolOrName === "string" ? tools.find((candidate) => candidate.name === toolOrName) : toolOrName;
+  if (!tool) throw new Error(`Unknown tool: ${String(toolOrName).slice(0, 100)}`);
+  const invalid = invalidArguments(tool, given);
+  if (invalid) return { error: invalid };
+  // A null argument means "not given", and a number in a text field is that text: the tools then see one shape.
+  const properties = tool.inputSchema.properties ?? {};
+  // Text is trimmed like the library trims it; an empty text is refused rather than read as "no filter".
+  const args = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== null && value !== undefined)
+    .map(([name, value]) => [name, properties[name]?.type === "string" ? String(value).trim() : Array.isArray(value) ? value.map((item) => String(item).trim()) : value]));
+  const empty = Object.keys(args).find((name) => args[name] === "");
+  if (empty) return { error: `${empty} is empty: give a value or leave it out.` };
+  for (const field of tool.inputSchema.required ?? []) {
+    if (args[field] === undefined || args[field] === "") return { error: `Missing argument: ${field}` };
+  }
+  // Notes the lookups raise along the way ("England is part of the United Kingdom") belong to this call only.
+  const notes = [];
+  const result = await tool.run(args, { ...api, notes });
+  if (result.error) return { error: result.error };
+  const note = [...notes, ...(result.note ? [result.note] : [])].join(" ");
+  return { answer: { data: result.data, ...(note ? { note } : {}), attribution: attributionFor(api, result.datasets) } };
+}
+
+/**
  * Handles one parsed JSON-RPC message and returns the response object, or `undefined` for a notification.
  * Exported for tests; `api` holds the loaded modules (see runPublicMcp).
  */
@@ -612,31 +640,14 @@ export async function handleMcpMessage(message, api, version) {
       if (typeof name !== "string") return fail(-32602, "Invalid params: name must be a tool name");
       const tool = tools.find((candidate) => candidate.name === name);
       if (!tool) return fail(-32602, `Unknown tool: ${name.slice(0, 100)}`);
-      const given = message.params?.arguments ?? {};
-      const invalid = invalidArguments(tool, given);
-      if (invalid) return reply({ content: [{ type: "text", text: invalid }], isError: true });
-      // A null argument means "not given", and a number in a text field is that text: the tools then see one shape.
-      const properties = tool.inputSchema.properties ?? {};
-      // Text is trimmed like the library trims it; an empty text is refused rather than read as "no filter".
-      const args = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== null && value !== undefined)
-        .map(([name, value]) => [name, properties[name]?.type === "string" ? String(value).trim() : Array.isArray(value) ? value.map((item) => String(item).trim()) : value]));
-      const empty = Object.keys(args).find((name) => args[name] === "");
-      if (empty) return reply({ content: [{ type: "text", text: `${empty} is empty: give a value or leave it out.` }], isError: true });
-      for (const field of tool.inputSchema.required ?? []) {
-        if (args[field] === undefined || args[field] === "") return reply({ content: [{ type: "text", text: `Missing argument: ${field}` }], isError: true });
-      }
       try {
-        // Notes the lookups raise along the way ("England is part of the United Kingdom") belong to this call only.
-        const notes = [];
-        const result = await tool.run(args, { ...api, notes });
+        const result = await callTool(tool, message.params?.arguments ?? {}, api);
         if (result.error) return reply({ content: [{ type: "text", text: result.error }], isError: true });
-        const note = [...notes, ...(result.note ? [result.note] : [])].join(" ");
-        const answer = { data: result.data, ...(note ? { note } : {}), attribution: attributionFor(api, result.datasets) };
         // The answer goes once, as JSON text. MCP 2025-06-18 also allows structuredContent, but without an outputSchema
         // it is optional, and clients that read it get the same object the text already holds: sending both doubled
         // every answer on the wire and, in clients that show both to the model, in its context. Text is what every
         // protocol version and client reads. Null fields are left out (never null array items, which keep positions).
-        return reply({ content: [{ type: "text", text: JSON.stringify(answer, withoutNulls) }] });
+        return reply({ content: [{ type: "text", text: JSON.stringify(result.answer, withoutNulls) }] });
       } catch (error) {
         // A TypeError or RangeError from the library explains a bad value; anything else could carry local file
         // paths, which must not reach the assistant: the details go to stderr only.
@@ -650,15 +661,19 @@ export async function handleMcpMessage(message, api, version) {
   }
 }
 
-/** Runs the server on stdin and stdout until stdin closes. `load(path)` imports a module of the package. */
-export async function runPublicMcp({ load, version, input = process.stdin, output = process.stdout }) {
+/**
+ * The modules the tools use. `eager` ones are loaded now (the tools read them directly); the rest load on first use.
+ * The server loads countries, names and the catalog at start; a CLI lookup loads only what its command needs.
+ */
+export async function createToolApi(load, eager = ["countries", "names", "catalog"]) {
   const once = (loader) => { let pending; return () => (pending ??= loader()); };
-  const api = {
-    countries: await load("src/global/countries.js"),
-    names: await load("src/global/country-names.js"),
-    catalog: await load("src/public.js"),
-    // Places and rates load on first use: the server starts without them.
-    cities: once(() => load("src/global/cities.js")),
+  const direct = { countries: "src/global/countries.js", names: "src/global/country-names.js", catalog: "src/public.js" };
+  const entries = await Promise.all(eager.map(async (key) => [key, await load(direct[key])]));
+  return {
+    ...Object.fromEntries(entries),
+    // Places and rates load on first use: the server starts without them. Places load one country at a time.
+    cityLoader: once(() => load("src/global/city-loader.js")),
+    divisions: once(() => load("src/global/divisions.js")),
     ptax: once(() => load("src/economics/ptax.js")),
     trends: once(() => load("src/trends/index.js")),
     areaCodes: once(() => load("src/brazil/area-codes.js")),
@@ -666,6 +681,11 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
     biomes: once(() => load("src/brazil/biomes.js")),
     europe: once(() => load("src/europe/index.js")),
   };
+}
+
+/** Runs the server on stdin and stdout until stdin closes. `load(path)` imports a module of the package. */
+export async function runPublicMcp({ load, version, input = process.stdin, output = process.stdout }) {
+  const api = await createToolApi(load);
   // A client that goes away closes the pipe: stop quietly instead of crashing on EPIPE.
   output.on("error", (error) => { if (error?.code === "EPIPE") process.exit(0); throw error; });
   // Messages end at "\n" only: readline also splits on U+2028 and U+2029, which JSON.stringify leaves unescaped.

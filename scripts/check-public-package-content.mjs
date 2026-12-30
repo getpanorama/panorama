@@ -107,6 +107,16 @@ for (const exportInfo of Object.values(packageJson.exports ?? {})) {
     catch { problems.push(`package export target is missing: ${target}`); }
   }
 }
+// TypeScript's legacy "node" (node10) resolution ignores "exports" and reads "typesVersions": every module subpath needs
+// the same declaration file there, and nothing else.
+const typesFallback = packageJson.typesVersions?.["*"] ?? {};
+const moduleSubpaths = Object.entries(packageJson.exports ?? {}).filter(([key, value]) => key !== "." && typeof value !== "string");
+for (const [key, value] of moduleSubpaths) {
+  const mapped = typesFallback[key.slice(2)];
+  if (!Array.isArray(mapped) || mapped.length !== 1 || mapped[0] !== value.types) problems.push(`typesVersions must map ${key.slice(2)} to ${value.types} (found ${JSON.stringify(mapped)})`);
+}
+for (const key of Object.keys(typesFallback)) if (!moduleSubpaths.some(([subpath]) => subpath.slice(2) === key)) problems.push(`typesVersions maps ${key}, which is not a module export`);
+if (Object.keys(packageJson.typesVersions ?? {}).some((range) => range !== "*")) problems.push("typesVersions must have a single \"*\" range");
 // npm rewrites a "./"-prefixed bin target on publish and warns that it "was invalid and removed", so require its canonical form.
 const binTarget = String(packageJson.bin?.panorama ?? "");
 if (binTarget !== "dist-public/panorama.mjs") problems.push(`bin.panorama must be exactly "dist-public/panorama.mjs" (found ${JSON.stringify(binTarget)})`);

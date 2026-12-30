@@ -96,7 +96,7 @@ A fact Wikidata does not have is `null` and a name it does not have in a languag
 
 ## Convert a price from Brazilian reais to dollars
 
-Uses the latest PTAX closing rate in the package. Always show the date: it is that day's rate, not today's.
+Uses the latest PTAX closing rate in this version's snapshot. Always show `referenceDate`: it is that day's rate, not today's, and a newer rate arrives only with a new release.
 
 ```js
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
@@ -319,7 +319,7 @@ for (const row of getNewsAttention().slice(0, 5)) {
 }
 ```
 
-`articles` counts the articles that reported events in the country that week; it measures coverage, not importance. Each release ships the latest complete week, given in `weeklyTrendsManifest.referencePeriod`.
+`articles` counts the articles that reported events in the country that week; it measures coverage, not importance. The week is the one in `weeklyTrendsManifest.referencePeriod`, not necessarily the last complete one: show it with the numbers.
 
 ## A European country's largest regions
 

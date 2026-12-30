@@ -19,17 +19,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Countries and areas: geographic reference
 
-| Item | Value |
-|---|---|
-| Dataset | `global-countries` |
-| Dataset version | 0.6.15 |
-| Imported on | 2026-12-29 |
-| Reference period | not applicable |
-| Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
-| Import | `@getpanorama/data/global/countries` |
-| Content SHA-256 | `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218` |
-| To recompute | `countries` from `@getpanorama/data/global/countries` |
+- **Dataset:** `global-countries`
+- **Dataset version:** 0.6.15
+- **Imported on:** 2026-12-29
+- **Reference period:** not applicable
+- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104
+- **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
+- **Import:** `@getpanorama/data/global/countries`
+- **Content SHA-256:** `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218`
+- **To recompute:** `countries` from `@getpanorama/data/global/countries`
 
 **Sources**
 
@@ -66,17 +64,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## GeoNames populated places: cities1000 extract
 
-| Item | Value |
-|---|---|
-| Dataset | `global-cities` |
-| Dataset version | 0.3.3 |
-| Imported on | 2026-12-24 |
-| Reference period | not applicable |
-| Records | `places` 172,388, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295, `divisionsWithWikidataId` 3,658, `divisionsWithCapitalId` 3,228, `divisionsWithNeighbours` 3,090, `divisionsWithCrossBorderNeighbours` 3,036, `divisionsWithCoastal` 3,232, `divisionsWithArea` 3,241, `divisionsWithPopulation` 3,188, `divisionNameLocales` 104 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
-| Import | `@getpanorama/data/global/cities` |
-| Content SHA-256 | `f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a` |
-| To recompute | `cities` from `@getpanorama/data/global/cities` |
+- **Dataset:** `global-cities`
+- **Dataset version:** 0.3.3
+- **Imported on:** 2026-12-24
+- **Reference period:** not applicable
+- **Records:** `places` 172,388, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295, `divisionsWithWikidataId` 3,658, `divisionsWithCapitalId` 3,228, `divisionsWithNeighbours` 3,090, `divisionsWithCrossBorderNeighbours` 3,036, `divisionsWithCoastal` 3,232, `divisionsWithArea` 3,241, `divisionsWithPopulation` 3,188, `divisionNameLocales` 104
+- **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-23)
+- **Import:** `@getpanorama/data/global/cities`
+- **Content SHA-256:** `f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a`
+- **To recompute:** `cities` from `@getpanorama/data/global/cities`
 
 **Sources**
 
@@ -92,6 +88,7 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.
 - Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.
 - Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.
+- Places that share a name and first- and second-level division under different GeoNames IDs stay as separate records unless their population is also equal: some are one place GeoNames lists twice (two Acrelândia records 30 km apart, one without population), others are distinct places with the same name.
 - Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.
 - In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.
 - In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.
@@ -105,17 +102,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Banco Central do Brasil PTAX: daily closing rates over the last year
 
-| Item | Value |
-|---|---|
-| Dataset | `bcb-ptax` |
-| Dataset version | 0.2.3 |
-| Imported on | 2026-12-29 |
-| Reference period | 2025-12-29 – 2026-12-29 |
-| Records | `currencies` 10, `observations` 10, `history` 2,500 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
-| Import | `@getpanorama/data/economics/ptax` |
-| Content SHA-256 | `336f15f11fbf0e31a8c64403b2b8a81d91311f3658d44f82c445d45e635e3ca6` |
-| To recompute | `currencyQuotes` from `@getpanorama/data/economics/ptax` |
+- **Dataset:** `bcb-ptax`
+- **Dataset version:** 0.2.3
+- **Imported on:** 2026-12-29
+- **Reference period:** 2025-12-29 – 2026-12-29
+- **Records:** `currencies` 10, `observations` 10, `history` 2,500
+- **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
+- **Import:** `@getpanorama/data/economics/ptax`
+- **Content SHA-256:** `336f15f11fbf0e31a8c64403b2b8a81d91311f3658d44f82c445d45e635e3ca6`
+- **To recompute:** `currencyQuotes` from `@getpanorama/data/economics/ptax`
 
 **Sources**
 
@@ -129,17 +124,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Eurostat regional population on 1 January: NUTS level 3
 
-| Item | Value |
-|---|---|
-| Dataset | `eurostat-nuts3-population` |
-| Dataset version | 0.1.0 |
-| Imported on | 2026-12-12 |
-| Reference period | 2025 |
-| Records | `observations` 1,338, `regions` 1,338, `countries` 36 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
-| Import | `@getpanorama/data/europe` |
-| Content SHA-256 | `f4dc6605c59cee2c5d9104636d5ea2695371e54c2093902c8e6b2ef2389f2536` |
-| To recompute | `europeanRegionalPopulation` from `@getpanorama/data/europe` |
+- **Dataset:** `eurostat-nuts3-population`
+- **Dataset version:** 0.1.0
+- **Imported on:** 2026-12-12
+- **Reference period:** 2025
+- **Records:** `observations` 1,338, `regions` 1,338, `countries` 36
+- **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
+- **Import:** `@getpanorama/data/europe`
+- **Content SHA-256:** `f4dc6605c59cee2c5d9104636d5ea2695371e54c2093902c8e6b2ef2389f2536`
+- **To recompute:** `europeanRegionalPopulation` from `@getpanorama/data/europe`
 
 **Sources**
 
@@ -156,17 +149,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Weekly trends: most read Wikipedia articles and news attention by country
 
-| Item | Value |
-|---|---|
-| Dataset | `weekly-trends` |
-| Dataset version | 0.2.2 |
-| Imported on | 2026-12-24 |
-| Reference period | 2026-12-14 – 2026-12-20 |
-| Records | `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 233 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
-| Import | `@getpanorama/data/trends` |
-| Content SHA-256 | `8d28c40ffd03887e78ce270b1b4a499ea44d275f55d0721d47ce835c2d922ce7` |
-| To recompute | `wikipediaTrends` from `@getpanorama/data/trends` |
+- **Dataset:** `weekly-trends`
+- **Dataset version:** 0.2.2
+- **Imported on:** 2026-12-24
+- **Reference period:** 2026-12-14 – 2026-12-20
+- **Records:** `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 233
+- **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-23)
+- **Import:** `@getpanorama/data/trends`
+- **Content SHA-256:** `8d28c40ffd03887e78ce270b1b4a499ea44d275f55d0721d47ce835c2d922ce7`
+- **To recompute:** `wikipediaTrends` from `@getpanorama/data/trends`
 
 **Sources**
 
@@ -187,17 +178,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Brazilian area codes (DDD) and the states they cover
 
-| Item | Value |
-|---|---|
-| Dataset | `br-area-codes` |
-| Dataset version | 0.1.2 |
-| Imported on | 2026-12-29 |
-| Reference period | not applicable |
-| Records | `areaCodes` 67, `states` 27, `municipalities` 5,565 |
-| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
-| Import | `@getpanorama/data/brazil/area-codes` |
-| Content SHA-256 | `6bc6a842ad5fe399fa420e0cd196be75824054ac7de328378ae28db731065ae1` |
-| To recompute | `areaCodes` from `@getpanorama/data/brazil/area-codes` |
+- **Dataset:** `br-area-codes`
+- **Dataset version:** 0.1.2
+- **Imported on:** 2026-12-29
+- **Reference period:** not applicable
+- **Records:** `areaCodes` 67, `states` 27, `municipalities` 5,565
+- **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-23)
+- **Import:** `@getpanorama/data/brazil/area-codes`
+- **Content SHA-256:** `6bc6a842ad5fe399fa420e0cd196be75824054ac7de328378ae28db731065ae1`
+- **To recompute:** `areaCodes` from `@getpanorama/data/brazil/area-codes`
 
 **Sources**
 
@@ -212,17 +201,15 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 
 ## Biomes of the Brazilian states
 
-| Item | Value |
-|---|---|
-| Dataset | `br-biomes` |
-| Dataset version | 0.1.0 |
-| Imported on | 2026-12-30 |
-| Reference period | not applicable |
-| Records | `states` 27, `biomes` 6, `stateBiomePairs` 48, `nameLocales` 72 |
-| Rights review | approved with conditions: each source's terms; attribution recommended, not required (reviewed on 2026-12-29) |
-| Import | `@getpanorama/data/brazil/biomes` |
-| Content SHA-256 | `cb4202f03ce57a36e8645ac0b5401a70ab2d36c6831793debf75ccc4667d4071` |
-| To recompute | `stateBiomes` from `@getpanorama/data/brazil/biomes` |
+- **Dataset:** `br-biomes`
+- **Dataset version:** 0.1.0
+- **Imported on:** 2026-12-30
+- **Reference period:** not applicable
+- **Records:** `states` 27, `biomes` 6, `stateBiomePairs` 48, `nameLocales` 72
+- **Rights review:** approved with conditions: each source's terms; attribution recommended, not required (reviewed on 2026-12-29)
+- **Import:** `@getpanorama/data/brazil/biomes`
+- **Content SHA-256:** `cb4202f03ce57a36e8645ac0b5401a70ab2d36c6831793debf75ccc4667d4071`
+- **To recompute:** `stateBiomes` from `@getpanorama/data/brazil/biomes`
 
 **Sources**
 

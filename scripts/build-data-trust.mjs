@@ -57,16 +57,15 @@ function page() {
       ? t.conditionalRecommended : t.statuses[dataset.rightsReview?.status] ?? dataset.rightsReview?.status;
     const reviewedAt = dataset.rightsReview?.reviewedAt ? ` (${t.reviewed} ${dataset.rightsReview.reviewedAt})` : "";
     lines.push(`## ${dataset.name}`, "",
-      `| Item | Value |`, `|---|---|`,
-      `| ${t.dataset} | \`${dataset.id}\` |`,
-      `| ${t.version} | ${dataset.version} |`,
-      `| ${t.imported} | ${day(dataset.importedAt)} |`,
-      `| ${t.period} | ${period} |`,
-      `| ${t.records} | ${records} |`,
-      `| ${t.rights} | ${status}${reviewedAt} |`,
-      `| ${t.import} | \`${dataset.packageSubpath}\` |`,
-      `| ${t.hash} | \`${dataset.contentSha256}\` |`,
-      `| ${t.recompute} | \`${exportName}\` ${t.from} \`${specifier}\` |`,
+      `- **${t.dataset}:** \`${dataset.id}\``,
+      `- **${t.version}:** ${dataset.version}`,
+      `- **${t.imported}:** ${day(dataset.importedAt)}`,
+      `- **${t.period}:** ${period}`,
+      `- **${t.records}:** ${records}`,
+      `- **${t.rights}:** ${status}${reviewedAt}`,
+      `- **${t.import}:** \`${dataset.packageSubpath}\``,
+      `- **${t.hash}:** \`${dataset.contentSha256}\``,
+      `- **${t.recompute}:** \`${exportName}\` ${t.from} \`${specifier}\``,
       "", `**${t.sources}**`, "");
     for (const source of dataset.sources) {
       const license = source.licenseUrl ? `[${source.license}](${source.licenseUrl})` : source.license;

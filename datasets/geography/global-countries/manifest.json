@@ -12,8 +12,9 @@
   "sources": [
     {
       "name": "Natural Earth",
+      "version": "v5.1.2",
       "url": "https://www.naturalearthdata.com/",
-      "datasetUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson",
+      "datasetUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson",
       "license": "Public domain",
       "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "attribution": "Made with Natural Earth (recommended attribution).",
@@ -888,10 +889,10 @@
     "attribution": "required",
     "shareAlike": "not-required",
     "fieldRestrictions": [
-      "Os SVGs são ilustrações Twemoji CC BY 4.0, não bandeiras oficiais; a atribuição gráfica acompanha os arquivos."
+      "The SVGs are Twemoji illustrations under CC BY 4.0, not official flags; the graphics attribution travels with the files."
     ],
     "termsUrl": "https://www.geonames.org/export/",
-    "assessmentNote": "O snapshot combina Natural Earth em domínio público, GeoNames CC BY 4.0 e assets Twemoji CC BY 4.0. Preservar atribuições por fonte e avisos de terceiros."
+    "assessmentNote": "The snapshot combines public-domain Natural Earth, GeoNames under CC BY 4.0 and Twemoji assets under CC BY 4.0. Keep each source's attribution and third-party notices."
   },
   "rightsReview": {
     "status": "conditional",

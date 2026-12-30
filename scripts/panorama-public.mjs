@@ -17,6 +17,9 @@ const runningFromCheckout = basename(here) === "scripts";
 const root = runningFromCheckout ? resolve(here, "..") : here;
 const apiPath = runningFromCheckout ? resolve(root, "dist-public/src/public.js") : resolve(root, "src/public.js");
 const cliPath = runningFromCheckout ? resolve(root, "scripts/panorama-public-cli.mjs") : resolve(root, "panorama-cli.mjs");
+const mcpPath = runningFromCheckout ? resolve(root, "scripts/panorama-public-mcp.mjs") : resolve(root, "panorama-mcp.mjs");
+const moduleRoot = runningFromCheckout ? resolve(root, "dist-public") : root;
+const loadModule = (path) => import(pathToFileURL(resolve(moduleRoot, path)));
 const { version } = JSON.parse(await readFile(resolve(root, runningFromCheckout ? "package.json" : "../package.json"), "utf8"));
 // `panorama mcp`: the MCP server owns stdin and stdout, so it starts before anything else writes to them.
 if (process.argv[2] === "mcp" && process.argv.length > 3) {
@@ -26,27 +29,37 @@ if (process.argv[2] === "mcp" && process.argv.length > 3) {
   else { process.stderr.write(`Error: panorama mcp takes no arguments (got ${JSON.stringify(extra)}). Run panorama mcp --help.\n`); process.exitCode = 2; }
 } else if (process.argv[2] === "mcp") {
   if (process.stdin.isTTY) process.stderr.write("panorama mcp: waiting for an MCP client on stdin (Ctrl+C to quit).\n");
-  const mcpPath = runningFromCheckout ? resolve(root, "scripts/panorama-public-mcp.mjs") : resolve(root, "panorama-mcp.mjs");
-  const moduleRoot = runningFromCheckout ? resolve(root, "dist-public") : root;
   const { runPublicMcp } = await import(pathToFileURL(mcpPath));
-  process.exitCode = await runPublicMcp({ load: (path) => import(pathToFileURL(resolve(moduleRoot, path))), version });
+  process.exitCode = await runPublicMcp({ load: loadModule, version });
 } else {
   const [api, cli] = await Promise.all([import(pathToFileURL(apiPath)), import(pathToFileURL(cliPath))]);
   const datasetModules = {
-    "global-countries": ["src/global/country-data.js", "countries", "countriesManifest"],
-    "global-cities": ["src/global/cities.js", "cities", "citiesManifest"],
-    "bcb-ptax": ["src/economics/ptax.js", "currencyQuotes", "currencyQuotesManifest"],
-    "eurostat-nuts3-population": ["src/europe/data.js", "europeanRegionalPopulation", "europeanRegionalPopulationManifest"],
-    "weekly-trends": ["src/trends/data.js", "wikipediaTrends", "weeklyTrendsManifest"],
-    "br-area-codes": ["src/brazil/area-codes.js", "areaCodes", "areaCodesManifest"],
-    "br-biomes": ["src/brazil/biomes.js", "stateBiomes", "biomesManifest"],
+    "global-countries": ["src/global/country-data.js", "countries", "countriesManifest", "geography"],
+    "global-cities": ["src/global/cities.js", "cities", "citiesManifest", "geography"],
+    "bcb-ptax": ["src/economics/ptax.js", "currencyQuotes", "currencyQuotesManifest", "economics"],
+    "eurostat-nuts3-population": ["src/europe/data.js", "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "demography"],
+    "weekly-trends": ["src/trends/data.js", "wikipediaTrends", "weeklyTrendsManifest", "trends"],
+    "br-area-codes": ["src/brazil/area-codes.js", "areaCodes", "areaCodesManifest", "geography"],
+    "br-biomes": ["src/brazil/biomes.js", "stateBiomes", "biomesManifest", "geography"],
   };
   const loadDataset = async (id) => {
     const entry = datasetModules[id];
     if (!entry) return undefined;
     const [modulePath, recordsName, manifestName] = entry;
-    const module = await import(pathToFileURL(resolve(runningFromCheckout ? resolve(root, "dist-public") : root, modulePath)));
+    const module = await loadModule(modulePath);
     return { records: module[recordsName], manifest: module[manifestName] };
+  };
+  // The manifest file alone, for the rights summary of `panorama datasets`, without loading any records.
+  const readManifest = async (id) => {
+    const entry = datasetModules[id];
+    if (!entry) return undefined;
+    const path = resolve(moduleRoot, "datasets", entry[3], id, "manifest.json");
+    return JSON.parse(await readFile(path, "utf8"));
+  };
+  // The lookup commands use the MCP server's tools, with only the modules each one reads (see createToolApi).
+  const loadLookup = async (eager) => {
+    const { callTool, createToolApi } = await import(pathToFileURL(mcpPath));
+    return { callTool, api: await createToolApi(loadModule, eager) };
   };
   // A reader such as `head` may close the pipe early; that is not a CLI failure.
   process.stdout.on("error", (error) => {
@@ -56,5 +69,5 @@ if (process.argv[2] === "mcp" && process.argv.length > 3) {
   });
   // A closed stderr (the provenance line) must not turn a finished export into a failure.
   process.stderr.on("error", (error) => { if (error.code !== "EPIPE") throw error; });
-  process.exitCode = await cli.runPublicCli({ args: process.argv.slice(2), api, loadDataset, version });
+  process.exitCode = await cli.runPublicCli({ args: process.argv.slice(2), api, loadDataset, readManifest, loadLookup, version });
 }

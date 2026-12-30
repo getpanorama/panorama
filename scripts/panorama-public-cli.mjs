@@ -11,11 +11,43 @@ Usage:
   panorama datasets <id> [--json]     show one dataset
   panorama export <id> [--format json|csv] [--output file]
   panorama mcp                        run an MCP server on stdio for AI assistants
+
+Look things up (text by default; --json or --format csv for programs):
+  panorama country <name|code> [--lang tag]     key facts about a country: "BR", "BRA", "76", "Brasil", "UK"
+  panorama states <country> [--lang tag]        states and provinces, with ISO codes and capitals
+  panorama places <country> [query] [--state X] [--limit N]
+                                                cities and towns, largest first
+  panorama ddd <code|phone|state>               Brazilian area codes: "61", "(21) 99999-0000", "SP"
+  panorama rate [currency] [--from D] [--to D]  PTAX rates in reais, latest or a history (YYYY-MM-DD)
+
   panorama --version
   panorama --help
 
 Without installing, type "npx @getpanorama/data" instead of "panorama" (plain "npx panorama" is someone else's package).
-Only the datasets bundled in this package are used. Run "panorama datasets <id>" for sources, rights and limitations.`;
+Only the datasets bundled in this package are used, and every answer gives its data's date. Run "panorama <command> --help" for one command, and "panorama datasets <id>" for sources, rights and limitations.`;
+
+/** Per-command help of the lookup commands. */
+const lookupUsage = {
+  country: `Usage: panorama country <name|code> [--lang tag] [--json | --format text|json|csv]
+Key facts about one country or territory: codes, capital, population, area, currencies, languages, calling codes,
+time zones, neighbors. Takes an ISO code ("BR", "BRA", "76") or a name in English or Portuguese ("Brazil", "Brasil", "UK").
+--lang pt-BR gives the names (country, capital, neighbors) in another language; the default is English.`,
+  states: `Usage: panorama states <country> [--lang tag] [--json | --format text|json|csv]
+The states, provinces or regions of a country, with ISO 3166-2 codes and capitals (and, in --json, neighbors, coast,
+area, population and the biomes of Brazil's states). --lang pt-BR gives the names in another language.`,
+  places: `Usage: panorama places <country> [query] [--state X] [--limit N] [--json | --format text|json|csv]
+Populated places of a country (over 1,000 inhabitants), largest first, with state, population, time zone and
+coordinates. query keeps the places whose name contains it; --state takes an ISO code ("BR-SP"), its suffix ("SP") or
+a name. Names are GeoNames English names ("Munich", "Rome"). --limit: 1 to 200, default 20.`,
+  ddd: `Usage: panorama ddd <code|phone|state> [--json | --format text|json|csv]
+Brazilian area codes (DDD), from Anatel. A code ("61") or a phone number ("(21) 99999-0000") gives the states the code
+covers; a state ("SP", "BR-SP", "Minas Gerais") gives its codes. It does not map cities to codes.`,
+  rate: `Usage: panorama rate [currency] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json | --format text|json|csv]
+Central Bank of Brazil PTAX closing rates, in reais per unit: USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK or SEK.
+Without dates, the latest closing in this version's snapshot (every currency when none is given); with --from or --to,
+the daily history over the last year, with its mean, minimum and maximum. There is no bulletin on weekends or
+Brazilian holidays.`,
+};
 
 const isObject = (value) => typeof value === "object" && value !== null;
 
@@ -56,6 +88,18 @@ function csvLayout(rows) {
   return { columns, jsonColumns, lists };
 }
 
+/**
+ * A text cell that a spreadsheet would read as a formula gets a leading `'`, in every column. Code-like text that
+ * starts with + - or @ (calling codes "+1-242", postal formats "@@ ##", "@# #@@|GIR0AA") stays exactly as in the JSON
+ * when it holds only digits, capital letters, spaces and + - @ # |: with no parentheses, quotes, "!" or "=" it can
+ * call no function and reach no other program. Cells starting with "=", a tab or a carriage return are always
+ * guarded. Numbers are never touched.
+ */
+export function spreadsheetSafe(text) {
+  if (!/^[=+\-@\t\r]/.test(text)) return text;
+  return /^[+\-@][\dA-Z +\-@#|]*$/.test(text) ? text : `'${text}`;
+}
+
 function csvFor(rows, { columns, jsonColumns, lists }) {
   const quote = (text) => `"${text.replaceAll('"', '""')}"`;
   const path = (row, column) => column.split(".").reduce((value, key) => (isPlainObject(value) ? value[key] : undefined), row);
@@ -68,10 +112,8 @@ function csvFor(rows, { columns, jsonColumns, lists }) {
   const cell = (value, column) => {
     if (value === null || value === undefined) return "";
     if (jsonColumns.includes(column)) return quote(JSON.stringify(value));
-    if (Array.isArray(value)) return quote(value.join("|"));
-    // A Wikipedia title anyone can edit must not run as a formula in a spreadsheet; codes such as "+55" stay as they are.
-    if (column === "title" && /^[=+\-@\t\r]/.test(String(value))) return quote(`'${value}`);
-    return quote(String(value));
+    if (typeof value === "number") return quote(String(value));
+    return quote(spreadsheetSafe(Array.isArray(value) ? value.join("|") : String(value)));
   };
   return { header: `${columns.map(quote).join(",")}\r\n`, row: (row) => `${columns.map((column) => cell(at(row, column), column)).join(",")}\r\n` };
 }
@@ -95,10 +137,27 @@ function* exportChunks(rows, format, layout, size = 2000) {
   yield csv ? (rows.length ? "" : "\r\n") : "\n]\n";
 }
 
-class UsageError extends Error {}
+class UsageError extends Error {
+  constructor(message, help = "panorama --help") {
+    super(message);
+    this.help = help;
+  }
+}
 
 /** Plain words for the rights review; the raw status and attribution stay in --json and in the sidecar. */
-const rightsLabel = ({ rightsReview: { status }, attribution }) => status === "conditional" ? `attribution ${attribution === "recommended" ? "recommended" : "required"}` : status === "open" ? "open" : status;
+// Share-alike comes from the manifest's redistribution terms (bcb-ptax is ODbL): an obligation the label must not hide.
+const shareAlikeLicense = (row) => row.sources.map((source) => source.license ?? "")
+  .find((license) => /ODbL|BY-SA|share-?alike/i.test(license))?.match(/\(([^()]+)\)$/)?.[1];
+function rightsLabel(row, manifest) {
+  const { rightsReview: { status }, attribution } = row;
+  if (status !== "conditional") return status === "open" ? "open" : status;
+  if (manifest?.redistribution?.shareAlike === "required") {
+    const license = shareAlikeLicense(row);
+    return `attribution and share-alike required${license ? ` (${license})` : ""}`;
+  }
+  return `attribution ${attribution === "recommended" ? "recommended" : "required"}`;
+}
+const sourceLabel = (source) => source.license ? `${source.name} (${source.license})` : source.name;
 
 /** Reject anything not declared, so a typo never silently changes the output. */
 function parseArguments(args, { flags = [], options = [], maxPositionals }) {
@@ -167,17 +226,22 @@ export async function runPublicCli(context) {
   try {
     return await run({ cwd: process.cwd(), stdout: process.stdout, ...context, stderr });
   } catch (error) {
-    stderr.write(`${error instanceof UsageError ? `${error.message}\nRun "panorama --help" for usage.` : `Error: ${error.message}`}\n`);
+    stderr.write(`${error instanceof UsageError ? `${error.message}\nRun "${error.help}" for usage.` : `Error: ${error.message}`}\n`);
     return error instanceof UsageError ? 2 : 1;
   }
 }
 
-async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr }) {
+async function run({ args: given, api, loadDataset, readManifest = async () => undefined, loadLookup, version, cwd, stdout, stderr }) {
   // "--format=csv" means "--format csv".
-  const args = given.flatMap((arg) => /^--(format|output)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
+  const args = given.flatMap((arg) => /^--(format|output|lang|state|limit|from|to)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
   // Asked on the arguments as typed, so "--output=-h" is not a request for help (it is refused as a missing value; use ./-h).
   // "-h" right after --format or --output is that option's value, not a request for help.
-  const asksHelp = given.some((arg, index) => (arg === "--help" || arg === "-h") && given[index - 1] !== "--format" && given[index - 1] !== "--output");
+  const valueOptions = ["--format", "--output", "--lang", "--state", "--limit", "--from", "--to"];
+  const asksHelp = given.some((arg, index) => (arg === "--help" || arg === "-h") && !valueOptions.includes(given[index - 1]));
+  if (asksHelp && Object.hasOwn(lookupUsage, given[0])) {
+    stdout.write(`${lookupUsage[given[0]]}\n`);
+    return 0;
+  }
   if (!given.length || given[0] === "help" || asksHelp) {
     stdout.write(`${publicCliUsage}\n`);
     return 0;
@@ -193,8 +257,10 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
     const result = id === undefined ? api.listDatasets() : api.getDataset(id.toLowerCase());
     if (!result) throw new UsageError(`Dataset not found in this package: ${JSON.stringify(id)}. Available: ${api.listDatasets().map((row) => row.id).join(", ")}`);
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-    else if (Array.isArray(result)) stdout.write(`${result.map((row) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row)}`).join("\n")}\n`);
-    else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result)} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${result.sources.map((source) => source.name).join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
+    else if (Array.isArray(result)) {
+      const manifests = await Promise.all(result.map((row) => readManifest(row.id)));
+      stdout.write(`${result.map((row, index) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row, manifests[index])}`).join("\n")}\n`);
+    } else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result, await readManifest(result.id))} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${[...new Set(result.sources.map(sourceLabel))].join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
     return 0;
   }
   if (args[0] === "export") {
@@ -297,5 +363,143 @@ async function run({ args: given, api, loadDataset, version, cwd, stdout, stderr
     }
     return 0;
   }
+  if (Object.hasOwn(lookups, args[0])) {
+    try { return await lookup(args[0], args.slice(1), { loadLookup, stdout, stderr }); }
+    catch (error) { throw error instanceof UsageError ? new UsageError(error.message, `panorama ${args[0]} --help`) : error; }
+  }
   throw new UsageError(`Unknown ${args[0].startsWith("-") ? "option" : "command"}: ${JSON.stringify(args[0])}`);
+}
+
+// Lookups. Each command calls the MCP server's tool of the same question (scripts/panorama-public-mcp.mjs), so the
+// CLI and the server resolve "UK", "Brasil", "SP" or "dólar" the same way, and loads only the modules that tool reads:
+// "panorama ddd 61" loads the area codes alone, "panorama places BR" one country's places.
+
+const number = (value) => (typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 6 }) : "");
+const plural = (count, word, many = `${word}s`) => `${number(count)} ${count === 1 ? word : many}`;
+const continents = { AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America", OC: "Oceania", SA: "South America" };
+const line = (label, value) => (value === undefined || value === null || value === "" ? "" : `${label}: ${value}\n`);
+
+const lookups = {
+  country: {
+    tool: "get_country", eager: ["countries", "names", "catalog"], options: ["--lang"], positionals: "all", required: "a country code or name, such as BR or Brasil",
+    args: ([country], options) => ({ country, language: options["--lang"] }),
+    rows: (data) => [data],
+    text(data) {
+      const { facts = {} } = data;
+      const name = data.localName ?? data.name;
+      const capital = facts.capitals?.join(", ") || data.capital;
+      const population = facts.population ? `${number(facts.population.value)} (${facts.population.year}, Wikidata)` : "";
+      const languages = data.languages?.length ? `${data.languages.join(", ")}${facts.officialLanguages?.length ? ` (official: ${facts.officialLanguages.join(", ")})` : ""}` : "";
+      return `${name} · ${data.codes.iso2} · ${data.codes.iso3} · ${data.codes.isoNumeric}${data.flagEmoji ? ` ${data.flagEmoji}` : ""}\n`
+        + (data.localName && data.localName !== data.name ? line("English name", data.name) : "")
+        + line("Capital", capital) + line("Continent", continents[data.continent] ?? data.continent) + line("Population", population)
+        + line("Area", data.areaKm2 ? `${number(data.areaKm2)} km²` : "")
+        + line("Currencies", data.currencies?.map((currency) => `${currency.code} (${currency.name})`).join(", "))
+        + line("Languages", languages) + line("Calling codes", data.callingCodes?.join(", ")) + line("Internet domain", data.topLevelDomain)
+        + line("Postal code format", data.postalCode?.format) + line("Time zones", data.timeZones?.join(", "))
+        + line("Driving side", facts.drivingSide) + line("Landlocked", facts.landlocked === undefined ? "" : facts.landlocked ? "yes" : "no")
+        + line("Highest point", facts.highestPoint ? `${facts.highestPoint.name ?? "unnamed"}, ${number(facts.highestPoint.elevationM)} m` : "")
+        + line("Demonym", facts.demonym)
+        + line("Neighbors", data.neighbours?.length ? data.neighbours.map((item) => `${item.name} (${item.code})`).join(", ") : "none");
+    },
+  },
+  states: {
+    tool: "get_states", eager: ["countries", "names", "catalog"], options: ["--lang"], positionals: "all", required: "a country code or name, such as BR",
+    args: ([country], options) => ({ country, language: options["--lang"], limit: 500 }),
+    rows: (data) => data.divisions,
+    text(data) {
+      const width = Math.max(0, ...data.divisions.map((row) => (row.isoCode ?? row.code).length));
+      return `${data.country.name}: ${plural(data.count, "state or province", "states and provinces")}\n`
+        + data.divisions.map((row) => `${(row.isoCode ?? row.code).padEnd(width)}  ${row.localName ?? row.name}${row.capital ? ` · capital ${row.capital}` : ""}${row.biomes ? ` · ${row.biomes.join(", ")}` : ""}\n`).join("");
+    },
+  },
+  places: {
+    tool: "find_places", eager: ["countries", "names", "catalog"], options: ["--state", "--limit"], positionals: "first", required: "a country code or name, such as BR",
+    args: ([country, name], options) => ({ country, name, state: options["--state"], limit: options["--limit"] }),
+    rows: (data) => data.places,
+    text(data) {
+      const where = data.state ? `${data.state}${data.stateIsoCode ? ` (${data.stateIsoCode})` : ""}, ${data.country.name}` : data.country.name;
+      return `${where}: ${plural(data.total, "place")}, largest first${data.places.length < data.total ? ` (showing ${data.places.length})` : ""}\n`
+        + data.places.map((place) => `${place.name}${place.state ? `, ${place.state}` : ""} · ${place.population ? `population ${number(place.population)}` : "population unknown"} · ${place.timezone} · ${place.latitude}, ${place.longitude}\n`).join("");
+    },
+  },
+  ddd: {
+    tool: "get_area_codes", eager: ["catalog"], options: [], positionals: "all", required: "an area code, a phone number or a state, such as 61 or SP",
+    // Digits mean a code or a phone number; anything else is a state.
+    args: ([value]) => (/\d/.test(value) ? { code: value } : { state: value }),
+    rows: (data) => (data.areaCodes ?? [data]).flatMap(({ areaCode, states }) => states.map((state) => ({ areaCode, ...state }))),
+    text(data) {
+      const states = (row) => row.states.map((state) => `${state.name} (${state.isoCode ?? state.divisionCode}, ${plural(state.municipalities, "municipality", "municipalities")})`).join(", ");
+      if (!data.areaCodes) return `${data.areaCode}: ${states(data)}\n`;
+      return `${data.state}: ${plural(data.areaCodes.length, "area code")}\n${data.areaCodes.map((row) => `${row.areaCode}  ${states(row)}\n`).join("")}`;
+    },
+  },
+  rate: {
+    tool: "get_exchange_rates", eager: ["catalog"], options: ["--from", "--to"], positionals: "optional",
+    args: ([currency], options) => ({ currency, from: options["--from"], to: options["--to"] }),
+    rows: (data) => (Array.isArray(data) ? data : data.quotes),
+    text(data) {
+      if (Array.isArray(data)) {
+        return data.map((quote) => `${quote.baseCurrency}  ${quote.rateSell} BRL (sell) · ${quote.rateBuy} BRL (buy) · PTAX closing of ${quote.referenceDate}\n`).join("")
+          + "Rates are reais per 1 unit of the currency, from the newest bulletin in this snapshot, not necessarily today's.\n";
+      }
+      const { rateSell } = data.summary;
+      return `${data.currency} in BRL, PTAX closings from ${data.quotes[0].referenceDate} to ${data.quotes.at(-1).referenceDate} (${plural(data.count, "day")})\n`
+        + `Sell rate: mean ${rateSell.mean}, min ${rateSell.min}, max ${rateSell.max}, first ${rateSell.first}, last ${rateSell.last}\n`
+        + data.quotes.map((quote) => `${quote.referenceDate}  ${quote.rateSell} (sell) · ${quote.rateBuy} (buy)\n`).join("");
+    },
+  },
+};
+
+// The tools' messages name MCP tools and arguments; at the shell they name the commands and options instead.
+const inCliWords = (message) => message
+  .replace(/; search_countries finds codes\./, ".")
+  .replace(/Try search_countries with part of the name\./, "Try the English name or the ISO code.")
+  .replace(/Try get_states\./, 'Run "panorama states <country>" for the list.')
+  .replace(/use get_states or find_places with country "US" and state "Georgia"/, 'run "panorama places US --state Georgia"')
+  .replace(/^(limit|from|to) must/, "--$1 must").replace(/^"(from|to)" must/, "--$1 must")
+  .replace(/"from" \(([^)]*)\) is after "to" \(([^)]*)\)/, "--from ($1) is after --to ($2)")
+  .replace(/raise limit/g, "raise --limit")
+  .replace(/; pass offset \d+ for the next page/, "");
+
+const dropNulls = (value) => JSON.parse(JSON.stringify(value, function (key, inner) { return inner === null && !Array.isArray(this) ? undefined : inner; }));
+
+async function lookup(command, args, { loadLookup, stdout, stderr }) {
+  const spec = lookups[command];
+  const { values: options, positionals } = parseArguments(args, { flags: ["--json"], options: ["--format", ...spec.options], maxPositionals: spec.positionals === "optional" ? 1 : Infinity });
+  if (options["--json"] && options["--format"]) throw new UsageError("Give --json or --format, not both.");
+  const format = options["--json"] ? "json" : options["--format"]?.toLowerCase() ?? "text";
+  if (!["text", "json", "csv"].includes(format)) throw new UsageError(`Unsupported format: ${format}. Choose text, json or csv.`);
+  if (spec.required && !positionals.length) throw new UsageError(`Missing argument for ${command}: ${spec.required}.`);
+  // Words typed without quotes are one value: "panorama country united kingdom", "panorama ddd 21 99999-0000".
+  // places takes the country first and the rest as the name to find.
+  const values = spec.positionals === "first" ? [positionals[0], positionals.slice(1).join(" ") || undefined] : [positionals.join(" ") || undefined];
+  const toolArgs = spec.args(values, { ...options, "--limit": options["--limit"] === undefined ? undefined : Number(options["--limit"]) });
+  if (typeof loadLookup !== "function") throw new Error("Lookups are unavailable in this CLI context.");
+  const { callTool, api } = await loadLookup(spec.eager);
+  const result = await callTool(spec.tool, toolArgs, api);
+  // A value that matches nothing is a usage error, like an unknown dataset ID: the message says what to pass.
+  if (result.error) throw new UsageError(inCliWords(result.error));
+  const answer = dropNulls(result.answer);
+  if (answer.note) answer.note = inCliWords(answer.note);
+  if (typeof answer.data?.note === "string") answer.data.note = inCliWords(answer.data.note);
+  const dates = answer.attribution.map((item) => `${item.dataset} ${item.version}, imported ${item.importedAt.slice(0, 10)}`).join("; ");
+  if (format === "json") {
+    stdout.write(`${JSON.stringify(answer, null, 2)}\n`);
+    return 0;
+  }
+  if (format === "csv") {
+    const rows = spec.rows(answer.data);
+    const layout = csvLayout(rows);
+    for (const chunk of exportChunks(rows, "csv", layout)) if (!(await writeOut(stdout, chunk))) return 0;
+    // As in export: one line for a person at a terminal, the JSON object for a script reading stderr.
+    if (stderr.isTTY) stderr.write(`Data: ${dates}.${answer.note ? ` ${answer.note}` : ""}\n`);
+    else stderr.write(`${JSON.stringify({ type: "panorama-lookup-provenance", ...(answer.note ? { note: answer.note } : {}), attribution: answer.attribution })}\n`);
+    return 0;
+  }
+  // Some tools put their note inside the data (find_places, get_states); both are shown.
+  const notes = [answer.note, answer.data?.note].filter(Boolean).join(" ");
+  const footer = `${notes ? `\nNote: ${notes}\n` : "\n"}Data: ${dates}.\nSource: ${[...new Set(answer.attribution.map((item) => item.cite))].join(" ")}\n`;
+  await writeOut(stdout, `${spec.text(answer.data)}${footer}`);
+  return 0;
 }

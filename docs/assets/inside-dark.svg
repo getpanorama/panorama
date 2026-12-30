@@ -1,0 +1,28 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 232" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>What is inside Panorama: 250 countries and territories, names in 104 languages, 172,388 places, 3,803 states and provinces, PTAX rates for 10 currencies, 67 Brazilian area codes, 6 Brazilian biomes, 1,338 European regions</title>
+<rect x="4" y="8" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="22" y="58" font-size="32" font-weight="700" fill="#df2a87">250</text>
+<text x="22" y="86" font-size="15" fill="#c9d1d9">countries and territories</text>
+<rect x="222" y="8" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="240" y="58" font-size="32" font-weight="700" fill="#df2a87">104</text>
+<text x="240" y="86" font-size="15" fill="#c9d1d9">languages for names</text>
+<rect x="440" y="8" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="458" y="58" font-size="32" font-weight="700" fill="#df2a87">172,388</text>
+<text x="458" y="86" font-size="15" fill="#c9d1d9">places</text>
+<rect x="658" y="8" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="676" y="58" font-size="32" font-weight="700" fill="#df2a87">3,803</text>
+<text x="676" y="86" font-size="15" fill="#c9d1d9">states and provinces</text>
+<rect x="4" y="121" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="22" y="171" font-size="32" font-weight="700" fill="#df2a87">10</text>
+<text x="22" y="199" font-size="15" fill="#c9d1d9">currencies, PTAX rates</text>
+<rect x="222" y="121" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="240" y="171" font-size="32" font-weight="700" fill="#df2a87">67</text>
+<text x="240" y="199" font-size="15" fill="#c9d1d9">Brazilian area codes</text>
+<rect x="440" y="121" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="458" y="171" font-size="32" font-weight="700" fill="#df2a87">6</text>
+<text x="458" y="199" font-size="15" fill="#c9d1d9">Brazilian biomes</text>
+<rect x="658" y="121" width="205" height="100" rx="12" fill="#161b22" stroke="#30363d"/>
+<text x="676" y="171" font-size="32" font-weight="700" fill="#df2a87">1,338</text>
+<text x="676" y="199" font-size="15" fill="#c9d1d9">European regions</text>
+</svg>

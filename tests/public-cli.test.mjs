@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spreadsheetSafe } from "../scripts/panorama-public-cli.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = resolve(root, "dist-public/panorama.mjs");
@@ -109,8 +110,38 @@ test("dataset listings report the actual number of records", () => {
 test("the rights label follows each dataset's attribution terms", () => {
   const listing = invoke(["datasets"]).stdout.split("\n");
   assert.ok(listing.some((line) => line.startsWith("br-biomes ") && line.endsWith("· attribution recommended")));
-  assert.ok(listing.some((line) => line.startsWith("bcb-ptax ") && line.endsWith("· attribution required")));
+  // PTAX is ODbL: the label names the share-alike obligation from the manifest, and the source line its licence.
+  assert.ok(listing.some((line) => line.startsWith("bcb-ptax ") && line.endsWith("· attribution and share-alike required (ODbL)")));
+  assert.ok(listing.some((line) => line.startsWith("global-countries ") && line.endsWith("· attribution required")));
   assert.match(invoke(["datasets", "br-biomes"]).stdout, /^Rights: attribution recommended · reviewed /m);
+  const ptax = invoke(["datasets", "bcb-ptax"]).stdout;
+  assert.match(ptax, /^Rights: attribution and share-alike required \(ODbL\) · reviewed /m);
+  assert.match(ptax, /^Sources: Banco Central do Brasil, PTAX \(Open Database License \(ODbL\)\)$/m);
+});
+
+test("CSV cells that could run as a formula get a leading apostrophe in every column; plain codes stay as they are", () => {
+  for (const [text, expected] of [
+    ["=HYPERLINK(\"http://x\")", "'=HYPERLINK(\"http://x\")"],
+    ["@SUM(A1)", "'@SUM(A1)"],
+    ["+cmd|' /C calc'!A0", "'+cmd|' /C calc'!A0"],
+    ["-2+3+cmd|' /C calc'!A0", "'-2+3+cmd|' /C calc'!A0"],
+    ["\tname", "'\tname"],
+    ["\rname", "'\rname"],
+    ["=1+1", "'=1+1"],
+    ["+1-242", "+1-242"],
+    ["+1-809|+1-829|+1-849", "+1-809|+1-829|+1-849"],
+    ["@@ ##", "@@ ##"],
+    ["@#@ #@#", "@#@ #@#"],
+    ["-", "-"],
+    ["São Paulo", "São Paulo"],
+    ["AD###", "AD###"],
+    ["@# #@@|@## #@@|GIR0AA", "@# #@@|@## #@@|GIR0AA"],
+    ["+cmd", "'+cmd"],
+    ["-hello world", "'-hello world"],
+  ]) assert.equal(spreadsheetSafe(text), expected, JSON.stringify(text));
+  const countries = parseCsv(invoke(["export", "global-countries", "--format", "csv"]).stdout);
+  assert.equal(countries.find((row) => row["codes.iso2"] === "BS").callingCodes, "+1-242");
+  assert.ok(countries.some((row) => row["postalCode.format"] === "@@ ##"));
 });
 
 test("CSV exports are flat and preserve every nested value of every dataset", () => {
@@ -193,5 +224,136 @@ test("an export names every file it replaces and leaves no temporary files", asy
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stderr, /Replacing the existing file .*out\.json\.meta\.json/);
     assert.deepEqual((await readdir(directory)).sort(), ["out.json", "out.json.meta.json"]);
+  });
+});
+
+test("lookups answer in text with the data's date, and in JSON with the same attribution as the MCP tools", () => {
+  const country = invoke(["country", "Brasil"]);
+  assert.equal(country.status, 0, country.stderr);
+  assert.match(country.stdout, /^Brazil · BR · BRA · 076/);
+  assert.match(country.stdout, /^Capital: Brasília$/m);
+  assert.match(country.stdout, /^Data: global-countries \d+\.\d+\.\d+, imported \d{4}-\d{2}-\d{2}\.$/m);
+  assert.match(country.stdout, /^Source: GeoNames/m);
+  assert.equal(country.stderr, "");
+  // Codes, numeric codes and common names resolve as in the MCP server; --lang names the answer in another language.
+  for (const value of ["BR", "bra", "76", "076", "Brazil"]) assert.match(invoke(["country", value]).stdout, /^Brazil · BR/, value);
+  assert.match(invoke(["country", "UK"]).stdout, /^United Kingdom · GB/);
+  assert.match(invoke(["country", "united", "kingdom"]).stdout, /^United Kingdom · GB/);
+  const portuguese = invoke(["country", "DE", "--lang", "pt-BR"]).stdout;
+  assert.match(portuguese, /^Alemanha · DE/);
+  assert.match(portuguese, /^English name: Germany$/m);
+
+  const json = JSON.parse(invoke(["country", "BR", "--json"]).stdout);
+  assert.equal(json.data.codes.iso3, "BRA");
+  assert.deepEqual(json.attribution.map((item) => item.dataset), ["global-countries"]);
+  assert.match(json.attribution[0].importedAt, /^\d{4}-\d{2}-\d{2}T/);
+  assert.deepEqual(JSON.parse(invoke(["country", "BR", "--format", "json"]).stdout), json);
+  assert.deepEqual(JSON.parse(invoke(["country", "BR", "--format=JSON"]).stdout), json);
+});
+
+test("states, places, area codes and rates answer from the bundled snapshots", () => {
+  const states = invoke(["states", "BR"]);
+  assert.equal(states.status, 0, states.stderr);
+  assert.match(states.stdout, /^Brazil: 27 states and provinces$/m);
+  assert.match(states.stdout, /^BR-DF {2}Distrito Federal · capital Brasília/m);
+  assert.match(states.stdout, /^Data: global-cities .*global-countries .*br-biomes /m);
+
+  const places = invoke(["places", "BR", "rio", "--state", "RJ", "--limit", "3"]);
+  assert.equal(places.status, 0, places.stderr);
+  assert.match(places.stdout, /^Rio de Janeiro \(BR-RJ\), Brazil: \d+ places, largest first \(showing 3\)$/m);
+  assert.match(places.stdout, /^Rio de Janeiro · population [\d,]+ · America\/Sao_Paulo/m);
+  assert.match(places.stdout, /Showing 3 of \d+ places; raise --limit/);
+  const named = JSON.parse(invoke(["places", "PT", "lisbon", "--json"]).stdout);
+  assert.equal(named.data.places[0].name, "Lisbon");
+
+  assert.match(invoke(["ddd", "61"]).stdout, /^61: Distrito Federal \(BR-DF, 1 municipality\), Goiás \(BR-GO, \d+ municipalities\)$/m);
+  assert.match(invoke(["ddd", "(21) 99999-0000"]).stdout, /^21: Rio de Janeiro \(BR-RJ/m);
+  assert.match(invoke(["ddd", "21", "99999-0000"]).stdout, /^21: Rio de Janeiro \(BR-RJ/m);
+  const byState = invoke(["ddd", "minas", "gerais"]).stdout;
+  assert.match(byState, /^MG: 7 area codes$/m);
+  assert.match(byState, /^31 {2}Minas Gerais/m);
+  assert.match(byState, /^Data: br-area-codes \d+\.\d+\.\d+, imported /m);
+
+  const rate = invoke(["rate", "USD"]);
+  assert.equal(rate.status, 0, rate.stderr);
+  assert.match(rate.stdout, /^USD {2}[\d.]+ BRL \(sell\) · [\d.]+ BRL \(buy\) · PTAX closing of \d{4}-\d{2}-\d{2}$/m);
+  assert.match(rate.stdout, /^Data: bcb-ptax /m);
+  assert.equal(invoke(["rate"]).stdout.split("\n").filter((row) => /PTAX closing of/.test(row)).length, 10);
+  const history = JSON.parse(invoke(["rate", "dólar", "--json"]).stdout);
+  const latest = history.data[0].referenceDate;
+  const range = JSON.parse(invoke(["rate", "USD", "--from", "2000-01-01", "--to", latest, "--json"]).stdout);
+  assert.equal(range.data.quotes.at(-1).referenceDate, latest);
+  assert.match(range.note ?? range.data.note, /Only .* is covered/);
+});
+
+test("lookups write CSV rows with the provenance on stderr", () => {
+  const result = invoke(["places", "BR", "--limit", "2", "--format", "csv"]);
+  assert.equal(result.status, 0, result.stderr);
+  const rows = parseCsv(result.stdout);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].name, "São Paulo");
+  const provenance = JSON.parse(result.stderr);
+  assert.equal(provenance.type, "panorama-lookup-provenance");
+  assert.deepEqual(provenance.attribution.map((item) => item.dataset), ["global-cities", "global-countries"]);
+  const areaCodes = parseCsv(invoke(["ddd", "SP", "--format", "csv"]).stdout);
+  assert.ok(areaCodes.some((row) => row.areaCode === "11" && row.isoCode === "BR-SP"));
+  assert.ok(parseCsv(invoke(["rate", "--format", "csv"]).stdout).some((row) => row.baseCurrency === "EUR"));
+});
+
+test("lookup errors exit 2 with a message for the shell, and help is per command", () => {
+  const cases = [
+    [["country"], /Missing argument for country/, "country"],
+    [["country", "XX"], /"XX" is not an ISO 3166 country code/, "country"],
+    [["states", "Narnia"], /No country or territory matches "Narnia"\. Try the English name/, "states"],
+    [["places"], /Missing argument for places/, "places"],
+    [["places", "BR", "--state", "ZZ"], /No state or province of Brazil matches "ZZ"\. Run "panorama states <country>"/, "places"],
+    [["places", "BR", "--limit", "0"], /--limit must be an integer from 1 to 200/, "places"],
+    [["places", "BR", "--limit", "abc"], /--limit must be an integer/, "places"],
+    [["ddd", "10"], /No Brazilian area code found in "10"/, "ddd"],
+    [["ddd", "Texas"], /No Brazilian state matches "Texas"/, "ddd"],
+    [["ddd", "61", "--lang", "pt-BR"], /Unknown option: "--lang"/, "ddd"],
+    [["rate", "BTC"], /"BTC" is not one of them/, "rate"],
+    [["rate", "USD", "--from", "2026-13-01"], /--from must be a date in YYYY-MM-DD format/, "rate"],
+    [["rate", "USD", "--from", "2026-12-05", "--to", "2026-12-01"], /--from \(2026-12-05\) is after --to \(2026-12-01\)/, "rate"],
+    [["rate", "USD", "EUR"], /Unexpected argument: EUR/, "rate"],
+    [["country", "BR", "--format", "xml"], /Unsupported format: xml\. Choose text, json or csv/, "country"],
+    [["country", "BR", "--json", "--format", "csv"], /Give --json or --format, not both/, "country"],
+    [["country", "BR", "--lang", "xx-nope"], /No names for the language "xx-nope"/, "country"],
+  ];
+  for (const [args, message, command] of cases) {
+    const result = invoke(args);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.equal(result.stdout, "", args.join(" "));
+    assert.match(result.stderr, message, args.join(" "));
+    assert.match(result.stderr, new RegExp(`Run "panorama ${command} --help" for usage\\.\\n$`), args.join(" "));
+    assert.doesNotMatch(result.stderr, /search_countries|get_states|find_places/, args.join(" "));
+  }
+  for (const command of ["country", "states", "places", "ddd", "rate"]) {
+    const help = invoke([command, "--help"]);
+    assert.deepEqual([help.status, help.stderr], [0, ""]);
+    assert.match(help.stdout, new RegExp(`^Usage: panorama ${command} `));
+  }
+  // -h right after an option is that option's value, not a request for help.
+  assert.match(invoke(["places", "BR", "--state", "-h"]).stderr, /Missing value for --state/);
+  const usage = invoke(["--help"]).stdout;
+  for (const command of ["country", "states", "places", "ddd", "rate"]) assert.match(usage, new RegExp(`^  panorama ${command} `, "m"));
+});
+
+test("each lookup loads only the snapshots it needs", async () => {
+  await inTemporaryDirectory(async (directory) => {
+    const log = join(directory, "modules.log");
+    await writeFile(join(directory, "hooks.mjs"), `import { appendFileSync } from "node:fs";\nexport async function resolve(specifier, context, next) { const result = await next(specifier, context); if (result.url.includes("/datasets/")) appendFileSync(${JSON.stringify(log)}, result.url + "\\n"); return result; }\n`);
+    await writeFile(join(directory, "register.mjs"), `import { register } from "node:module";\nregister("./hooks.mjs", import.meta.url);\n`);
+    const loaded = async (args) => {
+      await rm(log, { force: true });
+      const result = spawnSync(process.execPath, ["--no-warnings", "--import", join(directory, "register.mjs"), cli, ...args], { encoding: "utf8", timeout: 600_000 });
+      assert.equal(result.status, 0, result.stderr);
+      return (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean).map((url) => url.replace(/^.*\/datasets\//, ""));
+    };
+    assert.deepEqual([...new Set(await loaded(["ddd", "61"]))].sort(), ["geography/br-area-codes/area-codes.json", "geography/br-area-codes/manifest.json"]);
+    assert.ok((await loaded(["rate", "USD"])).every((path) => path.startsWith("economics/bcb-ptax/")));
+    const places = await loaded(["places", "BR", "--limit", "1"]);
+    assert.ok(places.includes("geography/global-cities/by-country/BR.json"));
+    assert.ok(!places.some((path) => /global-cities\/(cities|places)\.json$/.test(path) || /by-country\/(?!BR\.json)/.test(path)), places.join(", "));
   });
 });

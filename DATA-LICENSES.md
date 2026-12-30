@@ -73,22 +73,26 @@ Yes: you can use all seven datasets in commercial products, for free, as long as
 
 ## `br-biomes`
 
-- **Panorama biome list:** which of Brazil's six biomes (Amazônia, Caatinga, Cerrado, Mata Atlântica, Pampa, Pantanal) each of the 27 states lies in, manually compiled by Panorama from IBGE's official biome map of 2019 ([Biomas e Sistema Costeiro-Marinho do Brasil](https://www.ibge.gov.br/geociencias/informacoes-ambientais/vegetacao/15842-biomas.html)). Only the short list of facts is written down; no map, geometry or table is copied. Panorama dedicates the list to the public domain under CC0 1.0.
+- **Panorama biome list:** which of Brazil's six biomes (Amazônia, Caatinga, Cerrado, Mata Atlântica, Pampa, Pantanal) each of the 27 states lies in, manually compiled by Panorama from IBGE's official biome map of 2019, at a scale of 1:250,000 ([Biomas e Sistema Costeiro-Marinho do Brasil](https://www.ibge.gov.br/geociencias/informacoes-ambientais/vegetacao/15842-biomas.html)). Only the short list of facts is written down; no map, geometry or table is copied. Panorama dedicates the list to the public domain under CC0 1.0.
 - **Wikidata:** the biome names in other languages, from the labels of each biome's item. CC0 1.0.
 
 ## Review of the terms
 
 The terms were reviewed from each source's public pages between 2026-12-12 and 2026-12-29, for the files the package ships. This is not legal advice, and it says nothing about uses outside those files.
 
-| Dataset | Can you redistribute it? | Commercial use? | What you must do |
-|---|---|---|---|
-| `global-countries` | Yes, with the credits | Yes | Credit Natural Earth, GeoNames, Twemoji and Unicode CLDR; keep the Unicode notice |
-| `global-cities` | Yes, with the credits | Yes | Credit GeoNames, link to it and say if you changed the data; Wikidata and Natural Earth need no credit |
-| `bcb-ptax` | Yes, under the ODbL | Yes | Credit the Central Bank of Brazil; an adapted database stays under the ODbL |
-| `eurostat-nuts3-population` | Yes, with the credits | Yes, for the countries in this dataset | Credit Eurostat, state your changes, don't suggest endorsement |
-| `weekly-trends` | Yes | Yes | Cite the GDELT Project with a link; credit GeoNames for the code mapping |
-| `br-area-codes` | Yes | Yes | Credit Anatel |
-| `br-biomes` | Yes | Yes | Nothing required (CC0); credit suggested |
+**`global-countries`:** redistribute: yes, with the credits; commercial use: yes. Credit Natural Earth, GeoNames, Twemoji and Unicode CLDR; keep the Unicode notice.
+
+**`global-cities`:** redistribute: yes, with the credits; commercial use: yes. Credit GeoNames, link to it and say if you changed the data; Wikidata and Natural Earth need no credit.
+
+**`bcb-ptax`:** redistribute: yes, under the ODbL; commercial use: yes. Credit the Central Bank of Brazil; an adapted database stays under the ODbL.
+
+**`eurostat-nuts3-population`:** redistribute: yes, with the credits; commercial use: yes, for the countries in this dataset. Credit Eurostat, state your changes, don't suggest endorsement.
+
+**`weekly-trends`:** redistribute: yes; commercial use: yes. Cite the GDELT Project with a link; credit GeoNames for the code mapping.
+
+**`br-area-codes`:** redistribute: yes; commercial use: yes. Credit Anatel.
+
+**`br-biomes`:** redistribute: yes; commercial use: yes. Nothing required (CC0); credit suggested.
 
 ## Manifests, hashes and rights records
 

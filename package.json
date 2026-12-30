@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -84,6 +84,61 @@
   ],
   "main": "./dist-public/src/public.js",
   "types": "./dist-public/src/public.d.ts",
+  "typesVersions": {
+    "*": {
+      "all": [
+        "./dist-public/src/all.d.ts"
+      ],
+      "global": [
+        "./dist-public/src/global/countries.d.ts"
+      ],
+      "global/countries": [
+        "./dist-public/src/global/countries.d.ts"
+      ],
+      "global/cities": [
+        "./dist-public/src/global/cities.d.ts"
+      ],
+      "global/divisions": [
+        "./dist-public/src/global/divisions.d.ts"
+      ],
+      "global/divisions/load": [
+        "./dist-public/src/global/division-loader.d.ts"
+      ],
+      "global/cities/load": [
+        "./dist-public/src/global/city-loader.d.ts"
+      ],
+      "global/names": [
+        "./dist-public/src/global/country-names.d.ts"
+      ],
+      "global/facts": [
+        "./dist-public/src/global/facts.d.ts"
+      ],
+      "global/boundaries": [
+        "./dist-public/src/global/boundaries.d.ts"
+      ],
+      "global/data": [
+        "./dist-public/src/global/country-data.d.ts"
+      ],
+      "economics/ptax": [
+        "./dist-public/src/economics/ptax.d.ts"
+      ],
+      "catalog": [
+        "./dist-public/src/public-catalog.d.ts"
+      ],
+      "europe": [
+        "./dist-public/src/europe/index.d.ts"
+      ],
+      "trends": [
+        "./dist-public/src/trends/index.d.ts"
+      ],
+      "brazil/area-codes": [
+        "./dist-public/src/brazil/area-codes.d.ts"
+      ],
+      "brazil/biomes": [
+        "./dist-public/src/brazil/biomes.d.ts"
+      ]
+    }
+  },
   "bin": {
     "panorama": "dist-public/panorama.mjs"
   },

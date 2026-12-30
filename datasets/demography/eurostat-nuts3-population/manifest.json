@@ -62,10 +62,10 @@
     "attribution": "required",
     "shareAlike": "not-required",
     "fieldRestrictions": [
-      "Exceções de terceiros e a restrição comercial para países fora de UE/EFTA/candidatos devem ser reavaliadas se a cobertura mudar; o snapshot atual cobre 36 países desses grupos."
+      "Third-party exceptions and the commercial restriction for countries outside the EU, EFTA and candidate countries must be reassessed if the coverage changes; the current snapshot covers 36 countries in those groups."
     ],
     "termsUrl": "https://ec.europa.eu/eurostat/help/copyright-notice",
-    "assessmentNote": "Para a tabela e o recorte atual, reutilização comercial é permitida com atribuição, declaração das alterações e aviso de não responsabilidade. A avaliação não se estende a outras tabelas."
+    "assessmentNote": "For this table and the current extract, commercial reuse is allowed with attribution, a statement of the changes and a disclaimer. The assessment does not extend to other tables."
   },
   "rightsReview": {
     "status": "conditional",

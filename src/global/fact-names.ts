@@ -9,6 +9,7 @@ import { countryFactNameLoaders } from "./country-fact-name-loaders.js";
 import { divisionNameLoaders } from "./division-name-loaders.js";
 import { factLocaleParents } from "./fact-locale-parents.js";
 import { geoNamesDivisionCode } from "./division-code.js";
+import { countryIso2 } from "./country-code.js";
 import { requireText } from "../shared/input.js";
 import { resolveLocale } from "../shared/locale.js";
 
@@ -63,13 +64,13 @@ async function lookup(group: string, loaders: Loaders, codes: () => Promise<read
 const countryLookup = (code: string, kind: string, locale: string) => lookup("country", countryFactNameLoaders, countryCodes, code, kind, locale);
 const divisionLookup = (code: string, kind: string, locale: string) => lookup("division", divisionNameLoaders, divisionCodes, code, kind, locale);
 
-const iso2 = (code: string) => requireText(code, "code").toUpperCase();
+const iso2 = (code: string) => countryIso2(requireText(code, "code"));
 const asText = (value: NameValue | undefined) => (typeof value === "string" ? value : undefined);
 
 /**
  * The names of a country's capitals in one language, from Wikidata labels. A few countries have several (South
  * Africa: Pretoria, Cape Town, Bloemfontein), in the order of `getCountryFacts(code).capitalIds`.
- * @param code ISO alpha-2 code, case-insensitive.
+ * @param code ISO alpha-2, alpha-3 or numeric code, case-insensitive.
  * @param locale A BCP 47 tag, resolved with `resolveCountryNameLocale`.
  * @returns A promise of the names (a capital without a label in that language is left out); `[]` when none is known.
  * @throws {TypeError} When an argument is not a string.
@@ -83,7 +84,7 @@ export async function getCountryCapitalNames(code: string, locale: string): Prom
 /**
  * The demonym of a country or first-level division in one language, from Wikidata (P1549): the plain form, not the
  * feminine or plural one.
- * @param code ISO alpha-2 code of a country (`"BR"`), or GeoNames (`"BR.27"`) or ISO 3166-2 code (`"BR-SP"`) of a division.
+ * @param code ISO alpha-2, alpha-3 or numeric code of a country (`"BR"`, `"BRA"`, `"076"`), or GeoNames (`"BR.27"`) or ISO 3166-2 code (`"BR-SP"`) of a division.
  * @param locale A BCP 47 tag, resolved with `resolveCountryNameLocale`.
  * @returns A promise of the demonym, or of `undefined` where Wikidata has none in that language.
  * @throws {TypeError} When an argument is not a string.
@@ -98,7 +99,7 @@ export async function getDemonym(code: string, locale: string): Promise<string |
 
 /**
  * The name of a country's highest point in one language, from Wikidata labels; its elevation is in `getCountryFacts`.
- * @param code ISO alpha-2 code, case-insensitive.
+ * @param code ISO alpha-2, alpha-3 or numeric code, case-insensitive.
  * @param locale A BCP 47 tag, resolved with `resolveCountryNameLocale`.
  * @returns A promise of the name, or of `undefined` where none is known in that language.
  * @throws {TypeError} When an argument is not a string.

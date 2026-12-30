@@ -34,40 +34,52 @@ import { loadCities } from "@getpanorama/data/global/cities/load";
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
 import { getCountryName } from "@getpanorama/data/global/names";
 
-const japan = getCountry("JP"); // name, capital, currencies, languages, time zones, flag
-const [usd] = getCurrencyQuotes("USD"); // the latest PTAX closing rate
-const cities = await loadCities("BR"); // Brazil only, loaded when you ask
-const nihon = await getCountryName("JP", "ja"); // "日本", in any of 104 languages
+// Name, capital, currencies, languages, time zones, flag
+const japan = getCountry("JP");
+// Latest PTAX closing in this snapshot (usd.referenceDate)
+const [usd] = getCurrencyQuotes("USD");
+// Brazil only, loaded when you ask
+const cities = await loadCities("BR");
+// "日本", in any of 104 languages
+const nihon = await getCountryName("JP", "ja");
 
 console.log(japan?.capital, usd?.rateSell, cities.length, nihon);
+// Tokyo 5.6797 5888 日本
 ```
 
 Records and lists come frozen: to sort, sort a copy (`[...list].sort(…)`).
 
 ## What's inside
 
-**Countries** (`global-countries`): 250 countries and territories with codes, capitals, currencies, languages, flags and outlines; official languages, driving side, highest point, population and demonyms; names in 104 languages.
-Import from `global/countries`, `global/facts` or `global/names`. Sources: Natural Earth, GeoNames, CLDR, IANA, Wikidata. Its `id` is what every other dataset points to.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/getpanorama/panorama/main/docs/assets/inside-dark.svg">
+  <img src="https://raw.githubusercontent.com/getpanorama/panorama/main/docs/assets/inside-light.svg" alt="250 countries and territories, names in 104 languages, 172,388 places, 3,803 states and provinces, PTAX rates for 10 currencies, 67 Brazilian area codes, 6 Brazilian biomes, 1,338 European regions" width="100%">
+</picture>
 
-**Places, states and provinces** (`global-cities`): 172,388 places and 3,803 states and provinces, with their capitals, neighbors, coast, area and population.
-Import from `global/divisions/load` and `global/cities/load` (one country at a time, for browsers), `global/divisions` and `global/cities` (everything at once), or `global/facts`. Sources: GeoNames, Wikidata, Natural Earth. Linked by `countryId`; a place's state through `administrativeCodes.level1`.
+**Countries** (`global-countries`): 250 countries and territories with codes, capitals, currencies, flags, outlines, population and names in 104 languages.
+`global/countries` · `global/facts` · `global/names` — Natural Earth, GeoNames, CLDR, IANA, Wikidata
 
-**Exchange rates** (`bcb-ptax`): the Central Bank of Brazil's official daily rates (PTAX) for 10 currencies over the last year.
-Import from `economics/ptax`. Source: Central Bank of Brazil. Linked by currency code, as in `getCountriesByCurrency`.
+**Places, states and provinces** (`global-cities`): 172,388 places and 3,803 states and provinces, with capitals, neighbors, coast, area and population.
+`global/cities/load` · `global/divisions/load` · `global/facts` — GeoNames, Wikidata, Natural Earth
+
+**Exchange rates** (`bcb-ptax`): official daily rates (PTAX) for 10 currencies over the last year.
+`economics/ptax` — Central Bank of Brazil
 
 **Brazilian area codes** (`br-area-codes`): the 67 area codes (DDD) and their states.
-Import from `brazil/area-codes`. Source: Anatel. Linked by each state's `divisionCode`; not to cities.
+`brazil/area-codes` — Anatel
 
 **Brazilian biomes** (`br-biomes`): the six biomes and the states each one lies in.
-Import from `brazil/biomes`. Sources: compiled by hand by Panorama, names from Wikidata. Linked by each state's `divisionCode`.
+`brazil/biomes` — compiled by hand from the official map
 
-**European regions** (`eurostat-nuts3-population`): population of 1,338 European regions (NUTS 3: provinces, counties and similar areas).
-Import from `europe`. Source: Eurostat. Linked by `countryId`; not to states or cities.
+**European regions** (`eurostat-nuts3-population`): population of 1,338 European regions (NUTS 3).
+`europe` — Eurostat
 
-**Trends** (`weekly-trends`): last week's most read Wikipedia articles, and how much the news covered each country.
-Import from `trends`. Sources: Wikimedia, GDELT. Country lists and news are linked by `countryId`; language lists are not.
+**Trends** (`weekly-trends`): one week's most read Wikipedia articles and news coverage by country (the week in `weeklyTrendsManifest.referencePeriod`).
+`trends` — Wikimedia, GDELT
 
-Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 37 KB gzipped for countries in a bundle (each import costs its own size: see [Bundle size](docs/public-api.md#bundle-size)); cities load one country at a time, and names one language at a time (a few KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
+Everything links by ID: a country's `id` is the `countryId` of every other record, a place reaches its state through `administrativeCodes.level1`, and the Brazilian datasets use each state's `divisionCode`.
+
+Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.19+ (20.x) or 22.12+, zero dependencies. About 38 KB gzipped for countries in a bundle (each import costs its own size: see [Bundle size](docs/public-api.md#bundle-size)); cities load one country at a time, and names one language at a time (a few KB each). No network calls, no telemetry, and every version is built on GitHub Actions and published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), a signed record of where the package was built.
 
 ## Without writing code
 
@@ -75,7 +87,7 @@ Dated snapshots, not live data. Node.js 18.20+ with `import`, `require()` on 20.
 
 **Spreadsheets:** [download them](https://getpanorama.github.io/docs/start/sheets/) for Excel and Google Sheets, in Portuguese, with a guide to opening them.
 
-**Command line:** `npx @getpanorama/data export global-countries --output countries.json` writes any dataset with its provenance, offline ([CLI](docs/cli.md)).
+**Command line:** `npx @getpanorama/data export global-countries --output countries.json` writes any dataset with its provenance, offline, and `npx @getpanorama/data country Brasil` looks one up ([CLI](docs/cli.md)).
 
 ## Docs
 

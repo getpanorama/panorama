@@ -400,3 +400,23 @@ test("paging, filters and notes that save an agent a call", async () => {
   assert.ok(Math.abs(range.summary.rateSell.mean - sells.reduce((sum, value) => sum + value, 0) / sells.length) < 1e-4);
   assert.ok(range.summary.rateBuy.mean > 0);
 });
+
+test("place and state lookups load one country's places, never the whole global/cities module", async () => {
+  // Every place at once is about 200 MB of memory for the rest of the session; one country is a few MB.
+  const { runPublicMcp } = await import(resolve(root, "scripts/panorama-public-mcp.mjs"));
+  const { Readable, Writable } = await import("node:stream");
+  const loaded = [];
+  const load = (path) => { loaded.push(path); return import(resolve(root, "dist-public", path)); };
+  const messages = [initialize, call(2, "find_places", { country: "BR", name: "Campinas", limit: 1 }), call(3, "get_states", { country: "BR", limit: 2 }),
+    call(4, "get_area_codes", { state: "Minas" }), call(5, "find_places", { country: "JP", state: "13", limit: 1 })];
+  let text = "";
+  const output = new Writable({ write(chunk, _encoding, done) { text += chunk; done(); } });
+  await runPublicMcp({ load, version: "0", input: Readable.from([messages.map((message) => JSON.stringify(message)).join("\n") + "\n"]), output });
+  const byId = new Map(text.split("\n").filter(Boolean).map((line) => JSON.parse(line)).map((response) => [response.id, response]));
+  assert.equal(answer(byId.get(2)).data.places[0].name, "Campinas");
+  assert.equal(answer(byId.get(3)).data.count, 27);
+  assert.equal(answer(byId.get(4)).data.state, "MG");
+  assert.equal(answer(byId.get(5)).data.state, "Tokyo");
+  assert.ok(loaded.includes("src/global/city-loader.js"), loaded.join(", "));
+  assert.ok(!loaded.includes("src/global/cities.js"), `global/cities loaded: ${loaded.join(", ")}`);
+});

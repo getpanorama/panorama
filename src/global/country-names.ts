@@ -3,6 +3,7 @@
 // country records and no name file: each kind and language is its own chunk, loaded by the first call that asks for it.
 import { countryNameLoaders, currencyNameLoaders, languageNameLoaders } from "./country-name-loaders.js";
 import { freezeSnapshot } from "../shared/immutable.js";
+import { countryIso2 } from "./country-code.js";
 import { requireText } from "../shared/input.js";
 import { legacyLanguages, resolveLocale } from "../shared/locale.js";
 
@@ -115,16 +116,16 @@ export async function getLanguageName(code: string, locale: string): Promise<str
 }
 
 /**
- * The name of a country or area in one language. Takes the ISO alpha-2 code only, so this module loads no country
- * records; for another code, pass `getCountry(code)?.codes.iso2` from `@getpanorama/data/global/countries`.
- * @param code ISO alpha-2 code, case-insensitive: `"DE"` or `"de"`.
+ * The name of a country or area in one language. Takes ISO codes, not names or Panorama IDs, so this module loads no
+ * country records; for those, pass `getCountry(id)?.codes.iso2` from `@getpanorama/data/global/countries`.
+ * @param code ISO alpha-2, alpha-3 or numeric code, case-insensitive: `"DE"`, `"deu"`, `"276"`.
  * @param locale A BCP 47 tag, resolved with `resolveCountryNameLocale`.
  * @returns A promise of the name, or of `undefined` for an unknown country, a language without names or a code it does not name.
  * @throws {TypeError} When an argument is not a string.
  * @example await getCountryName("DE", "ja") // "ドイツ"
  */
 export async function getCountryName(code: string, locale: string): Promise<string | undefined> {
-  const wanted = requireText(code, "code").toUpperCase();
+  const wanted = countryIso2(requireText(code, "code"));
   const names = await loadCountryNames(locale);
   return names && Object.hasOwn(names, wanted) ? names[wanted] : undefined;
 }

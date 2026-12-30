@@ -271,7 +271,7 @@ test("country names load one language at a time and resolve regional tags", asyn
   assert.ok(names.countryNameLocales.length >= 100 && names.countryNameLocales.includes("pt-PT") && names.countryNameLocales.includes("zh-Hant"));
   assert.equal(await names.getCountryName("DE", "pt-BR"), "Alemanha");
   assert.equal(await names.getCountryName("de", "de"), "Deutschland");
-  assert.equal(await names.getCountryName("DEU", "de"), undefined, "ISO alpha-2 only");
+  assert.equal(await names.getCountryName("DEU", "de"), "Deutschland");
   assert.equal(await names.getCountryName("constructor", "de"), undefined);
   assert.equal(await names.getCountryName("AM", "pt-BR"), "Armênia");
   assert.equal(await names.getCountryName("AM", "pt-PT"), "Arménia");
@@ -300,6 +300,39 @@ test("country names load one language at a time and resolve regional tags", asyn
   assert.equal(await names.loadCountryNames("de-AT"), german, "a regional tag reuses its language's file");
   await assert.rejects(async () => names.getCountryName(1, "de"), TypeError);
   await assert.rejects(async () => names.loadCountryNames(null), TypeError);
+});
+
+test("names and facts take every ISO code form getCountry takes, without loading the country records", async () => {
+  // ISO alpha-3 and numeric codes resolve through a small generated table, never through country-records.json.
+  const loaded = observedDataImports("", `const n = await import("@getpanorama/data/global/names"); const f = await import("@getpanorama/data/global/facts");
+    await n.getCountryName("BRA", "pt-BR"); await n.getDemonym("76", "en"); await n.getCountryCapitalNames("076", "pt-BR"); await n.getHighestPointName("bra", "pt-BR");
+    f.getCountryFacts("BRA"); await f.loadCountryDivisionFacts("076");`, { collapse: false });
+  assert.ok(!loaded.some((path) => /country-records\.json$/.test(path)), loaded.join("\n"));
+  const names = await import("@getpanorama/data/global/names");
+  const facts = await import("@getpanorama/data/global/facts");
+  const { countries } = await import("@getpanorama/data/global/countries");
+  for (const code of ["BR", "br", "BRA", "bra", "076", "76", " BRA "]) {
+    assert.equal(await names.getCountryName(code, "pt-BR"), "Brasil", code);
+    assert.equal(facts.getCountryFacts(code), facts.getCountryFacts("BR"), code);
+    assert.equal(await facts.loadCountryDivisionFacts(code), await facts.loadCountryDivisionFacts("BR"), code);
+    assert.deepEqual(await names.getCountryCapitalNames(code, "pt-BR"), ["Brasília"], code);
+    assert.equal(await names.getDemonym(code, "en"), "Brazilian", code);
+    assert.equal(await names.getHighestPointName(code, "pt-BR"), "Pico da Neblina", code);
+  }
+  // Every country: the alpha-3 and numeric forms answer like the alpha-2 one.
+  for (const { codes } of countries) {
+    for (const code of [codes.iso3, codes.isoNumeric].filter(Boolean)) {
+      assert.equal(await names.getCountryName(code, "en"), await names.getCountryName(codes.iso2, "en"), code);
+      assert.equal(facts.getCountryFacts(code), facts.getCountryFacts(codes.iso2), code);
+    }
+  }
+  for (const unknown of ["ZZZ", "999", "0000", "BRAZIL", "---", "panorama:global:country:x"]) {
+    assert.equal(await names.getCountryName(unknown, "en"), undefined, unknown);
+    assert.equal(facts.getCountryFacts(unknown), undefined, unknown);
+    assert.equal(await names.getDemonym(unknown, "en"), undefined, unknown);
+  }
+  // Division codes keep working next to country codes.
+  assert.equal(await names.getDivisionName("BR-SP", "pt-BR"), "São Paulo");
 });
 
 test("currency and language names load one file at a time, and countries can be found by calling code and currency", async () => {

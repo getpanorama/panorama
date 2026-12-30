@@ -39,6 +39,8 @@
     "src/global/division-name-loaders.ts",
     "src/global/division-fact-loaders.ts",
     "src/global/division-code.ts",
+    "src/global/country-code.ts",
+    "src/global/country-code-table.ts",
     "src/global/country-codes.json",
     "src/global/division-codes.json",
     "src/global/place-format.ts",

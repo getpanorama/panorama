@@ -122,6 +122,25 @@ try {
       cwd: consumer, stdio: "inherit",
     });
   }
+  // Projects still on TypeScript's legacy "node" (node10) resolution, the default for "module": "commonjs" before
+  // TypeScript 5.x node16 configs, ignore "exports"; the "typesVersions" fallback must give every subpath its types.
+  // TypeScript 7 removed node10 resolution, so only the 5.0 compiler checks it.
+  await writeFile(join(consumer, "consumer-node10.ts"), `${typeImports}
+    import { getCountry } from "@getpanorama/data/global/countries";
+    import { getCountryName } from "@getpanorama/data/global/names";
+    import type { CountryOrArea } from "@getpanorama/data/global/countries";
+    import type { PublicDataset } from "@getpanorama/data";
+    const country: CountryOrArea | undefined = getCountry("BR");
+    const name: Promise<string | undefined> = getCountryName("BR", "pt-BR");
+    const dataset: PublicDataset | undefined = undefined;
+    void [country, name, dataset];
+  `);
+  for (const module of ["commonjs", "es2022"]) {
+    execFileSync(process.execPath, [resolve(root, "node_modules/typescript-5.0/bin/tsc"),
+      "--noEmit", "--strict", "--target", "ES2022", "--module", module, "--moduleResolution", "node", "consumer-node10.ts"], {
+      cwd: consumer, stdio: "inherit",
+    });
+  }
 
   const exportPath = join(consumer, "countries.json");
   const cli = resolve(consumer, "node_modules/.bin/panorama");

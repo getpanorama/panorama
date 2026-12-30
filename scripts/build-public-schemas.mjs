@@ -118,6 +118,9 @@ for (const dataset of datasets) {
     })),
     rightsReview: manifest.rightsReview,
     limitations: manifest.limitations ?? [],
+    // listDatasets reads its entries from this catalog alone, so the root import carries no manifest.
+    counts: manifest.counts,
+    attribution: manifest.redistribution?.attribution === "recommended" ? "recommended" : "required",
   });
 }
 

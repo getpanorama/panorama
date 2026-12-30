@@ -106,7 +106,7 @@ const manifest = withDistributionMetadata(oldManifest, {
   ],
   sourceResponses: { [endpoint]: { querySha256: sha256(queryText), sha256: sha256(response.bytes), bytes: response.bytes.length } },
   transformations: [
-    "Manually compiled: the list of biomes in each of the 27 states (26 states and the Federal District) was written by hand from the official biome map (2019) and is kept as data in the importer, not fetched.",
+    "Manually compiled: the list of biomes in each of the 27 states (26 states and the Federal District) was written by hand from the official biome map of Brazil (2019, scale 1:250,000; DATA-LICENSES.md names its publisher and title) and is kept as data in the importer, not fetched.",
     `Six biomes only: ${biomes.map((biome) => biome.name).join(", ")}. The coastal-marine system of the same map is not a biome and is left out.`,
     "A state's biomes are in alphabetical order, not by the share of its area each covers: no share is cited with the list.",
     "States are linked by ISO 3166-2 code to the divisions of global-cities, which give divisionCode and the name.",

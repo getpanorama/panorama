@@ -229,7 +229,26 @@
         "Wikidata and Natural Earth facts: population is Wikidata's latest sourced figure (preferred, or normal with a reference), not always the one Wikidata ranks preferred; its year and method vary by country (census, estimate), so figures are not comparable as one series.",
         "Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.",
         "Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 3 to 240 countries, demonyms in 0 to 204, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; \"ca-ES-valencia\" has none of its own and uses Catalan's."
-      ]
+      ],
+      "counts": {
+        "countriesOrAreas": 250,
+        "withBoundary": 175,
+        "flagImages": 250,
+        "cldrPortugueseNames": 250,
+        "countriesWithTimeZones": 247,
+        "nameLocales": 104,
+        "currencyNameCodes": 153,
+        "languageNameCodes": 280,
+        "countriesWithWikidataId": 250,
+        "countriesWithCapitalIds": 240,
+        "countriesWithOfficialLanguages": 242,
+        "countriesWithDrivingSide": 247,
+        "countriesWithLandlocked": 250,
+        "countriesWithHighestPoint": 231,
+        "countriesWithPopulation": 247,
+        "factNameLocales": 104
+      },
+      "attribution": "required"
     },
     {
       "name": "global-cities",
@@ -663,6 +682,7 @@
         "This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.",
         "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
         "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
+        "Places that share a name and first- and second-level division under different GeoNames IDs stay as separate records unless their population is also equal: some are one place GeoNames lists twice (two Acrelândia records 30 km apart, one without population), others are distinct places with the same name.",
         "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.",
         "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.",
         "In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.",
@@ -673,7 +693,22 @@
         "Wikidata and Natural Earth facts: Division populations and areas are Wikidata's latest figures, with mixed years and methods; they are not comparable as one series.",
         "Wikidata and Natural Earth facts: Where Wikidata has no item with the division's GeoNames ID, the Natural Earth polygon's item is used, and Natural Earth sometimes names a narrower unit (Monaco-Ville for the municipality of Monaco, the Gaza governorate for the Gaza Strip) or a city with the ISO code (Benghazi, Al Wakrah); its facts are that item's. Demonyms with two unqualified forms of the same rank stay empty (Espírito Santo: capixaba and espírito-santense).",
         "Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 34 to 3645 of 3803 per locale, capitals in 8 to 3226, demonyms in 0 to 125; yue-Hans none."
-      ]
+      ],
+      "counts": {
+        "places": 172388,
+        "countries": 246,
+        "administrativeDivisions": 3803,
+        "divisionsWithIsoCode": 3295,
+        "divisionsWithWikidataId": 3658,
+        "divisionsWithCapitalId": 3228,
+        "divisionsWithNeighbours": 3090,
+        "divisionsWithCrossBorderNeighbours": 3036,
+        "divisionsWithCoastal": 3232,
+        "divisionsWithArea": 3241,
+        "divisionsWithPopulation": 3188,
+        "divisionNameLocales": 104
+      },
+      "attribution": "required"
     },
     {
       "name": "bcb-ptax",
@@ -765,7 +800,13 @@
         "Reference rates are not a retail exchange offer and do not guarantee a transaction price.",
         "10 currencies were queried; 10 have a closing bulletin in the retrieval window: AUD, CAD, CHF, DKK, EUR, GBP, JPY, NOK, SEK and USD. Dates may differ by currency and non-business days have no bulletin.",
         "The history covers the 365 days before the import; consult the source for older bulletins."
-      ]
+      ],
+      "counts": {
+        "currencies": 10,
+        "observations": 10,
+        "history": 2500
+      },
+      "attribution": "required"
     },
     {
       "name": "eurostat-nuts3-population",
@@ -905,7 +946,13 @@
         "The source can revise observations and does not expose historical database versions through this API. Panorama preserves each committed snapshot separately.",
         "NUTS region names, codes and boundaries can change; this dataset does not include geometry or a historical code crosswalk, and similarly named regions must not be assumed identical.",
         "Population counts across years are not included here; this one-period snapshot cannot support a trend or growth calculation."
-      ]
+      ],
+      "counts": {
+        "observations": 1338,
+        "regions": 1338,
+        "countries": 36
+      },
+      "attribution": "required"
     },
     {
       "name": "weekly-trends",
@@ -1064,7 +1111,16 @@
         "baselineRatio is null when there is nothing to compare with: a week among the four previous ones with no views or articles (a new or renamed article, for example), or no daily series. weeklyViews counts one title only; views through redirects are not included, and an article renamed during the five weeks loses its older views.",
         "views ranks the articles and can differ from the last value of weeklyViews: views sums only the days in the daily top lists.",
         "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out."
-      ]
+      ],
+      "counts": {
+        "observations": 2460,
+        "wikipediaLanguageArticles": 1500,
+        "wikipediaCountryArticles": 960,
+        "wikipediaLanguages": 30,
+        "wikipediaCountries": 75,
+        "newsCountries": 233
+      },
+      "attribution": "required"
     },
     {
       "name": "br-area-codes",
@@ -1157,7 +1213,13 @@
         "The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.",
         "municipalities counts municipalities per code, not phone numbers or population.",
         "A code that covers more than one state lists every state, its main state first: the one with the largest share of its own municipalities in the code, not necessarily the one with most municipalities there."
-      ]
+      ],
+      "counts": {
+        "areaCodes": 67,
+        "states": 27,
+        "municipalities": 5565
+      },
+      "attribution": "required"
     },
     {
       "name": "br-biomes",
@@ -1270,7 +1332,14 @@
         "The list follows the biome map of 2019 at its scale. Small enclaves mapped inside another biome are not listed (savanna patches in Amapá, Roraima and Pará count as Amazônia), and the legal area of the Atlantic Forest protection law is wider than the biome: Ceará and Piauí are not listed in Mata Atlântica.",
         "Biome names are missing where Wikidata has no label: 98 of 104 locales lack at least one name. The Wikidata items are broader concepts for some biomes (Pampa is the item of the Pampas grassland, which goes beyond Brazil), so a name may be the broader region's.",
         "Wikidata's Chinese label for Caatinga is wrong (\"植物图鉴\", \"植物圖鑑\", \"plant field guide\") and is kept as published, so getBiomeName(\"caatinga\", \"zh\") returns it; use the Portuguese or English name for Chinese text until Wikidata is corrected."
-      ]
+      ],
+      "counts": {
+        "states": 27,
+        "biomes": 6,
+        "stateBiomePairs": 48,
+        "nameLocales": 72
+      },
+      "attribution": "recommended"
     }
   ]
 }

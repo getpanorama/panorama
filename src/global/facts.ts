@@ -6,6 +6,7 @@
 import countryFactsJson from "../../datasets/geography/global-countries/facts.json" with { type: "json" };
 import { divisionFactLoaders } from "./division-fact-loaders.js";
 import { geoNamesDivisionCode } from "./division-code.js";
+import { countryIso2 } from "./country-code.js";
 import type { CountryFacts, DivisionFacts } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
@@ -17,13 +18,13 @@ const countryFacts = /* @__PURE__ */ freezeSnapshot(countryFactsJson as unknown 
 
 /**
  * The Wikidata and Natural Earth facts of a country or area.
- * @param code ISO alpha-2 code, case-insensitive (`"BR"`); for another identifier, pass `getCountry(id)?.codes.iso2`.
+ * @param code ISO alpha-2, alpha-3 or numeric code, case-insensitive (`"BR"`, `"BRA"`, `"076"`); for a Panorama ID, pass `getCountry(id)?.codes.iso2`.
  * @returns The frozen facts, or `undefined` for an unknown code.
  * @throws {TypeError} When `code` is not a string.
  * @example getCountryFacts("BR")?.drivingSide // "right"
  */
 export function getCountryFacts(code: string): DeepReadonly<CountryFacts> | undefined {
-  const wanted = requireText(code, "code").toUpperCase();
+  const wanted = countryIso2(requireText(code, "code"));
   return Object.hasOwn(countryFacts, wanted) ? countryFacts[wanted] : undefined;
 }
 
@@ -32,14 +33,19 @@ const empty = () => freezeSnapshot({}) as DeepReadonly<Record<string, DivisionFa
 
 /**
  * Loads the facts of every first-level division of one country, by GeoNames code, in GeoNames code order.
- * @param code ISO alpha-2 code of the country, case-insensitive.
+ * @param code ISO alpha-2, alpha-3 or numeric code of the country, case-insensitive.
  * @returns A promise of frozen facts by GeoNames code (`"BR.27"`); `{}` for an unknown country or one without divisions.
  * @throws {TypeError} When `code` is not a string (the promise is rejected).
  * @example Object.keys(await loadCountryDivisionFacts("BR")).length // 27
  */
 export function loadCountryDivisionFacts(code: string): Promise<DeepReadonly<Record<string, DivisionFacts>>> {
   let wanted: string;
-  try { wanted = requireText(code, "code").toUpperCase(); } catch (error) { return Promise.reject(error); }
+  try { wanted = countryIso2(requireText(code, "code")); } catch (error) { return Promise.reject(error); }
+  return loadByIso2(wanted);
+}
+
+// loadDivisionFacts already has the alpha-2 code, so a bundle with it alone carries no code table.
+function loadByIso2(wanted: string): Promise<DeepReadonly<Record<string, DivisionFacts>>> {
   const load = Object.hasOwn(divisionFactLoaders, wanted) ? divisionFactLoaders[wanted] : undefined;
   if (!load) return Promise.resolve(empty());
   let pending = loaded.get(wanted);
@@ -61,6 +67,6 @@ export function loadCountryDivisionFacts(code: string): Promise<DeepReadonly<Rec
 export async function loadDivisionFacts(code: string): Promise<DeepReadonly<DivisionFacts> | undefined> {
   const geoNames = await geoNamesDivisionCode(code);
   if (!geoNames) return undefined;
-  const facts = await loadCountryDivisionFacts(geoNames.slice(0, 2));
+  const facts = await loadByIso2(geoNames.slice(0, 2));
   return Object.hasOwn(facts, geoNames) ? facts[geoNames] : undefined;
 }

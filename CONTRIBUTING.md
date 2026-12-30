@@ -12,7 +12,7 @@ Issues labeled [good first issue](https://github.com/getpanorama/panorama/labels
 
 ## Fix it upstream
 
-Panorama never edits records by hand: every value comes from a source, with a hash. Most wrong records come from the sources themselves, so the lasting fix is there:
+Panorama never edits records from a source by hand: importers read them, any correction is code listed in the manifest's `transformations`, and each snapshot has a hash. The one exception is small and documented: `br-biomes`, the biomes of each Brazilian state, is a short list compiled by hand from the official biome map (see [DATA-LICENSES.md](DATA-LICENSES.md)); report a mistake in it as an issue. Most wrong records come from the sources themselves, so the lasting fix is there:
 
 - **Places and country details:** [GeoNames](https://www.geonames.org/) is edited by its users; sign in and correct the place.
 - **Country outlines:** [Natural Earth issues](https://github.com/nvkelso/natural-earth-vector/issues).

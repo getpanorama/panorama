@@ -35,8 +35,9 @@ test("the data transparency pages match the catalog, and every published hash ca
   const { listDatasets, getDataset } = await import("@getpanorama/data");
   const page = await read("docs/data-trust.md");
   for (const { id } of listDatasets()) {
-    const [, exportName, specifier] = page.match(new RegExp(`\\| \`${id}\` \\|[\\s\\S]*?\\| To recompute \\| \`(\\w+)\` from \`([^\`]+)\` \\|`)) ?? [];
-    assert.ok(specifier, `${id}: no recompute row`);
+    const [, hash, exportName, specifier] = page.match(new RegExp(`- \\*\\*Dataset:\\*\\* \`${id}\`\n[\\s\\S]*?- \\*\\*Content SHA-256:\\*\\* \`([0-9a-f]{64})\`\n- \\*\\*To recompute:\\*\\* \`(\\w+)\` from \`([^\`]+)\`\n`)) ?? [];
+    assert.ok(specifier, `${id}: no recompute line`);
+    assert.equal(hash, getDataset(id).contentSha256, `${id}: published hash`);
     const records = (await import(specifier))[exportName];
     assert.equal(createHash("sha256").update(JSON.stringify(records)).digest("hex"), getDataset(id).contentSha256, id);
   }

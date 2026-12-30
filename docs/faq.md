@@ -10,11 +10,11 @@ The package is ESM only, with no CommonJS build. Node 18.20 or later is supporte
 
 ## How do I keep my bundle small?
 
-Import from the narrow subpath you need instead of the package root. The root `@getpanorama/data` export re-exports every dataset, so a bundler cannot tree-shake it. For example, use `@getpanorama/data/global/countries` for countries, `@getpanorama/data/economics/currencies` for currencies and `@getpanorama/data/economics/ptax` for PTAX rates. The full subpath list is in [public-api.md](./public-api.md).
+Import from the narrow subpath you need. The root `@getpanorama/data` export only exports the catalog (`listDatasets`, `getDataset` and `getSchemaCatalog`) and loads no data, while `@getpanorama/data/all` re-exports every dataset, so a bundler cannot tree-shake it. For example, use `@getpanorama/data/global/countries` for countries and `@getpanorama/data/economics/ptax` for PTAX rates. There is no currencies subpath, as currencies are on the country records in the `currencies` field. The full subpath list is in [public-api.md](./public-api.md).
 
 ## How do I look up a country?
 
-Use `getCountryByAlpha2("BR")` from `@getpanorama/data/global/countries`. The country records include a `timeZones` field with IANA time zone names. There are no separate time zone helper functions and no offset calculation.
+Use `getCountry("BR")` from `@getpanorama/data/global/countries`. It also takes alpha-3 and numeric codes. The country records include a `timeZones` field with IANA time zone names. There are no separate time zone helper functions and no offset calculation.
 
 ## How current is the data, and where does it come from?
 

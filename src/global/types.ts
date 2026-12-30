@@ -102,3 +102,50 @@ export interface GlobalDatasetManifest {
   /** SHA-256 of the normalized dataset payload. */
   readonly contentSha256: string;
 }
+
+/** A figure with the year it refers to (Wikidata's point in time, P585); `year` is null where Wikidata gives none. */
+export interface DatedFigure {
+  readonly value: number;
+  readonly year: number | null;
+}
+
+/**
+ * Facts about a country or area from Wikidata (CC0) and Natural Earth, from `@getpanorama/data/global/facts`.
+ * Names in other languages (capitals, demonym, highest point) come from `global/names`.
+ */
+export interface CountryFacts {
+  /** The Wikidata item, e.g. "Q155" for Brazil; null where none matches the ISO code. */
+  readonly wikidataId: string | null;
+  /** Wikidata items of the current capitals (P36); several for a few countries (South Africa has three), empty where Wikidata lists none. */
+  readonly capitalIds: readonly string[];
+  /** ISO 639-1 codes (or ISO 639-3 where there is no 639-1 code) of the official languages (P37), sorted; empty where Wikidata lists none. */
+  readonly officialLanguages: readonly string[];
+  /** Side of the road traffic keeps to (P1622); null where Wikidata gives none or disagrees. */
+  readonly drivingSide: "left" | "right" | null;
+  /** true where Wikidata classes the country as landlocked, false where Natural Earth shows a coast, null when neither says. */
+  readonly landlocked: boolean | null;
+  /** The highest point (P610) and its elevation in metres (P2044); null where Wikidata gives none. */
+  readonly highestPoint: { readonly wikidataId: string; readonly elevationM: number | null } | null;
+  /** Wikidata's latest population figure (P1082) and its year; null where there is none. Not an official series. */
+  readonly population: DatedFigure | null;
+}
+
+/** Facts about a first-level division from Wikidata (CC0) and Natural Earth, from `@getpanorama/data/global/facts`. */
+export interface DivisionFacts {
+  /** The Wikidata item, e.g. "Q175" for São Paulo; null where none matches the GeoNames ID or ISO 3166-2 code. */
+  readonly wikidataId: string | null;
+  /** Wikidata item of the current capital or seat (P36); null where Wikidata lists none or several. */
+  readonly capitalId: string | null;
+  /** GeoNames codes of the divisions of the same country it borders, sorted; [] for none (an island), null when unknown. */
+  readonly neighbours: readonly string[] | null;
+  /** Where `neighbours` comes from: Wikidata's "shares border with" (P47) or Natural Earth admin-1 adjacency; null with `neighbours`. */
+  readonly neighboursSource: "wikidata" | "natural-earth" | null;
+  /** GeoNames codes of divisions of other countries it borders, from Natural Earth, sorted; null when unknown. */
+  readonly crossBorderNeighbours: readonly string[] | null;
+  /** Whether its Natural Earth outline has a coast (the sea or the Caspian Sea); null where Natural Earth has no matching polygon. */
+  readonly coastal: boolean | null;
+  /** Area in km² from Wikidata (P2046); null where there is none. */
+  readonly areaKm2: number | null;
+  /** Wikidata's latest population figure (P1082) and its year; null where there is none. Not an official series. */
+  readonly population: DatedFigure | null;
+}

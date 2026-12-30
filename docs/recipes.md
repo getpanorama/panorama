@@ -71,6 +71,31 @@ else console.log(`This area code covers ${states.map((division) => division.name
 
 Four codes cover two states (61, 42, 47 and 49), so keep the choice open for those. The data maps area codes to states, not to cities. A number without `+55` or `0055` is read as Brazilian: if your form also takes foreign numbers, prefill only when the user picked Brazil or typed `+55`. Prefill when the field loses focus (`change`), not on every keystroke: a number half typed can read as another code.
 
+## A state's profile: capital, neighbors and biomes
+
+`global/facts` gives a state's capital, bordering states, area and population, and `brazil/biomes` its biomes. Names come in the user's language:
+
+```js
+import { getAdministrativeDivision } from "@getpanorama/data/global/divisions";
+import { loadDivisionFacts } from "@getpanorama/data/global/facts";
+import { getDivisionCapitalName, getDivisionName } from "@getpanorama/data/global/names";
+import { getBiomesByState } from "@getpanorama/data/brazil/biomes";
+
+const state = getAdministrativeDivision("MT", "BR");
+const facts = state ? await loadDivisionFacts(state.code) : undefined;
+if (state && facts) {
+  const neighbors = await Promise.all((facts.neighbours ?? []).map((code) => getDivisionName(code, "pt-BR")));
+  console.log({
+    capital: await getDivisionCapitalName(state.code, "pt-BR"), // "Cuiabá"
+    neighbors, // ["Amazonas", "Mato Grosso do Sul", "Pará", "Rondônia", "Goiás", "Tocantins"], in GeoNames code order
+    population: facts.population, // { value, year }: the year varies, show it
+    biomes: getBiomesByState(state.code).map((biome) => biome.name), // ["Amazônia", "Cerrado", "Pantanal"]
+  });
+}
+```
+
+A fact Wikidata does not have is `null` and a name it does not have in a language is `undefined`: show a dash rather than a guess. `facts.neighboursSource` says whether the neighbors are Wikidata's or measured on the Natural Earth map.
+
 ## Convert a price from Brazilian reais to dollars
 
 Uses the latest PTAX closing rate in the package. Always show the date: it is that day's rate, not today's.

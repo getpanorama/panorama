@@ -148,7 +148,7 @@ function tarGz(files) {
 }
 
 /** tzdata rebuilt from the snapshot: zone.tab rows per country, the version file and the licence. */
-export function tzdataRoutes(countries, { version = "2026f", license = "Unless specified below, all files in the tz code and data (including\nthis LICENSE file) are in the public domain.\n" } = {}) {
+export function tzdataRoutes(countries, { version, license = "Unless specified below, all files in the tz code and data (including\nthis LICENSE file) are in the public domain.\n" } = {}) {
   const rows = countries.flatMap((country) => (country.timeZones ?? []).map((zone) => `${country.codes.iso2}\t+0000+00000\t${zone}`));
   return [{ match: ["tzdata", ".tar.gz"], body: tarGz({ "zone.tab": `# comment\n${rows.join("\n")}\n`, version: `${version}\n`, LICENSE: license }) }];
 }

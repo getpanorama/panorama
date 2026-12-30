@@ -5,6 +5,7 @@ import quotesManifestJson from "../datasets/economics/bcb-ptax/manifest.json" wi
 import eurostatManifestJson from "../datasets/demography/eurostat-nuts3-population/manifest.json" with { type: "json" };
 import trendsManifestJson from "../datasets/trends/weekly-trends/manifest.json" with { type: "json" };
 import areaCodesManifestJson from "../datasets/geography/br-area-codes/manifest.json" with { type: "json" };
+import biomesManifestJson from "../datasets/geography/br-biomes/manifest.json" with { type: "json" };
 import { requireText } from "./shared/input.js";
 import schemaCatalogJson from "../schemas/catalog.json" with { type: "json" };
 
@@ -15,7 +16,7 @@ type Manifest = {
   rightsReview: { status: "conditional"; reviewedAt: string; evidence: string[]; note: string };
 };
 /** IDs of the datasets in this package; `getDataset` also accepts any string and returns `undefined` for unknown ones. */
-export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population" | "weekly-trends" | "br-area-codes";
+export type PublicDatasetId = "global-countries" | "global-cities" | "bcb-ptax" | "eurostat-nuts3-population" | "weekly-trends" | "br-area-codes" | "br-biomes";
 
 export interface PublicDataset {
   id: PublicDatasetId; name: string; version: string; importedAt: string; contentSha256: string;
@@ -54,6 +55,7 @@ const rows: Array<[Manifest, string, string[]]> = [
   [eurostatManifestJson as Manifest, "@getpanorama/data/europe", ["populacao-regional-europeia.csv"]],
   [trendsManifestJson as Manifest, "@getpanorama/data/trends", ["em-alta-na-wikipedia.csv", "atencao-do-noticiario-por-pais.csv"]],
   [areaCodesManifestJson as Manifest, "@getpanorama/data/brazil/area-codes", ["ddd-por-estado.csv"]],
+  [biomesManifestJson as Manifest, "@getpanorama/data/brazil/biomes", ["estados-e-provincias.csv"]],
 ];
 function toEntry([manifest, packageSubpath, downloads]: typeof rows[number]): PublicDataset {
   const descriptor = schemasByDataset.get(manifest.id);

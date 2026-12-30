@@ -32,7 +32,7 @@ test("package public subpaths load local data and expose expected queries", () =
 test("public catalog contains only included datasets with conditional rights and evidence", () => {
   const datasets = panorama.listDatasets();
   const ids = datasets.map((dataset) => dataset.id).sort();
-  assert.deepEqual(ids, ["bcb-ptax", "br-area-codes", "eurostat-nuts3-population", "global-cities", "global-countries", "weekly-trends"]);
+  assert.deepEqual(ids, ["bcb-ptax", "br-area-codes", "br-biomes", "eurostat-nuts3-population", "global-cities", "global-countries", "weekly-trends"]);
   assert.ok(datasets.every((dataset) => dataset.rightsReview.status === "conditional" && dataset.rightsReview.evidence.length > 0));
   assert.ok(datasets.every((dataset) => dataset.schema.path.startsWith("schemas/") && dataset.primaryKey.length > 0 && dataset.fields.length > 0));
 });
@@ -130,7 +130,7 @@ test("public CLI lists the included catalog and exports real snapshot data", asy
   });
   assert.equal(await runPublicCli({ args: ["datasets", "--json"], api, stdout, stderr, cwd: root }), 0);
   const listed = JSON.parse(listing);
-  assert.equal(listed.length, 6);
+  assert.equal(listed.length, 7);
   assert.equal(await runPublicCli({ args: ["export", "bcb-ptax", "--format", "json"], api, loadDataset, stdout, stderr, cwd: root }), 0);
   const exported = JSON.parse(exportedText);
   assert.ok(exported.some((row) => row.baseCurrency === "USD"));
@@ -366,6 +366,8 @@ test("root import loads no record snapshots; domain imports load only their own 
     "@getpanorama/data/europe": ["demography/eurostat-nuts3-population/observations.json", "src/global/country-records.json"],
     "@getpanorama/data/trends": ["trends/weekly-trends/news.json", "trends/weekly-trends/observations.json", "src/global/country-records.json"],
     "@getpanorama/data/brazil/area-codes": ["geography/br-area-codes/area-codes.json"],
+    "@getpanorama/data/brazil/biomes": ["geography/br-biomes/biomes.json", "geography/br-biomes/states.json"],
+    "@getpanorama/data/global/facts": ["geography/global-countries/facts.json"],
     "@getpanorama/data/catalog": [],
   };
   for (const [specifier, expected] of Object.entries(domainRecords)) {
@@ -378,9 +380,12 @@ test("root import loads no record snapshots; domain imports load only their own 
     "economics/bcb-ptax/history.json",
     "economics/bcb-ptax/observations.json",
     "geography/br-area-codes/area-codes.json",
+    "geography/br-biomes/biomes.json",
+    "geography/br-biomes/states.json",
     "geography/global-cities/by-country/*",
     "geography/global-cities/divisions.json",
     "geography/global-countries/boundaries.json",
+    "geography/global-countries/facts.json",
     "src/global/country-records.json",
     "trends/weekly-trends/news.json",
     "trends/weekly-trends/observations.json",
@@ -415,7 +420,7 @@ test("the ILOSTAT dataset is withheld from the public package until its terms ar
   assert.ok(!Object.keys(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).exports).some((key) => key.startsWith("./labor")));
 });
 
-test("/all retains the complete pre-1.0 root export names, plus the country names API", () => {
+test("/all retains the complete pre-1.0 root export names, plus the country names API and every later dataset", () => {
   const expected = [
     "countries", "countriesManifest", "cities", "citiesManifest", "currencyQuotes", "currencyQuotesManifest",
     "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "getCountry", "searchCountries",
@@ -426,6 +431,9 @@ test("/all retains the complete pre-1.0 root export names, plus the country name
     "getWikipediaTrends", "getCountryWikipediaTrends", "getNewsAttention", "wikipediaTrendLanguages", "wikipediaTrends", "newsAttention", "weeklyTrendsManifest",
     "getAreaCode", "getStatesByAreaCode", "getAreaCodesByState", "areaCodes", "areaCodesManifest",
     "searchCities", "searchAdministrativeDivisions", "loadAdministrativeDivisions",
+    "getCountryCapitalNames", "getDemonym", "getHighestPointName", "getDivisionName", "getDivisionCapitalName",
+    "getCountryFacts", "loadCountryDivisionFacts", "loadDivisionFacts",
+    "getBiome", "getBiomesByState", "getStateBiomes", "getBiomeName", "biomes", "stateBiomes", "biomesManifest",
   ];
   assert.deepEqual(Object.keys(all).sort(), expected.sort());
   assert.equal(all.getCountry("BR")?.codes.iso3, "BRA");
@@ -489,7 +497,7 @@ function assertMatchesSchema(value, schema, path) {
 
 test("schema catalog and JSON Schemas describe every packaged record and declared join", async () => {
   const catalog = panorama.getSchemaCatalog();
-  assert.equal(catalog.resources.length, 6);
+  assert.equal(catalog.resources.length, 7);
   const countryRecords = JSON.parse(await readFile(resolve(output, "datasets/geography/global-countries/countries.json"), "utf8"));
   const countryIds = new Set(countryRecords.map((row) => row.id));
   for (const resource of catalog.resources) {
@@ -619,14 +627,33 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
   assert.equal(rows.find((row) => row.codigo_iso2 === "JM").ddi_sem_mais, "1 876, 1 658");
   assert.ok(rows.every((row) => !/^[=+\-@]/.test(row.ddi_sem_mais)), "no dialing code reads as a formula");
   assert.equal(rows[0].nome, "Afeganistão", "sorted by the Portuguese name");
+  const brazilRow = rows.find((row) => row.codigo_iso2 === "BR");
+  assert.equal(brazilRow.vizinhos, "Argentina, Bolívia, Colômbia, Guiana, Guiana Francesa, Paraguai, Peru, Suriname, Uruguai, Venezuela");
+  assert.equal(brazilRow.codigos_dos_vizinhos, "AR, BO, CO, GY, GF, PY, PE, SR, UY, VE");
+  assert.equal(brazilRow.quantidade_de_vizinhos, "10");
+  assert.equal(brazilRow.id_geonames, "3469034");
+  const facts = (await import("../scripts/public-countries-csv.mjs")).publicCountriesCsv(countries, currencies, {
+    facts: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/facts.json", import.meta.url), "utf8")),
+    names: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/fact-names/pt.json", import.meta.url), "utf8")),
+    languageNames: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/language-names/pt.json", import.meta.url), "utf8")),
+  }).replace(/^\ufeff/, "").trimEnd().split("\r\n");
+  const factHeader = facts[0].split(";").map((cell) => cell.slice(1, -1));
+  const factBrazil = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "BR").map((cell, index) => [factHeader[index], cell]));
+  assert.equal(factBrazil.capital_em_portugues, "Brasília");
+  assert.equal(factBrazil.mao_de_direcao, "direita");
+  assert.equal(factBrazil.sem_saida_para_o_mar, "não");
+  assert.equal(factBrazil.idiomas_oficiais, "português");
 });
 
-test("the state and place spreadsheets carry the Brazilian state abbreviation and IBGE number before the source columns", () => {
+test("the state and place spreadsheets carry the Brazilian state abbreviation and IBGE number (states also region and capital) before the source columns", () => {
   const rows = (file) => readFileSync(join(output, "downloads", file), "utf8").replace(/^\ufeff/, "").split("\r\n").filter(Boolean);
   const [header, ...states] = rows("estados-e-provincias.csv");
-  assert.match(header, /"sigla_uf";"codigo_uf";"fonte";"snapshot_importado_em"$/);
-  assert.ok(states.some((row) => row.startsWith('"BR.15";') && row.includes(';"MG";"31";')), "Minas Gerais is MG, IBGE 31 (GeoNames 15)");
-  assert.ok(states.some((row) => row.startsWith('"FR.') && row.includes(';;;"GeoNames')), "outside Brazil the two columns are empty");
+  // Brazilian codes and region, then the derived columns, the Wikidata and Natural Earth facts, the biomes and the source columns.
+  assert.match(header, /"sigla_uf";"codigo_uf";"regiao";"nome_em_portugues";"capital";"fonte_da_capital";"tem_a_capital_do_pais";"fusos_horarios";"quantidade_de_fusos_horarios";"ddds";"quantidade_de_ddds";"municipios_com_ddd_segundo_a_anatel";"gentilico";.*"id_wikidata";"biomas";"quantidade_de_biomas";"fonte";"snapshot_importado_em"$/);
+  assert.ok(states.some((row) => row.startsWith('"BR.15";') && row.includes(';"MG";"31";"Sudeste";')), "Minas Gerais is MG, IBGE 31 (GeoNames 15), Sudeste");
+  assert.ok(states.some((row) => row.startsWith('"BR.07";') && row.includes(';"DF";"53";"Centro-Oeste";') && row.includes(';"sim";"America/Sao_Paulo";"1";"61";"1";"1";')), "the Federal District holds the country's capital, one zone, DDD 61");
+  assert.ok(states.some((row) => row.startsWith('"FR.') && row.includes('";;;;"')), "outside Brazil the Brazilian columns are empty");
+  assert.ok(states.some((row) => row.startsWith('"BR.14";') && row.includes(';"Amazônia, Cerrado, Pantanal";"3";')), "Mato Grosso lists its three biomes");
   const [placesHeader] = rows("lugares-povoados-do-mundo.csv");
   assert.match(placesHeader, /"sigla_uf";"codigo_uf";"fonte";"snapshot_importado_em"$/);
 });

@@ -8,8 +8,8 @@ const supportedVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const maxLimit = 200;
 const maxCodes = 300;
 
-const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats), their states and provinces (ISO 3166-2), populated places over 1,000 inhabitants, country, currency and language names in 104 languages, Central Bank of Brazil PTAX exchange rates, the population of European NUTS 3 regions, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
-The data is a dated snapshot, not live: each answer says when it was imported. Each answer includes "attribution": keep it when you publish the data.`;
+const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats; official languages, driving side, landlocked, highest point, population and demonym from Wikidata), their states and provinces (ISO 3166-2, capital, bordering states, coast, area, population; the biomes of Brazil's states), populated places over 1,000 inhabitants, country, currency and language names in 104 languages, Central Bank of Brazil PTAX exchange rates, the population of European NUTS 3 regions, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
+The data is a dated snapshot, not live: each answer says when it was imported. Each answer includes "attribution" with a "cite" line: keep it when you publish the data. list_sources gives the full licenses, links and known limitations. Fields with no value are left out rather than sent as null.`;
 
 const text = { type: "string" };
 const languageProperty = { type: "string", description: "BCP 47 language tag for names, such as \"pt-BR\", \"es\", \"ja\" or \"zh-TW\"." };
@@ -21,14 +21,19 @@ const tools = [
   {
     name: "get_country",
     title: "Country facts",
-    description: "Facts about one country or territory: ISO codes, capital, area, continent, currencies, languages, calling codes, top-level domain, postal code format, time zones, neighbors and flag. Optionally the name in another language.",
+    description: "Facts about one country or territory: ISO codes, capital, area, continent, currencies, languages, calling codes, top-level domain, postal code format, time zones, neighbors and flag; and from Wikidata, under \"facts\": the country's population with its year (facts.population: {value, year}), official languages, driving side, landlocked, highest point and demonym. \"capital\" is the GeoNames English name (\"Brasilia\"); facts.capitals gives it in the requested language (\"Brasília\"). \"neighbours\" lists land neighbours as {code, name}, named in the requested language; for their capitals, pass the codes to list_countries. Optionally the names in another language.",
     inputSchema: { type: "object", properties: { country: countryProperty, language: languageProperty }, required: ["country"] },
     async run({ country, language }, api) {
       const { record, error } = await findCountry(api, country);
       if (!record) return notFound(error);
       if (language && !api.names.resolveCountryNameLocale(language)) return notFound(unknownLanguage(api, language));
       const localName = language ? await api.names.getCountryName(record.codes.iso2, language) : undefined;
-      return { data: { ...record, ...(language ? { localName: localName ?? null, localNameLanguage: api.names.resolveCountryNameLocale(language) ?? null } : {}) }, datasets: ["global-countries"] };
+      // Georgia is also a US state: say where that one is instead of letting the country pass for it.
+      if (["georgia", "georgie", "geórgia"].map(normalize).includes(normalize(country))) api.notes.push("This is the country Georgia (GE). For the US state, use get_states or find_places with country \"US\" and state \"Georgia\".");
+      // neighbourIds repeat neighbourCodes as UUIDs; neighbours carry the code and a name the model can say.
+      const { neighbourCodes, neighbourIds, ...rest } = record;
+      const neighbours = await Promise.all((neighbourCodes ?? []).map(async (code) => ({ code, name: (language ? await api.names.getCountryName(code, language) : undefined) ?? api.countries.getCountry(code)?.name ?? code })));
+      return { data: { ...rest, neighbours, ...(language ? { localName, localNameLanguage: api.names.resolveCountryNameLocale(language) } : {}), facts: await countryFacts(api, record.codes.iso2, language ?? "en") }, datasets: ["global-countries"] };
     },
   },
   {
@@ -46,33 +51,56 @@ const tools = [
   {
     name: "list_countries",
     title: "List countries",
-    description: "Lists countries and territories, optionally filtered by continent, currency, language or calling code, with names in a chosen language. Use it to answer questions such as \"which countries use the euro\" or \"which countries share +1\".",
+    description: "Lists countries and territories with their capital, optionally filtered by ISO codes, continent, currency, language or calling code, with names (and capitals) in a chosen language. Use it to answer questions such as \"which countries use the euro\", \"which countries share +1\" or, with the codes from get_country's neighbours, \"the capitals of Brazil's neighbours\". Shows 50 at a time; use offset for the rest.",
     inputSchema: {
       type: "object",
       properties: {
-        continent: { ...text, description: "Continent code (AF, AN, AS, EU, NA, OC, SA) or English name (\"Europe\")." },
+        codes: { type: "array", items: text, description: "Only these countries: ISO alpha-2 or alpha-3 codes, such as [\"AR\", \"PY\"]." },
+        continent: { ...text, description: "Continent code (AF, AN, AS, EU, NA, OC, SA) or name in English or Portuguese (\"Europe\", \"América do Sul\")." },
         currency: { ...text, description: "ISO 4217 currency code, such as \"EUR\"." },
         language: { ...text, description: "Language code, such as \"pt\" or \"es\". GeoNames lists languages spoken in a country, not only official ones: \"es\" also lists Brazil and the United States." },
         callingCode: { ...text, description: "Calling code, such as \"+1\" or \"351\"." },
         namesLanguage: languageProperty,
+        limit: { type: "integer", minimum: 1, maximum: 250, description: "Most countries to return (default 50, at most 250)." },
+        offset: { type: "integer", minimum: 0, description: "Countries to skip, for the next page (default 0)." },
       },
     },
-    async run({ continent, currency, language, callingCode, namesLanguage }, api) {
+    async run({ codes, continent, currency, language, callingCode, namesLanguage, limit, offset }, api) {
       const digits = callingCode ? String(callingCode).replace(/\D/g, "").replace(/^00(?=\d)/, "") : "";
       // "+" or "abc" has no digits: without this it would filter nothing and list all 250 countries.
       if (callingCode !== undefined && String(callingCode).trim() && !digits) return notFound(`callingCode must contain digits, such as "+351" or "55" (got ${JSON.stringify(String(callingCode).slice(0, 40))}).`);
       const lang = language ? String(language).toLowerCase() : "";
       const continentCode = continent ? continentCodes[normalize(continent)] ?? String(continent).toUpperCase() : "";
-      if (continentCode && !Object.values(continentCodes).includes(continentCode)) return notFound(`continent must be one of AF, AN, AS, EU, NA, OC or SA (or its English name).`);
-      const list = api.countries.countries.filter((country) => (!continentCode || country.continent === continentCode)
+      if (continentCode && !Object.values(continentCodes).includes(continentCode)) return notFound(`continent must be one of AF, AN, AS, EU, NA, OC or SA, or its name ("Europe", "América do Sul").`);
+      let wanted;
+      if (Array.isArray(codes) && codes.length) {
+        if (codes.length > maxCodes) return notFound(`At most ${maxCodes} codes per call (got ${codes.length}).`);
+        const found = codes.map((code) => api.countries.getCountry(code));
+        const unknown = codes.filter((_, index) => !found[index]);
+        if (unknown.length) return notFound(`Not ISO country codes: ${unknown.slice(0, 20).map((code) => JSON.stringify(code.slice(0, 20))).join(", ")}. Use alpha-2 ("AR") or alpha-3 ("ARG"); search_countries finds codes.`);
+        wanted = new Set(found.map((country) => country.codes.iso2));
+      }
+      const list = api.countries.countries.filter((country) => (!wanted || wanted.has(country.codes.iso2)) && (!continentCode || country.continent === continentCode)
         && (!currency || country.currencies.some((entry) => entry.code === String(currency).toUpperCase()))
         && (!lang || country.languages.some((tag) => tag.toLowerCase() === lang || tag.toLowerCase().startsWith(`${lang}-`)))
         && (!digits || country.callingCodes.some((code) => code.replace(/\D/g, "") === digits || code.split("-")[0].replace(/\D/g, "") === digits)));
       if (!list.length) return notFound("No country matches these filters. Use ISO codes: currency \"EUR\", language \"pt\", calling code \"+351\".");
       if (namesLanguage && !api.names.resolveCountryNameLocale(namesLanguage)) return notFound(unknownLanguage(api, namesLanguage));
       const names = namesLanguage ? await api.names.loadCountryNames(namesLanguage) : undefined;
-      const languageNote = lang ? "GeoNames lists languages spoken by part of the population, not only official ones; do not present this as the countries where the language is official." : undefined;
-      return { data: { count: list.length, ...(languageNote ? { note: languageNote } : {}), countries: list.map((country) => ({ ...summary(country), ...(names ? { localName: names[country.codes.iso2] ?? null } : {}) })) }, datasets: ["global-countries"] };
+      // 250 full rows are about 25 KB of an agent's context: a page of 50 by default, and the note says how to go on.
+      const start = offset ?? 0;
+      const page = list.slice(start, start + (limit ?? 50));
+      const notes = [];
+      if (lang) notes.push("GeoNames lists languages spoken by part of the population, not only official ones; do not present this as the countries where the language is official.");
+      if (page.length < list.length) notes.push(page.length ? `Showing ${start + 1} to ${start + page.length} of ${list.length} countries; pass offset ${start + page.length} for the next page, or filter.` : `offset ${start} is past the ${list.length} countries that match.`);
+      const countries = await Promise.all(page.map(async (country) => {
+        const row = summary(country);
+        const localName = names?.[country.codes.iso2];
+        const localCapital = namesLanguage ? (await api.names.getCountryCapitalNames(country.codes.iso2, namesLanguage))[0] : undefined;
+        // localName equal to portugueseName (namesLanguage "pt-BR") says nothing new.
+        return { ...row, capital: country.capital || undefined, ...(localName && localName !== row.portugueseName ? { localName } : {}), ...(localCapital && localCapital !== country.capital ? { localCapital } : {}) };
+      }));
+      return { data: { count: list.length, ...(notes.length ? { note: notes.join(" ") } : {}), countries }, datasets: ["global-countries"] };
     },
   },
   {
@@ -107,14 +135,60 @@ const tools = [
   {
     name: "get_states",
     title: "States and provinces",
-    description: "First-level divisions of a country (states, provinces, regions) with their ISO 3166-2 codes where known.",
-    inputSchema: { type: "object", properties: { country: countryProperty }, required: ["country"] },
-    async run({ country }, api) {
+    description: "First-level divisions of a country (states, provinces, regions) with their ISO 3166-2 codes where known (otherwise the GeoNames code, \"code\"), and from Wikidata and Natural Earth: capital, bordering divisions (by ISO code, or GeoNames code where there is none), whether it is coastal, area in km² and population with its year; for Brazil, each state's biomes. Optionally the names in another language. Shows 60 divisions at a time (most countries have fewer); use offset for the rest.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        country: countryProperty, language: languageProperty,
+        limit: { type: "integer", minimum: 1, maximum: 500, description: "Most divisions to return (default 60)." },
+        offset: { type: "integer", minimum: 0, description: "Divisions to skip, for the next page (default 0)." },
+      },
+      required: ["country"],
+    },
+    async run({ country, language, limit, offset }, api) {
       const { record, error } = await findCountry(api, country);
       if (!record) return notFound(error);
-      const cities = await api.cities();
-      const divisions = cities.getAdministrativeDivisions(record.codes.iso2).map((division) => ({ name: division.name, isoCode: division.isoCode ?? null, code: division.code }));
-      return { data: { country: summary(record), count: divisions.length, divisions }, datasets: ["global-cities", "global-countries"] };
+      if (language && !api.names.resolveCountryNameLocale(language)) return notFound(unknownLanguage(api, language));
+      const [cities, facts] = await Promise.all([api.cities(), api.facts()]);
+      const byCode = await facts.loadCountryDivisionFacts(record.codes.iso2);
+      // Brazil's states also carry their biomes (br-biomes), named in the chosen language where Wikidata names them.
+      const biomes = record.codes.iso2 === "BR" ? await api.biomes() : undefined;
+      const biomesOf = (code) => biomes?.getBiomesByState(code).map((biome) => (language ? biomes.getBiomeName(biome.id, language) : undefined) ?? biome.name);
+      // Neighbours are stored as GeoNames codes ("RU.38"); they go out as the ISO code the rows carry ("RU-KDA") where there is one.
+      const isoOf = new Map();
+      const loaded = new Set();
+      const divisionKey = (code) => {
+        const countryCode = code.split(".")[0];
+        if (!loaded.has(countryCode)) {
+          loaded.add(countryCode);
+          for (const item of cities.getAdministrativeDivisions(countryCode)) if (item.isoCode) isoOf.set(item.code, item.isoCode);
+        }
+        return isoOf.get(code) ?? code;
+      };
+      const all = cities.getAdministrativeDivisions(record.codes.iso2);
+      const start = offset ?? 0;
+      const page = all.slice(start, start + (limit ?? 60));
+      const divisions = await Promise.all(page.map(async (division) => {
+        const fact = byCode[division.code];
+        // Compact: null and empty facts are left out, so a country with 100 divisions stays readable.
+        const extra = fact ? {
+          localName: language ? await api.names.getDivisionName(division.code, language) : undefined,
+          capital: fact.capitalId ? await api.names.getDivisionCapitalName(division.code, language ?? "en") : undefined,
+          neighbours: fact.neighbours?.map(divisionKey), neighboursSource: fact.neighboursSource,
+          crossBorderNeighbours: fact.crossBorderNeighbours?.length ? fact.crossBorderNeighbours.map(divisionKey) : undefined,
+          coastal: fact.coastal, areaKm2: fact.areaKm2, population: fact.population, wikidataId: fact.wikidataId,
+        } : {};
+        const stateBiomes = biomesOf(division.code);
+        // The GeoNames code only where there is no ISO code: it is what neighbours then use.
+        return { name: division.name, ...(division.isoCode ? { isoCode: division.isoCode } : { code: division.code }), ...extra, ...(stateBiomes?.length ? { biomes: stateBiomes } : {}) };
+      }));
+      // A source shared by every row goes once, on top.
+      const sources = new Set(divisions.map((row) => row.neighboursSource).filter(Boolean));
+      if (sources.size === 1) for (const row of divisions) delete row.neighboursSource;
+      const notes = ["capital, population and area come from Wikidata (latest figures, years vary); neighbours come from Wikidata or Natural Earth (neighboursSource)."];
+      if (biomes) notes.push("biomes: the state's biomes on the official biome map (2019), alphabetical, from a list Panorama compiled by hand.");
+      if (page.length < all.length) notes.push(page.length ? `Showing ${start + 1} to ${start + page.length} of ${all.length} divisions; pass offset ${start + page.length} for the next page.` : `offset ${start} is past the ${all.length} divisions.`);
+      return { data: { country: summary(record), count: all.length, ...(sources.size === 1 ? { neighboursSource: [...sources][0] } : {}), divisions, note: notes.join(" ") }, datasets: ["global-cities", "global-countries", ...(biomes ? ["br-biomes"] : [])] };
     },
   },
   {
@@ -125,27 +199,40 @@ const tools = [
       type: "object",
       properties: {
         code: { ...text, description: "Area code (\"11\", \"(61)\", \"+55 21\") or a whole Brazilian phone number (\"(21) 99999-0000\"). A number without + or 00 is read as Brazilian." },
-        state: { ...text, description: "Brazilian state: ISO 3166-2 code (\"BR-SP\") or abbreviation (\"SP\")." },
+        state: { ...text, description: "Brazilian state: ISO 3166-2 code (\"BR-SP\"), abbreviation (\"SP\") or name (\"São Paulo\", \"Distrito Federal\"), ignoring case and accents." },
       },
     },
     async run({ code, state }, api) {
       const areaCodes = await api.areaCodes();
+      // Every row is Brazil's: the country ID is noise, and the GeoNames division code repeats the ISO code.
+      const compact = ({ areaCode, states, municipalities }) => ({ areaCode, states: states.map(({ isoCode, divisionCode, ...rest }) => ({ ...(isoCode ? { isoCode } : { divisionCode }), ...rest })), municipalities });
       if (code !== undefined && state !== undefined) return notFound("Give a code or a state, not both.");
       if (code !== undefined) {
         const record = areaCodes.getAreaCode(String(code));
         if (!record) return notFound(`No Brazilian area code found in "${code}". Codes run from 11 to 99; a foreign number (+1, +351…) has none.`);
-        return { data: record, datasets: ["br-area-codes"] };
+        return { data: { countryCode: "BR", ...compact(record) }, datasets: ["br-area-codes"] };
       }
-      if (state === undefined) return notFound("Give a code or a state.");
-      const rows = areaCodes.getAreaCodesByState(String(state));
-      if (!rows.length) return notFound(`No Brazilian state matches "${state}". Use an abbreviation such as "SP" or an ISO code such as "BR-SP".`);
-      return { data: { state: String(state).toUpperCase(), areaCodes: rows }, datasets: ["br-area-codes"] };
+      if (state === undefined) return notFound("Pass code (e.g. \"61\" or a phone number) or state (e.g. \"SP\").");
+      let rows = areaCodes.getAreaCodesByState(String(state));
+      let label = String(state).toUpperCase();
+      if (!rows.length) {
+        // A name, as find_places takes it: "São Paulo", "distrito federal", "Minas".
+        const cities = await api.cities();
+        const wanted = normalize(state);
+        const division = cities.getAdministrativeDivisions("BR").find((item) => normalize(item.name) === wanted) ?? cities.searchAdministrativeDivisions(String(state), "BR")[0];
+        if (division?.isoCode) {
+          rows = areaCodes.getAreaCodesByState(division.isoCode);
+          label = division.isoCode.replace(/^BR-/, "");
+        }
+      }
+      if (!rows.length) return notFound(`No Brazilian state matches "${state}". Use an abbreviation such as "SP", an ISO code such as "BR-SP" or a name such as "São Paulo".`);
+      return { data: { countryCode: "BR", state: label, areaCodes: rows.map(compact) }, datasets: ["br-area-codes"] };
     },
   },
   {
     name: "find_places",
     title: "Cities and places",
-    description: "Populated places of one country (over 1,000 inhabitants, plus division seats), largest first. Filter by part of the name, by state (ISO 3166-2 code or name) or by minimum population. Names are GeoNames English names (\"Munich\", \"Rome\").",
+    description: "Populated places of one country (over 1,000 inhabitants, plus division seats), largest first. Filter by part of the name, by state (ISO 3166-2 code or name) or by minimum population. Names are GeoNames English names (\"Munich\", \"Rome\"). Each place has name, state, municipality (the second-level division, left out where GeoNames has none), population, latitude, longitude and timezone, the IANA time zone (\"America/Sao_Paulo\"): use it for a city's time zone. With a state filter, state is given once on top.",
     inputSchema: {
       type: "object",
       properties: {
@@ -179,8 +266,9 @@ const tools = [
           && (minPopulation === undefined || (place.population ?? 0) >= minPopulation))
         // A place named exactly as asked comes first ("Rome" before "Romeno"), then by size.
         .sort((a, b) => (query ? Number(exactPlace(b, query)) - Number(exactPlace(a, query)) : 0) || (b.population ?? 0) - (a.population ?? 0));
+      // With a state filter every row has the same state: it goes once, on top.
       const shown = places.slice(0, clampLimit(limit)).map((place) => ({
-        name: place.name, state: cities.getCityAdministrativeDivision(place)?.name ?? null, municipality: place.administrativeLevel2Name ?? null,
+        name: place.name, ...(division ? {} : { state: cities.getCityAdministrativeDivision(place)?.name }), municipality: place.administrativeLevel2Name,
         population: place.population, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone,
       }));
       // Local names ("Roma", "Lisboa", "München") match nothing or only places that contain them; say so instead of letting a near miss pass as the answer.
@@ -190,13 +278,13 @@ const tools = [
       }
       if (places.length > shown.length) notes.push(`Showing ${shown.length} of ${places.length} places; raise limit (at most ${maxLimit}) or narrow the search. The spreadsheets attached to each GitHub Release list every place.`);
       const note = notes.length ? notes.join(" ") : undefined;
-      return { data: { country: summary(record), total: places.length, ...(note ? { note } : {}), places: shown }, datasets: ["global-cities", "global-countries"] };
+      return { data: { country: summary(record), ...(division ? { state: division.name, ...(division.isoCode ? { stateIsoCode: division.isoCode } : {}) } : {}), total: places.length, ...(note ? { note } : {}), places: shown }, datasets: ["global-cities", "global-countries"] };
     },
   },
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. Rates are reais per 1 unit of the currency (JPY is about 0.035); rateSell is the rate usually quoted. A history lists referenceDate, rateBuy and rateSell per day, oldest first; to compare two days, ask for each with from equal to to.",
+    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. Rates are reais per 1 unit of the currency (JPY is about 0.035); rateSell is the rate usually quoted. A history lists referenceDate, rateBuy and rateSell per day, oldest first, with a summary of the range (mean, min, max, first and last of rateSell and of rateBuy): use summary.rateSell.mean for \"the average dollar in January\" rather than adding the days yourself. To compare two days, ask for each with from equal to to. observationAt is Brasília local time, with no offset.",
     inputSchema: {
       type: "object",
       properties: {
@@ -228,7 +316,15 @@ const tools = [
         // A year of full records is about 45 KB of an agent's context; the fields every row shares go once, on top.
         const bulletins = [...new Set(history.map((quote) => quote.bulletinType))];
         const quotes = history.map(({ referenceDate, rateBuy, rateSell, bulletinType }) => ({ referenceDate, rateBuy, rateSell, ...(bulletins.length > 1 ? { bulletinType } : {}) }));
-        return { data: { currency: code, quoteCurrency: "BRL", ...(bulletins.length === 1 ? { bulletinType: bulletins[0] } : {}), coverage, ...(note ? { note } : {}), count: history.length, quotes }, datasets: ["bcb-ptax"] };
+        // A model asked for "the average in January" otherwise adds 21 numbers itself, and gets it wrong.
+        const summaryOf = (field) => {
+          const values = history.map((quote) => quote[field]).filter((value) => typeof value === "number");
+          if (!values.length) return undefined;
+          const round = (value) => Math.round(value * 1e4) / 1e4;
+          return { mean: round(values.reduce((sum, value) => sum + value, 0) / values.length), min: Math.min(...values), max: Math.max(...values), first: values[0], last: values.at(-1) };
+        };
+        const summary = { rateSell: summaryOf("rateSell"), rateBuy: summaryOf("rateBuy") };
+        return { data: { currency: code, quoteCurrency: "BRL", ...(bulletins.length === 1 ? { bulletinType: bulletins[0] } : {}), coverage, ...(note ? { note } : {}), count: history.length, summary, quotes }, datasets: ["bcb-ptax"] };
       }
       return { data: ptax.getCurrencyQuotes(code), datasets: ["bcb-ptax"] };
     },
@@ -236,7 +332,7 @@ const tools = [
   {
     name: "get_trends",
     title: "Weekly trends",
-    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry five weeks, oldest first, the last being the week given in \"week\" (weeklyViews, weeklyArticles): the latest complete week in this snapshot, which may have ended days ago, so tell the user its dates. baselineRatio is that week divided by the average of the four before (3 means three times the usual; null when there is nothing to compare with, as in country reading lists). Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
+    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry five weeks, oldest first, the last being the week given in \"week\" (weeklyViews, weeklyArticles): the latest complete week in this snapshot, which may have ended days ago, so tell the user its dates. baselineRatio is that week divided by the average of the four before (3 means three times the usual; left out when there is nothing to compare with, as in country reading lists, which also have no weeklyViews). views is the source's total for the week and can differ slightly from the last weeklyViews value. Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
     inputSchema: {
       type: "object",
       properties: {
@@ -264,18 +360,20 @@ const tools = [
       }
       if (source === "news") {
         const rows = record ? trends.getNewsAttention(record.codes.iso2) : order(trends.getNewsAttention()).slice(0, max);
-        return { data: { week, countries: rows.map((row) => ({ ...row, countryName: api.countries.getCountry(row.countryCode)?.name ?? null })) }, datasets: ["weekly-trends", "global-countries"] };
+        return { data: { week, countries: rows.map(({ countryId, ...row }) => ({ ...row, countryName: api.countries.getCountry(row.countryCode)?.name })) }, datasets: ["weekly-trends", "global-countries"] };
       }
       if (source !== "wikipedia") return notFound("source must be wikipedia or news.");
       if (record) {
         const rows = trends.getCountryWikipediaTrends(record.codes.iso2);
         if (!rows.length) return notFound(`Wikimedia publishes no reading list for ${record.name} (too few readers to share it safely). Try a language edition instead.`);
-        return { data: { week, country: summary(record), articles: order(rows).slice(0, max) }, datasets: ["weekly-trends", "global-countries"] };
+        const { common, rows: articles } = hoist(order(rows).slice(0, max).map(article), ["project"]);
+        return { data: { week, country: summary(record), ...common, articles }, datasets: ["weekly-trends", "global-countries"] };
       }
       if (!language) return notFound(`Give a language (${trends.wikipediaTrendLanguages.join(", ")}) or a country.`);
       const rows = trends.getWikipediaTrends(language);
       if (!rows.length) return notFound(`No weekly list for the "${language}" Wikipedia. Editions: ${trends.wikipediaTrendLanguages.join(", ")}.`);
-      return { data: { week, language: rows[0].language, articles: order(rows).slice(0, max) }, datasets: ["weekly-trends"] };
+      const { common, rows: articles } = hoist(order(rows).slice(0, max).map(article), ["project"]);
+      return { data: { week, language: rows[0].language, ...common, articles }, datasets: ["weekly-trends"] };
     },
   },
   {
@@ -310,7 +408,7 @@ const tools = [
           const inCountry = new Set(europe.getEuropeanRegionalPopulation(countryCode).map((row) => row.regionCode));
           rows = rows.filter((row) => inCountry.has(row.regionCode));
         }
-        if (!rows.length) return notFound(`No NUTS 3 region matches "${region}"${country !== undefined ? ` in "${country}"` : ""}. Pass only a country to list its regions.`);
+        if (!rows.length) return notFound(`No NUTS 3 region matches "${region}"${country !== undefined ? ` in "${country}"` : ""}. Eurostat names are in the national language ("Lisboa", "München"); try that, or pass only a country to list its regions.`);
       } else if (country !== undefined) {
         rows = europe.getEuropeanRegionalPopulation(String(country).trim());
         if (!rows.length) {
@@ -330,18 +428,39 @@ const tools = [
   {
     name: "list_sources",
     title: "Datasets and sources",
-    description: "The datasets behind these tools: what they hold, their sources, licenses, versions, import dates and known limitations.",
-    inputSchema: { type: "object", properties: {} },
-    async run(_, api) {
-      return { data: api.catalog.listDatasets().map((dataset) => api.catalog.getDataset(dataset.id)).map((dataset) => ({
-        id: dataset.id, name: dataset.name, version: dataset.version, importedAt: dataset.importedAt, counts: dataset.counts,
-        sources: dataset.sources.map((source) => ({ name: source.name, license: source.license, url: source.url, attribution: source.attribution ?? null })),
-        limitations: dataset.limitations,
+    description: "The datasets behind these tools: what they hold, their sources, licenses, versions and import dates. Pass dataset (such as \"global-cities\") for the full license links, attribution texts and known limitations of one; without it, each dataset comes in short form.",
+    inputSchema: { type: "object", properties: { dataset: { ...text, description: "Dataset ID, such as \"global-countries\", \"bcb-ptax\" or \"weekly-trends\"; all, in short form, when omitted." } } },
+    async run({ dataset }, api) {
+      const ids = api.catalog.listDatasets().map((item) => item.id);
+      if (dataset !== undefined && !ids.includes(dataset)) return notFound(`No dataset "${String(dataset).slice(0, 60)}". Datasets: ${ids.join(", ")}.`);
+      // All seven in full are about 35 KB, mostly limitations: the overview is short, one dataset is complete.
+      const full = dataset !== undefined;
+      return { data: (full ? [dataset] : ids).map((id) => api.catalog.getDataset(id)).map((item) => ({
+        id: item.id, name: item.name, version: item.version, importedAt: item.importedAt, counts: item.counts, cite: citeFor(item),
+        sources: item.sources.map((source) => full
+          ? { name: source.name, license: source.license, licenseUrl: source.licenseUrl, url: source.url, attribution: source.attribution }
+          : { name: source.name, license: source.license }),
+        ...(full ? { limitations: item.limitations, changes: "Adapted by Panorama: records selected and normalized; see the dataset's transformations." } : { limitationCount: item.limitations.length }),
       })), datasets: [] };
     },
   },
 ];
 
+/** A trends row without what the answer states once: its ID, scope, language, country and country ID. */
+function article({ id, scope, language, countryCode, countryId, ...rest }) {
+  return rest;
+}
+/** Moves the fields every row shares to the top of the answer; rows keep the ones that differ. */
+function hoist(rows, fields) {
+  const common = {};
+  for (const field of fields) {
+    if (rows.length && rows.every((row) => row[field] === rows[0][field])) {
+      common[field] = rows[0][field];
+      rows = rows.map(({ [field]: _, ...rest }) => rest);
+    }
+  }
+  return { common, rows };
+}
 function normalize(value) {
   return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 }
@@ -350,6 +469,19 @@ function clampLimit(limit) {
 }
 function summary(country) {
   return { code: country.codes.iso2, iso3: country.codes.iso3, name: country.name, portugueseName: brazilianPortugueseName(country), flag: country.flagEmoji ?? null };
+}
+/** Wikidata facts of a country for get_country, with names in `language`; null and empty values left out. */
+async function countryFacts(api, code, language) {
+  const fact = (await api.facts()).getCountryFacts(code);
+  if (!fact) return null;
+  const [capitals, demonym, highestPoint] = await Promise.all([api.names.getCountryCapitalNames(code, language), api.names.getDemonym(code, language), api.names.getHighestPointName(code, language)]);
+  return Object.fromEntries(Object.entries({
+    capitals: capitals.length ? capitals : undefined, demonym, officialLanguages: fact.officialLanguages.length ? fact.officialLanguages : undefined,
+    drivingSide: fact.drivingSide ?? undefined, landlocked: fact.landlocked ?? undefined,
+    highestPoint: fact.highestPoint ? { name: highestPoint ?? null, elevationM: fact.highestPoint.elevationM } : undefined,
+    population: fact.population ?? undefined, wikidataId: fact.wikidataId ?? undefined,
+    namesLanguage: api.names.resolveCountryNameLocale(language) ?? null,
+  }).filter(([, value]) => value !== undefined));
 }
 function unknownLanguage(api, language) {
   return `No names for the language "${String(language).slice(0, 40)}". Supported: ${api.names.countryNameLocales.join(", ")}.`;
@@ -360,11 +492,13 @@ function notFound(message) {
   if (message.length > 600) message = `${message.slice(0, 600)}…`;
   return { error: message };
 }
-const continentCodes = { af: "AF", africa: "AF", an: "AN", antarctica: "AN", as: "AS", asia: "AS", eu: "EU", europe: "EU", na: "NA", "north america": "NA", oc: "OC", oceania: "OC", sa: "SA", "south america": "SA" };
+// Codes and names in English and Portuguese, as a person asks: "Europa", "América do Sul".
+const continentCodes = { af: "AF", africa: "AF", an: "AN", antarctica: "AN", antartida: "AN", antartica: "AN", as: "AS", asia: "AS", eu: "EU", europe: "EU", europa: "EU", na: "NA", "north america": "NA", "america do norte": "NA", oc: "OC", oceania: "OC", sa: "SA", "south america": "SA", "america do sul": "SA" };
 // Common names and codes that are not ISO codes or snapshot names; ISO codes always win.
 // Everyday words for the PTAX currencies, in English and Portuguese, so "dólar" works as well as "USD".
 const currencyWords = { dolar: "USD", dollar: "USD", "dolar americano": "USD", "us dollar": "USD", euro: "EUR", libra: "GBP", "libra esterlina": "GBP", pound: "GBP", iene: "JPY", yen: "JPY", "franco suico": "CHF", "swiss franc": "CHF", "dolar canadense": "CAD", "canadian dollar": "CAD", "dolar australiano": "AUD", "australian dollar": "AUD", "coroa dinamarquesa": "DKK", "coroa norueguesa": "NOK", "coroa sueca": "SEK" };
 const countryAliases = { uae: "AE", drc: "CD", ksa: "SA", scotland: "GB", wales: "GB", "northern ireland": "GB", "holy see": "VA", "the gambia": "GM", "the bahamas": "BS", "czech republic": "CZ", palestine: "PS", holanda: "NL", inglaterra: "GB", escocia: "GB", "pais de gales": "GB", "irlanda do norte": "GB", "gra-bretanha": "GB", "gra bretanha": "GB", eua: "US", "estados unidos da america": "US", "coreia do sul": "KR", "coreia do norte": "KP", birmania: "MM", suazilandia: "SZ", "costa do marfim": "CI", "republica tcheca": "CZ", "republica checa": "CZ", tchequia: "CZ", russia: "RU", uk: "GB", "great britain": "GB", britain: "GB", england: "GB", holland: "NL", usa: "US", burma: "MM", swaziland: "SZ", "cape verde": "CV", "east timor": "TL", "ivory coast": "CI", "cote divoire": "CI", "cote d ivoire": "CI" };
+const ukNations = { england: "England", inglaterra: "England", scotland: "Scotland", escocia: "Scotland", wales: "Wales", "pais de gales": "Wales", "northern ireland": "Northern Ireland", "irlanda do norte": "Northern Ireland" };
 /** The library's pt-BR rule (getCountry with locale "pt-BR"): CLDR, unless CLDR uses a disambiguation form. */
 function brazilianPortugueseName(country) {
   const cldr = country.names.cldrPortuguese?.replace(/, RAE da China$/, ""); // "Hong Kong, RAE da China" is plain "Hong Kong"
@@ -382,7 +516,11 @@ async function findCountry(api, value) {
   const direct = api.countries.getCountry(/^\d{1,2}$/.test(query) ? query.padStart(3, "0") : query);
   if (direct) return { record: direct };
   const key = normalize(query).replace(/[’']/g, "");
-  if (Object.hasOwn(countryAliases, key)) return { record: api.countries.getCountry(countryAliases[key]) };
+  if (Object.hasOwn(countryAliases, key)) {
+    // A constituent country resolves to the United Kingdom: say so, so "England" data is not taken for England alone.
+    if (Object.hasOwn(ukNations, key)) api.notes?.push(`${ukNations[key]} is part of the United Kingdom (GB); this answer is for the whole United Kingdom.`);
+    return { record: api.countries.getCountry(countryAliases[key]) };
+  }
   if (/^[A-Za-z]{2,3}$/.test(query)) return { error: `"${query}" is not an ISO 3166 country code. Use alpha-2 ("GB") or alpha-3 ("GBR"), or a name; search_countries finds codes.` };
   for (const locale of ["en", "pt-BR"]) {
     const code = await api.names.findCountryCodeByName(query, locale) ?? await api.names.findCountryCodeByName(query.replace(/'/g, "’"), locale);
@@ -412,13 +550,31 @@ function invalidArguments(tool, args) {
   }
   return undefined;
 }
+// The credit each dataset's terms ask for, in one line (DATA-LICENSES.md): CC BY sources are named with the license and
+// "adapted", ODbL with its name, GDELT with its link. Full licenses, URLs and changes are in list_sources.
+const cites = {
+  "global-countries": "GeoNames, https://www.geonames.org/ (CC BY 4.0); names from the Unicode CLDR Project, © Unicode, Inc. (Unicode License v3); Twemoji graphics © Twitter, Inc. and other contributors (CC BY 4.0); Made with Natural Earth; facts from Wikidata (CC0). Adapted by Panorama.",
+  "global-cities": "GeoNames, https://www.geonames.org/ (CC BY 4.0); Wikidata (CC0); Made with Natural Earth. Adapted by Panorama.",
+  "bcb-ptax": "Banco Central do Brasil — PTAX, under the Open Database License (ODbL) 1.0. Adapted by Panorama.",
+  "weekly-trends": "News event data from the GDELT Project, https://www.gdeltproject.org/; pageview data from the Wikimedia Foundation (CC0); FIPS to ISO country codes from GeoNames (CC BY 4.0). Adapted by Panorama.",
+  "br-area-codes": "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data. Adapted by Panorama.",
+  "br-biomes": "Biomes per state compiled by Panorama from the official biome map (2019) (CC0); names from Wikidata (CC0).",
+};
+/** The one-line credit of a dataset; a dataset not in the table falls back on its sources' own attribution texts. */
+function citeFor(dataset) {
+  if (Object.hasOwn(cites, dataset.id)) return cites[dataset.id];
+  // Eurostat's text carries its extraction date and asks for the changes to be stated: it is used as written.
+  const credits = [...new Set(dataset.sources.map((source) => source.attribution ?? `${source.name} (${source.license})`))];
+  return `${credits.join(" ")}${dataset.id.startsWith("eurostat") ? " Adapted by Panorama; Eurostat is not responsible for the adapted data." : ""}`;
+}
+/** Compact attribution, about 200 bytes per dataset instead of 0.8 to 1.8 KB: enough to cite, the rest in list_sources. */
 function attributionFor(api, ids) {
-  return ids.map((id) => api.catalog.getDataset(id)).filter(Boolean).map((dataset) => ({
-    dataset: dataset.id, version: dataset.version, importedAt: dataset.importedAt,
-    credits: [...new Set(dataset.sources.map((source) => source.attribution ?? `${source.name} (${source.license})`))],
-    licenses: [...new Set(dataset.sources.map((source) => `${source.name}: ${source.license}${source.licenseUrl ? ` (${source.licenseUrl})` : ""}`))],
-    changes: "Adapted by Panorama: records selected and normalized; see the dataset's transformations.",
-  }));
+  return ids.map((id) => api.catalog.getDataset(id)).filter(Boolean).map((dataset) => ({ dataset: dataset.id, version: dataset.version, importedAt: dataset.importedAt, cite: citeFor(dataset) }));
+}
+
+/** JSON.stringify replacer: drops object fields that are null; array items stay, so five weeks stay five. */
+function withoutNulls(key, value) {
+  return value === null && !Array.isArray(this) ? undefined : value;
 }
 
 /**
@@ -468,10 +624,17 @@ export async function handleMcpMessage(message, api, version) {
         if (args[field] === undefined || args[field] === "") return reply({ content: [{ type: "text", text: `Missing argument: ${field}` }], isError: true });
       }
       try {
-        const result = await tool.run(args, api);
+        // Notes the lookups raise along the way ("England is part of the United Kingdom") belong to this call only.
+        const notes = [];
+        const result = await tool.run(args, { ...api, notes });
         if (result.error) return reply({ content: [{ type: "text", text: result.error }], isError: true });
-        const structured = { data: result.data, ...(result.note ? { note: result.note } : {}), attribution: attributionFor(api, result.datasets) };
-        return reply({ content: [{ type: "text", text: JSON.stringify(structured) }], structuredContent: structured });
+        const note = [...notes, ...(result.note ? [result.note] : [])].join(" ");
+        const answer = { data: result.data, ...(note ? { note } : {}), attribution: attributionFor(api, result.datasets) };
+        // The answer goes once, as JSON text. MCP 2025-06-18 also allows structuredContent, but without an outputSchema
+        // it is optional, and clients that read it get the same object the text already holds: sending both doubled
+        // every answer on the wire and, in clients that show both to the model, in its context. Text is what every
+        // protocol version and client reads. Null fields are left out (never null array items, which keep positions).
+        return reply({ content: [{ type: "text", text: JSON.stringify(answer, withoutNulls) }] });
       } catch (error) {
         // A TypeError or RangeError from the library explains a bad value; anything else could carry local file
         // paths, which must not reach the assistant: the details go to stderr only.
@@ -497,6 +660,8 @@ export async function runPublicMcp({ load, version, input = process.stdin, outpu
     ptax: once(() => load("src/economics/ptax.js")),
     trends: once(() => load("src/trends/index.js")),
     areaCodes: once(() => load("src/brazil/area-codes.js")),
+    facts: once(() => load("src/global/facts.js")),
+    biomes: once(() => load("src/brazil/biomes.js")),
     europe: once(() => load("src/europe/index.js")),
   };
   // A client that goes away closes the pipe: stop quietly instead of crashing on EPIPE.

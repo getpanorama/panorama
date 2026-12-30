@@ -8,9 +8,10 @@
       "license": "Public domain",
       "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "datasets": [
+        "global-cities",
         "global-countries"
       ],
-      "notes": "Admin-0 geometries use documented cartographic conventions for disputed boundaries."
+      "notes": "Admin-0 geometries use documented cartographic conventions for disputed boundaries. The admin-1 states and provinces layer (v5.1.2, 10m) gives the bordering divisions where Wikidata is incomplete, cross-border neighbours, coastal divisions and a fallback for landlocked countries; approved by the maintainer on 2026-12-29."
     },
     {
       "id": "geonames",
@@ -34,9 +35,11 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "datasets": [
-        "global-cities"
+        "br-biomes",
+        "global-cities",
+        "global-countries"
       ],
-      "notes": "ISO 3166-2 codes (P300) of first-level divisions, matched to GeoNames divisions by GeoNames ID (P1566)."
+      "notes": "ISO 3166-2 codes (P300) of first-level divisions, matched to GeoNames divisions by GeoNames ID (P1566). Since 2026-12-29 (approved by the maintainer) also stable facts through pinned SPARQL queries: capitals, demonyms, official languages, driving side, landlocked, highest point, population, and of divisions capital, bordering divisions, area and population, with their names in every CLDR locale; and the names of Brazil's six biomes."
     },
     {
       "id": "twemoji",
@@ -128,6 +131,18 @@
         "br-area-codes"
       ],
       "notes": "Area code (DDD) to state relation and municipality counts, approved by the maintainer on 2026-12-23. The file's IBGE municipality codes are not redistributed."
+    },
+    {
+      "id": "panorama-br-biomes",
+      "name": "Panorama — biomes of the Brazilian states",
+      "scope": "brazil",
+      "status": "integrated",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "datasets": [
+        "br-biomes"
+      ],
+      "notes": "Manually compiled by Panorama from the official biome map (2019): which of the six biomes each of the 27 states lies in, in alphabetical order. Approved by the maintainer on 2026-12-29."
     },
     {
       "id": "gdelt",

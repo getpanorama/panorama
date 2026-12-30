@@ -28,19 +28,28 @@ Tools, all read-only:
 
 | Tool | Answers |
 |---|---|
-| `get_country` | facts about one country: codes, capital, currencies, languages, calling codes, postal code format, time zones, neighbors, and its name in another language |
+| `get_country` | facts about one country: codes, capital, currencies, languages, calling codes, postal code format, time zones, neighbors (code and name), population with its year, and its name in another language |
 | `search_countries` | countries by part of their name, in English or Portuguese |
-| `list_countries` | countries filtered by continent, currency, language or calling code ("which countries use the euro?") |
+| `list_countries` | countries with their capitals, filtered by codes, continent, currency, language or calling code ("which countries use the euro?"); 50 at a time, `offset` for more |
 | `translate_names` | country, currency or language names in 104 languages |
-| `get_states` | states and provinces with ISO 3166-2 codes |
-| `find_places` | cities and towns of a country, by name, state or minimum population |
-| `get_exchange_rates` | PTAX rates in reais: the latest closing, or a date range with the date, buy and sell rates of each day |
+| `get_states` | states and provinces with ISO 3166-2 codes, capital, neighbors, coast, area, population, and the biomes of Brazil's states; 60 at a time, `offset` for more |
+| `find_places` | cities and towns of a country, by name, state or minimum population, with population, coordinates and IANA time zone |
+| `get_exchange_rates` | PTAX rates in reais: the latest closing, or a date range with the date, buy and sell rates of each day and their mean, minimum, maximum, first and last |
 | `get_trends` | last week's most read Wikipedia articles, by language or by country, and how much the news covered each country, each with the four weeks before; `sort: "baselineRatio"` puts what stands out first |
-| `get_area_codes` | Brazilian area codes (DDD): the states a code covers, or the codes of a state |
+| `get_area_codes` | Brazilian area codes (DDD): the states a code covers, or the codes of a state (by abbreviation or name) |
 | `get_region_population` | population of European NUTS 3 regions (Eurostat), by code, name or country |
-| `list_sources` | datasets, sources, licenses, versions and limitations |
+| `list_sources` | datasets, sources, licenses and versions; with `dataset`, the license links, attribution texts and limitations of one |
 
 Ask, for example: "Which cities in São Paulo state have over a million people?", "What did Brazil read on Wikipedia last week, and how much was it in the news?" or "How did the dollar move in reais in January?".
+
+Each answer is one JSON text with `data`, an optional `note`, and `attribution`: per dataset, its version, import date and a `cite` line to keep when you publish the data. Fields with no value are left out rather than sent as `null`. Names that stand for part of a country ("England", "Scotland") resolve to the whole country, with a note.
+
+Known limitations of the answers, which come from the sources:
+
+- `get_trends`: `views` is the source's total for the week and can differ slightly from the last value of `weeklyViews`, which is summed from daily lists.
+- `find_places`: GeoNames gives no municipality for a few places, the city of São Paulo among them, so `municipality` is left out there.
+- `get_exchange_rates`: `observationAt` is the bulletin time as the Central Bank publishes it, in Brasília local time with no offset; use `referenceDate` for the day.
+- `get_region_population`: Eurostat names regions in the national language ("Lisboa", "München"); an English name finds nothing.
 
 ## Find datasets
 

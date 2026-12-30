@@ -6,13 +6,14 @@ This page says where each dataset comes from and what you may do with it. The cu
 
 ## Commercial use
 
-Yes: you can use all six datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits. The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which gives the attribution for each one.
+Yes: you can use all seven datasets in commercial products, for free, as long as you keep the attribution and follow the conditions below. Copy the attribution text next to the data or in your product's credits. The spreadsheets attached to each GitHub Release come with `LICENCAS.md`, which gives the attribution for each one.
 
-- **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
-- **`global-cities`:** GeoNames, CC BY 4.0, and Wikidata ISO 3166-2 codes, CC0. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
+- **`global-countries`:** GeoNames and Twemoji under CC BY 4.0, Unicode CLDR under the Unicode License v3, Natural Earth and IANA tz in the public domain, Wikidata facts under CC0. Attribution: "GeoNames geographical database, https://www.geonames.org/. Twemoji graphics © Twitter, Inc. and other contributors, licensed under CC BY 4.0. Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3. Made with Natural Earth." CC BY 4.0 asks you to say if you changed the data; the Unicode License asks you to keep its notice ([LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt)). No share-alike.
+- **`global-cities`:** GeoNames, CC BY 4.0, Wikidata ISO 3166-2 codes and division facts, CC0, and Natural Earth admin-1 adjacency and coastlines, public domain. Attribution: "GeoNames geographical database, https://www.geonames.org/". Say if you changed the data. No share-alike.
 - **`bcb-ptax`:** Banco Central do Brasil, ODbL 1.0. Attribution: "Banco Central do Brasil — PTAX", with a notice that the data is under the ODbL 1.0. **Share-alike applies:** a database you redistribute or adapt from it must stay under the ODbL; charts, reports and software built with it don't (details below).
 - **`eurostat-nuts3-population`:** Eurostat reuse notice. Attribution: "Eurostat, Population on 1 January by broad age group, sex and NUTS 3 region, dataset demo_r_pjanaggr3, extracted 2026-12-12", and state your changes and the snapshot date, with a disclaimer that Eurostat is not responsible for the adapted data. Commercial reuse covers EU, EFTA and candidate countries, which are all 36 countries in this dataset. Don't suggest endorsement by Eurostat. No share-alike.
 - **`br-area-codes`:** Anatel open data, free to use with credit to the source. Attribution: "Area codes from Anatel (Agência Nacional de Telecomunicações), Códigos Nacionais open data." No share-alike.
+- **`br-biomes`:** manually compiled by Panorama and dedicated to the public domain under CC0 1.0, with biome names from Wikidata (CC0). No condition; the suggested credit is "Biomes per state manually compiled by Panorama from the official biome map (2019); names from Wikidata".
 - **`weekly-trends`:** Wikimedia pageviews under CC0 (no condition) and GDELT news event data, free for any use including commercial. Attribution: "News event data from the GDELT Project, https://www.gdeltproject.org/. Pageview data from the Wikimedia Foundation (CC0). FIPS to ISO country codes from GeoNames." **GDELT requires the citation and the link** wherever you use or redistribute the news data. No share-alike.
 
 ## `global-countries`
@@ -20,6 +21,8 @@ Yes: you can use all six datasets in commercial products, for free, as long as y
 - **Natural Earth:** world administrative boundaries at 1:110m scale, used for the country outlines. Public domain for the geographic data used in this project. Suggested credit: "Made with Natural Earth". The geometry follows Natural Earth's cartographic conventions for disputed areas and makes no legal claim about sovereignty. [Terms](https://www.naturalearthdata.com/about/terms-of-use/)
 - **GeoNames `countryInfo.txt`:** countries and areas, with codes, capitals, continents, languages, currencies and neighbors. CC BY 4.0; attribute GeoNames with a link or a reference. [Data terms](https://www.geonames.org/export/)
 - **Unicode CLDR 49.0.0:** Brazilian Portuguese country and language names (`names.cldrPortuguese`, `languageNamesPortuguese`) and the country, currency and language names in 104 languages of `global/names` (`names/*.json`, `currency-names/*.json`, `language-names/*.json`), under the Unicode License v3, which allows use, copying, modification and redistribution as long as the copyright and permission notice accompanies the data. The notice is in [LICENSES/Unicode-3.0.txt](LICENSES/Unicode-3.0.txt). [CLDR](https://cldr.unicode.org/)
+- **Wikidata facts:** capitals (P36, current only), demonyms (P1549), official languages (P37), driving side (P1622), landlocked (instance of Q123480), highest point (P610) and its elevation (P2044), and population (P1082, preferred or latest, with its year), with the names of capitals, demonyms and highest points in every CLDR locale (`facts.json`, `fact-names/*.json`). CC0 1.0 (public domain dedication); no attribution required, Wikidata is named in the manifest with every query and response hash. [Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
+- **Natural Earth admin-1 states and provinces (v5.1.2, 1:10m):** used only to tell whether a country with no landlocked class on Wikidata has any coastal division. Public domain. [Terms](https://www.naturalearthdata.com/about/terms-of-use/)
 - **IANA Time Zone Database (tzdata 2026f):** time zones by country (`timeZones`), from `zone.tab`. The data is in the public domain, according to the `LICENSE` file in the distribution. [tz](https://www.iana.org/time-zones)
 - The dataset combines and normalizes data from these sources. The manifest keeps the attribution, URL and response hash for each source.
 
@@ -34,6 +37,8 @@ Yes: you can use all six datasets in commercial products, for free, as long as y
 - **GeoNames `cities1000.zip`:** 172,388 places in 246 countries and areas: places with more than 1,000 inhabitants, and seats of divisions down to the third level. Population, when present, is the value recorded in GeoNames. This is not a complete registry of municipalities or cities, and its data may be incomplete.
 - **GeoNames `admin1CodesASCII.txt` and `admin2Codes.txt`:** 3,803 first-level divisions (states, provinces, regions), linked to cities through `administrativeCodes.level1`, and the name of each place's second-level division (`administrativeLevel2Name`, the municipality in Brazil). The codes are GeoNames codes (`BR.27` is São Paulo), and some cities have a code with no matching division.
 - **Wikidata:** the ISO 3166-2 code of 3,295 divisions (`isoCode`, `BR-SP`), under CC0 1.0 (public domain dedication; no attribution required, Wikidata is still named in the manifest). [Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing)
+- **Wikidata facts:** for each division with a Wikidata item, its capital (P36), demonym (P1549), area (P2046), population (P1082 with its year) and bordering divisions (P47, used for a country when they are complete), with the division, capital and demonym names in every CLDR locale (`division-facts/*.json`, `division-names/*.json`). CC0 1.0. The areas and populations of Brazilian states on Wikidata mostly cite IBGE figures, which Wikidata republishes under CC0; Panorama takes them from Wikidata only, never from IBGE.
+- **Natural Earth admin-1 states and provinces (v5.1.2, 1:10m):** the shared borders between divisions (for countries where Wikidata's are incomplete, and across countries) and whether a division is coastal (at least 1 km of coastline). Public domain; suggested credit "Made with Natural Earth". The geometry follows Natural Earth's conventions for disputed areas. [Terms](https://www.naturalearthdata.com/about/terms-of-use/)
 - **License:** Creative Commons Attribution 4.0, for the GeoNames files. The attribution "GeoNames geographical database" and the link to GeoNames are kept in the manifest, with the hash of the original file and the transformations. [Terms](https://www.geonames.org/export/)
 
 ## `bcb-ptax`
@@ -66,18 +71,24 @@ Yes: you can use all six datasets in commercial products, for free, as long as y
 
 - **Anatel, Códigos Nacionais (`PGCN.csv`):** the file that assigns each Brazilian municipality to its area code. Anatel's open data plan publishes its data under an open license that allows free use, limited to crediting the source. Panorama keeps only the relation between each code and the states it covers, with how many municipalities each state holds; the file's municipality codes are not redistributed. [Open data plan](https://www.gov.br/anatel/pt-br/assuntos/noticias/anatel-aprova-novo-plano-de-dados-abertos)
 
+## `br-biomes`
+
+- **Panorama biome list:** which of Brazil's six biomes (Amazônia, Caatinga, Cerrado, Mata Atlântica, Pampa, Pantanal) each of the 27 states lies in, manually compiled by Panorama from IBGE's official biome map of 2019 ([Biomas e Sistema Costeiro-Marinho do Brasil](https://www.ibge.gov.br/geociencias/informacoes-ambientais/vegetacao/15842-biomas.html)). Only the short list of facts is written down; no map, geometry or table is copied. Panorama dedicates the list to the public domain under CC0 1.0.
+- **Wikidata:** the biome names in other languages, from the labels of each biome's item. CC0 1.0.
+
 ## Review of the terms
 
-The terms were reviewed from each source's public pages between 2026-12-12 and 2026-12-23, for the files the package ships. This is not legal advice, and it says nothing about uses outside those files.
+The terms were reviewed from each source's public pages between 2026-12-12 and 2026-12-29, for the files the package ships. This is not legal advice, and it says nothing about uses outside those files.
 
 | Dataset | Can you redistribute it? | Commercial use? | What you must do |
 |---|---|---|---|
 | `global-countries` | Yes, with the credits | Yes | Credit Natural Earth, GeoNames, Twemoji and Unicode CLDR; keep the Unicode notice |
-| `global-cities` | Yes, with the credits | Yes | Credit GeoNames, link to it and say if you changed the data |
+| `global-cities` | Yes, with the credits | Yes | Credit GeoNames, link to it and say if you changed the data; Wikidata and Natural Earth need no credit |
 | `bcb-ptax` | Yes, under the ODbL | Yes | Credit the Central Bank of Brazil; an adapted database stays under the ODbL |
 | `eurostat-nuts3-population` | Yes, with the credits | Yes, for the countries in this dataset | Credit Eurostat, state your changes, don't suggest endorsement |
 | `weekly-trends` | Yes | Yes | Cite the GDELT Project with a link; credit GeoNames for the code mapping |
 | `br-area-codes` | Yes | Yes | Credit Anatel |
+| `br-biomes` | Yes | Yes | Nothing required (CC0); credit suggested |
 
 ## Manifests, hashes and rights records
 

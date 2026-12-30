@@ -8,14 +8,15 @@ import { fileURLToPath } from "node:url";
 /** What each dataset's documents must say: its sources, its licence, and the conditions that matter most. */
 export const requiredCredits = {
   "global-countries": {
-    licenses: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors", "Unicode CLDR", "Unicode License v3"],
-    notice: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors", "Unicode CLDR", "Unicode License v3"],
+    licenses: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors", "Unicode CLDR", "Unicode License v3", "Wikidata"],
+    notice: ["Natural Earth", "GeoNames", "Twemoji", "CC BY 4.0", "Twitter, Inc. and other contributors", "Unicode CLDR", "Unicode License v3", "Wikidata"],
   },
-  "global-cities": { licenses: ["GeoNames", "CC BY 4.0"], notice: ["GeoNames", "CC BY 4.0"] },
+  "global-cities": { licenses: ["GeoNames", "CC BY 4.0", "Wikidata", "Natural Earth"], notice: ["GeoNames", "CC BY 4.0", "Wikidata", "Natural Earth"] },
   "bcb-ptax": { licenses: ["ODbL", "Banco Central do Brasil"], notice: ["ODbL", "Banco Central do Brasil", "share-alike"] },
   "eurostat-nuts3-population": { licenses: ["Eurostat", "EFTA", "attribution"], notice: ["Eurostat", "EFTA"] },
   "weekly-trends": { licenses: ["Wikimedia", "CC0", "GDELT", "gdeltproject.org"], notice: ["Wikimedia", "GDELT", "gdeltproject.org"] },
   "br-area-codes": { licenses: ["Anatel"], notice: ["Anatel"] },
+  "br-biomes": { licenses: ["CC0", "Wikidata", "manually compiled"], notice: ["CC0", "Wikidata"] },
 };
 
 async function datasetManifests(root) {

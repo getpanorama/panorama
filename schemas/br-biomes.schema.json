@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Biomes of the Brazilian states",
+  "description": "Record array schema inferred from the br-biomes snapshot fields and values; see the dataset manifest for source, scope, and limitations.",
+  "type": [
+    "array"
+  ],
+  "items": {
+    "type": [
+      "object"
+    ],
+    "properties": {
+      "biomes": {
+        "type": [
+          "array"
+        ],
+        "items": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "countryCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "countryId": {
+        "type": [
+          "string"
+        ]
+      },
+      "divisionCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "isoCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "name": {
+        "type": [
+          "string"
+        ]
+      },
+      "reference": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "biomes",
+      "countryCode",
+      "countryId",
+      "divisionCode",
+      "isoCode",
+      "name",
+      "reference"
+    ],
+    "additionalProperties": false
+  }
+}

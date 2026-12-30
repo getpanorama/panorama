@@ -7,6 +7,12 @@ import { fileURLToPath } from "node:url";
 import { readCities } from "../sources/shared/city-files.mjs";
 import { nameKinds, nameLoaderModule, nameLocales, namesSha256, readNameFiles } from "../sources/shared/country-name-files.mjs";
 import { missingCurrencies, missingCurrencyNote, queriedCurrencies } from "../sources/bcb/ptax-coverage.mjs";
+import { countryVersionHash } from "../sources/shared/country-version.mjs";
+import { citiesVersionHash } from "../sources/shared/cities-version.mjs";
+import {
+  countryFactCountKeys, countryFactNameKinds, countryFactsSha256, divisionFactCountKeys, divisionFactsSha256, divisionNameKinds,
+  factLocales, factSourceNames, fromSparse, readCountryFacts, readDivisionFacts,
+} from "../sources/shared/fact-files.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const geography = "datasets/geography/global-countries";
@@ -57,7 +63,7 @@ if (citiesManifest.counts.places !== cities.length || citiesManifest.counts.coun
 const sha256 = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 if (quotesManifest.historySha256 !== sha256(quoteHistory)) fail("PTAX history hash does not match manifest");
 if (citiesManifest.divisionsSha256 !== sha256(divisions)) fail("administrative division hash does not match manifest");
-if (citiesManifest.versionHash !== sha256({ contentSha256: citiesManifest.contentSha256, divisionsSha256: citiesManifest.divisionsSha256 })) fail("city version hash does not cover its places and divisions");
+if (citiesManifest.versionHash !== citiesVersionHash({ contentSha256: citiesManifest.contentSha256, divisionsSha256: citiesManifest.divisionsSha256, factsSha256: citiesManifest.factsSha256 ?? null })) fail("city version hash does not cover its places, divisions and division facts");
 if (citiesManifest.counts.administrativeDivisions !== divisions.length) fail("administrative division count does not match manifest");
 if (new Set(divisions.map((division) => division.isoCode).filter(Boolean)).size !== divisions.filter((division) => division.isoCode).length) fail("two divisions share an ISO 3166-2 code");
 const countryIdByCode = new Map(countries.map((country) => [country.codes.iso2, country.id]));
@@ -142,8 +148,8 @@ if (Object.keys(namesByKind).length) {
   const loaders = await readFile(resolve(root, "src/global/country-name-loaders.ts"), "utf8").catch(() => null);
   if (loaders !== nameLoaderModule(nameLocales)) fail("src/global/country-name-loaders.ts is out of date; run npm run data:update:names");
 } else if (countryManifest.namesSha256) fail("manifest lists name files that are missing");
-const countryVersion = createHash("sha256").update(JSON.stringify({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256, ...(countryManifest.namesSha256 ? { namesSha256: countryManifest.namesSha256 } : {}) })).digest("hex");
-if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images, the boundaries and the names");
+const countryVersion = countryVersionHash({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256, namesSha256: countryManifest.namesSha256 ?? null, factsSha256: countryManifest.factsSha256 ?? null });
+if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images, the boundaries, the names and the facts");
 
 const cityIds = new Set();
 for (const city of cities) {
@@ -243,6 +249,68 @@ for (const country of countries) {
     fail(`neighbour IDs do not match neighbour codes for ${country.codes.iso3}`);
   }
 }
+
+// Wikidata and Natural Earth facts: present only with their sources and hash, one record per country and division in
+// snapshot order, name lists no longer than the records, counts that match.
+const qid = (value) => value === null || (typeof value === "string" && /^Q\d+$/.test(value));
+const figure = (value) => value === null || (Number.isSafeInteger(value?.value) && value.value > 0 && (value.year === null || Number.isInteger(value.year)) && Object.keys(value).length === 2);
+const nameValue = (value) => value === undefined || (typeof value === "string" && value.trim() === value && value !== "") || (Array.isArray(value) && value.length > 1 && value.every((item) => item === null || typeof item === "string"));
+function checkNames(label, files, kinds, length) {
+  if (JSON.stringify(Object.keys(files).sort()) !== JSON.stringify([...factLocales].sort())) fail(`${label}: name files must cover exactly the ${factLocales.length} locales`);
+  for (const [locale, file] of Object.entries(files)) {
+    if (JSON.stringify(Object.keys(file)) !== JSON.stringify(kinds)) fail(`${label} ${locale}: kinds must be ${kinds.join(", ")}`);
+    for (const kind of kinds) {
+      let values;
+      try { values = fromSparse(file[kind], length); } catch (error) { fail(`${label} ${locale} ${kind}: ${error.message}; run npm run data:update:facts`); }
+      if (file[kind].some((value, index) => typeof value === "number" && (!Number.isInteger(value) || value < 1 || typeof file[kind][index + 1] === "number")) || !values.every(nameValue)) fail(`${label} ${locale} ${kind}: malformed list`);
+    }
+  }
+}
+const factSourcesPresent = (manifest) => factSourceNames.every((name) => manifest.sources?.some((source) => source.name === name));
+const countryFactFiles = await readCountryFacts(resolve(root, geography));
+if (countryFactFiles) {
+  if (!countryManifest.factsSha256 || countryFactsSha256(countryFactFiles) !== countryManifest.factsSha256) fail("country facts hash does not match manifest");
+  if (!factSourcesPresent(countryManifest)) fail("country facts need the Wikidata and Natural Earth sources in the manifest");
+  if (JSON.stringify(Object.keys(countryFactFiles.facts)) !== JSON.stringify(countries.map((country) => country.codes.iso2))) fail("facts.json must hold every country, in countries.json order; run npm run data:update:facts");
+  for (const [code, facts] of Object.entries(countryFactFiles.facts)) {
+    if (JSON.stringify(Object.keys(facts)) !== JSON.stringify(["wikidataId", "capitalIds", "officialLanguages", "drivingSide", "landlocked", "highestPoint", "population"])
+      || !qid(facts.wikidataId) || !Array.isArray(facts.capitalIds) || !facts.capitalIds.every((value) => value !== null && qid(value))
+      || !Array.isArray(facts.officialLanguages) || facts.officialLanguages.some((language) => !/^[a-z]{2,3}$/.test(language))
+      || ![null, "left", "right"].includes(facts.drivingSide) || ![null, true, false].includes(facts.landlocked)
+      || !(facts.highestPoint === null || (qid(facts.highestPoint.wikidataId) && facts.highestPoint.wikidataId && (facts.highestPoint.elevationM === null || Number.isFinite(facts.highestPoint.elevationM))))
+      || !figure(facts.population)) fail(`${code}: malformed country facts`);
+  }
+  checkNames("country fact names", countryFactFiles.names, countryFactNameKinds, countries.length);
+  const counted = Object.values(countryFactFiles.facts);
+  const expected = { countriesWithWikidataId: counted.filter((facts) => facts.wikidataId).length, countriesWithCapitalIds: counted.filter((facts) => facts.capitalIds.length).length,
+    countriesWithOfficialLanguages: counted.filter((facts) => facts.officialLanguages.length).length, countriesWithDrivingSide: counted.filter((facts) => facts.drivingSide).length,
+    countriesWithLandlocked: counted.filter((facts) => facts.landlocked !== null).length, countriesWithHighestPoint: counted.filter((facts) => facts.highestPoint).length,
+    countriesWithPopulation: counted.filter((facts) => facts.population).length, factNameLocales: factLocales.length };
+  for (const key of countryFactCountKeys) if (countryManifest.counts[key] !== expected[key]) fail(`country fact count ${key} does not match manifest`);
+} else if (countryManifest.factsSha256) fail("manifest lists country facts that are missing");
+const divisionFactFiles = await readDivisionFacts(resolve(root, "datasets/geography/global-cities"));
+if (divisionFactFiles) {
+  if (!citiesManifest.factsSha256 || divisionFactsSha256(divisionFactFiles) !== citiesManifest.factsSha256) fail("division facts hash does not match manifest");
+  if (!factSourcesPresent(citiesManifest)) fail("division facts need the Wikidata and Natural Earth sources in the manifest");
+  const codes = new Set(divisions.map((division) => division.code));
+  const inFiles = Object.entries(divisionFactFiles.facts).flatMap(([country, byCode]) => Object.keys(byCode).map((code) => (code.startsWith(`${country}.`) ? code : `!${code}`)));
+  if (JSON.stringify(inFiles) !== JSON.stringify(divisions.map((division) => division.code))) fail("division-facts must hold every division, by country, in divisions.json order; run npm run data:update:facts");
+  const counted = [];
+  for (const byCode of Object.values(divisionFactFiles.facts)) for (const [code, facts] of Object.entries(byCode)) {
+    counted.push(facts);
+    const list = (value, sameCountry) => value === null || (Array.isArray(value) && value.every((other) => codes.has(other) && other !== code && (other.slice(0, 2) === code.slice(0, 2)) === sameCountry));
+    if (JSON.stringify(Object.keys(facts)) !== JSON.stringify(["wikidataId", "capitalId", "neighbours", "neighboursSource", "crossBorderNeighbours", "coastal", "areaKm2", "population"])
+      || !qid(facts.wikidataId) || !qid(facts.capitalId) || !list(facts.neighbours, true) || !list(facts.crossBorderNeighbours, false)
+      || (facts.neighbours === null ? facts.neighboursSource !== null : !["wikidata", "natural-earth"].includes(facts.neighboursSource))
+      || ![null, true, false].includes(facts.coastal) || !(facts.areaKm2 === null || (Number.isFinite(facts.areaKm2) && facts.areaKm2 > 0)) || !figure(facts.population)) fail(`${code}: malformed division facts`);
+  }
+  checkNames("division names", divisionFactFiles.names, divisionNameKinds, divisions.length);
+  const expected = { divisionsWithWikidataId: counted.filter((facts) => facts.wikidataId).length, divisionsWithCapitalId: counted.filter((facts) => facts.capitalId).length,
+    divisionsWithNeighbours: counted.filter((facts) => facts.neighbours).length, divisionsWithCrossBorderNeighbours: counted.filter((facts) => facts.crossBorderNeighbours).length,
+    divisionsWithCoastal: counted.filter((facts) => facts.coastal !== null).length, divisionsWithArea: counted.filter((facts) => facts.areaKm2 !== null).length,
+    divisionsWithPopulation: counted.filter((facts) => facts.population).length, divisionNameLocales: factLocales.length };
+  for (const key of divisionFactCountKeys) if (citiesManifest.counts[key] !== expected[key]) fail(`division fact count ${key} does not match manifest`);
+} else if (citiesManifest.factsSha256) fail("manifest lists division facts that are missing");
 
 const indicatorCodes = new Set((indicatorManifest?.indicators ?? []).map((indicator) => indicator.code));
 const countryById = new Map(countries.map((country) => [country.id, country]));

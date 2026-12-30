@@ -7,8 +7,12 @@
 const continentNames = { AF: "África", AN: "Antártida", AS: "Ásia", EU: "Europa", NA: "América do Norte", OC: "Oceania", SA: "América do Sul" };
 const columns = [
   "nome", "nome_em_ingles", "codigo_iso2", "codigo_iso3", "bandeira_emoji", "capital", "continente", "moedas",
-  "idiomas", "ddi_sem_mais", "dominio_internet", "area_km2", "fusos_horarios", "codigos_de_moeda", "codigos_de_idioma",
-  "codigo_iso_numerico", "formato_codigo_postal", "padrao_codigo_postal", "caminho_imagem_bandeira", "id",
+  "idiomas", "ddi_sem_mais", "dominio_internet", "area_km2", "fusos_horarios", "quantidade_de_fusos_horarios",
+  "vizinhos", "codigos_dos_vizinhos", "quantidade_de_vizinhos", "codigos_de_moeda", "codigos_de_idioma",
+  "codigo_iso_numerico", "formato_codigo_postal", "padrao_codigo_postal", "caminho_imagem_bandeira", "id_geonames", "id",
+  // Wikidata and Natural Earth facts (facts.json and fact-names/pt.json), added after the original columns.
+  "capital_em_portugues", "gentilico", "idiomas_oficiais", "codigos_idiomas_oficiais", "mao_de_direcao", "sem_saida_para_o_mar",
+  "ponto_mais_alto", "altitude_do_ponto_mais_alto_m", "populacao_wikidata", "ano_da_populacao_wikidata", "id_wikidata",
 ];
 
 // Text cells that start like a formula get a leading apostrophe; the postal format ("@@ ##") is a code that starts
@@ -27,11 +31,39 @@ function quote(value, column) {
 /** "+1-876" → "1 876": digits only, so no spreadsheet does arithmetic on it. */
 const dialCode = (code) => code.replace(/^\+/, "").replace("-", " ");
 
+/** A sparse name list of fact-names/<locale>.json (a number skips that many countries) as values by index. */
+function expandSparse(list = []) {
+  const values = [];
+  for (const value of list) {
+    if (typeof value === "number") for (let skip = 0; skip < value; skip += 1) values.push(undefined);
+    else values.push(value);
+  }
+  return values;
+}
+
+const yesNo = (value) => (value === true ? "sim" : value === false ? "não" : null);
+
 /**
  * @param countries the countries.json records
  * @param currencyNames Portuguese currency names by ISO 4217 code (currency-names/pt.json); English names when omitted
+ * @param facts `{ facts, names, languageNames }`: facts.json, fact-names/pt.json and language-names/pt.json; the fact
+ *   columns are empty without them
  */
-export function publicCountriesCsv(countries, currencyNames = {}) {
+export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {} } = {}) {
+  const position = new Map(countries.map((country, index) => [country.codes.iso2, index]));
+  const [capitalNames, demonyms, peaks] = ["capital", "demonym", "highestPoint"].map((kind) => expandSparse(names[kind]));
+  const factColumns = (country) => {
+    const fact = facts[country.codes.iso2];
+    const index = position.get(country.codes.iso2);
+    if (!fact) return Array.from({ length: 11 }, () => null);
+    const capital = capitalNames[index];
+    return [
+      Array.isArray(capital) ? capital.filter(Boolean) : capital, demonyms[index],
+      fact.officialLanguages.map((code) => languageNames[code] ?? code), fact.officialLanguages,
+      fact.drivingSide === "right" ? "direita" : fact.drivingSide === "left" ? "esquerda" : null, yesNo(fact.landlocked),
+      fact.highestPoint ? peaks[index] : null, fact.highestPoint?.elevationM, fact.population?.value, fact.population?.year, fact.wikidataId,
+    ];
+  };
   // The library's pt-BR rule (getCountry with locale "pt-BR"): CLDR, unless CLDR uses a disambiguation form.
   const portugueseName = (country) => {
     const cldr = country.names?.cldrPortuguese?.replace(/, RAE da China$/, ""); // "Hong Kong, RAE da China" is plain "Hong Kong"
@@ -41,14 +73,20 @@ export function publicCountriesCsv(countries, currencyNames = {}) {
   };
   const collator = new Intl.Collator("pt-BR");
   const sorted = [...countries].sort((a, b) => collator.compare(portugueseName(a), portugueseName(b)) || (a.codes.iso2 < b.codes.iso2 ? -1 : 1));
+  const byCode = new Map(countries.map((country) => [country.codes.iso2, country]));
+  // Land neighbours, by Portuguese name in the sheet's own order (GeoNames' neighbour list).
+  const neighbours = (country) => (country.neighbourCodes ?? []).map((code) => byCode.get(code)).filter(Boolean)
+    .sort((a, b) => collator.compare(portugueseName(a), portugueseName(b)));
   const rows = sorted.map((country) => [
     portugueseName(country), country.name, country.codes.iso2, country.codes.iso3, country.flagEmoji, country.capital,
     continentNames[country.continent] ?? country.continent,
     country.currencies.map((currency) => currencyNames[currency.code] ?? currency.name ?? currency.code),
     country.languageNamesPortuguese?.map((name, index) => name ?? country.languages[index]) ?? country.languages,
     (country.callingCodes ?? []).map(dialCode), country.topLevelDomain, country.areaKm2, country.timeZones ?? [],
-    country.currencies.map((currency) => currency.code), country.languages,
-    country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.id,
+    (country.timeZones ?? []).length, neighbours(country).map(portugueseName), neighbours(country).map((neighbour) => neighbour.codes.iso2),
+    neighbours(country).length, country.currencies.map((currency) => currency.code), country.languages,
+    country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.geoNamesId, country.id,
+    ...factColumns(country),
   ]);
   return `\ufeff${[columns.map((column) => quote(column)).join(";"), ...rows.map((row) => row.map((value, index) => quote(value, columns[index])).join(";"))].join("\r\n")}\r\n`;
 }

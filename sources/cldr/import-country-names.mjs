@@ -118,7 +118,7 @@ for (const country of countries) {
 assertNotShrunk("CLDR Portuguese country names", oldManifest.counts.cldrPortugueseNames ?? 0, named, 0.99);
 
 const contentSha256 = sha256(JSON.stringify(countries));
-const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null, boundariesSha256: oldManifest.boundariesSha256 ?? null, namesSha256: nameFilesSha256 });
+const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null, boundariesSha256: oldManifest.boundariesSha256 ?? null, namesSha256: nameFilesSha256, factsSha256: oldManifest.factsSha256 ?? null });
 const oldVersionManifest = { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 };
 const cldrSource = {
   name: "Unicode CLDR", version: cldrVersion,

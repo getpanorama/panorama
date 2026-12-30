@@ -27,7 +27,7 @@ const { wikipediaTrendLanguages } = await import("@getpanorama/data/trends");
 const claims = [
   [/(\d[\d,.]*) countries and territories/g, [countries.length]],
   [/(\d[\d,.]*) places\b/g, [citiesManifest.counts.places]],
-  [/(\d[\d,.]*) states and provinces/g, [administrativeDivisions.length]],
+  [/(?<!admin-)(\d[\d,.]*) states and provinces/g, [administrativeDivisions.length]],
   [/names in (\d+) languages/g, [countryNameLocales.length]],
   [/(\d+) languages/g, [countryNameLocales.length, wikipediaTrendLanguages.length]],
   [/(\d+) (?:Wikipedia )?editions/g, [wikipediaTrendLanguages.length]],

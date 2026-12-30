@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Writes src/global/city-files.ts and src/global/city-loaders.ts from the place files, and the per-country division
-// files with src/global/division-loaders.ts from divisions.json, and src/global/country-records.json from countries.json.
+// files with src/global/division-loaders.ts from divisions.json, src/global/country-records.json from countries.json, and
+// the fact loaders (src/global/fact-loaders.ts) with the record orders their name files follow.
 // With --check, only compares.
 import { readFile, readdir, rm, writeFile, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cityFileCodes, cityModules, divisionDirectory, divisionGroups, divisionLoaderModule } from "../sources/shared/city-files.mjs";
+import { divisionFactsDirectory, factLoaderModule, factLocales } from "../sources/shared/fact-files.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
@@ -18,6 +20,10 @@ const targets = {
   "src/global/city-files.ts": modules.files,
   "src/global/city-loaders.ts": modules.loaders,
   "src/global/division-loaders.ts": divisionLoaderModule([...groups.keys()]),
+  // The fact name files are lists aligned with these orders; the loaders read them to know which record is which.
+  "src/global/country-codes.json": `${JSON.stringify(countries.map((country) => country.codes.iso2))}\n`,
+  "src/global/division-codes.json": `${JSON.stringify([...groups.values()].flat().map((division) => division.code))}\n`,
+  "src/global/fact-loaders.ts": factLoaderModule(factLocales, (await readdir(join(dataset, divisionFactsDirectory)).catch(() => [])).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -5))),
   ...Object.fromEntries([...groups].map(([code, rows]) => [`datasets/geography/global-cities/${divisionDirectory}/${code}.json`, `${JSON.stringify(rows)}\n`])),
 };
 const stale = [];

@@ -17,6 +17,7 @@ const hashedRecords = {
   "eurostat-nuts3-population": ["@getpanorama/data/europe", "europeanRegionalPopulation"],
   "weekly-trends": ["@getpanorama/data/trends", "wikipediaTrends"],
   "br-area-codes": ["@getpanorama/data/brazil/area-codes", "areaCodes"],
+  "br-biomes": ["@getpanorama/data/brazil/biomes", "stateBiomes"],
 };
 
 const t = {

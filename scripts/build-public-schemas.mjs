@@ -14,6 +14,7 @@ const datasets = [
   { id: "eurostat-nuts3-population", file: "datasets/demography/eurostat-nuts3-population/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
   { id: "weekly-trends", file: "datasets/trends/weekly-trends/observations.json", key: ["id"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
   { id: "br-area-codes", file: "datasets/geography/br-area-codes/area-codes.json", key: ["areaCode"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
+  { id: "br-biomes", file: "datasets/geography/br-biomes/states.json", key: ["isoCode"], foreignKeys: [{ fields: ["countryId"], reference: { resource: "global-countries", fields: ["id"] } }] },
 ];
 
 function schemaFor(values) {

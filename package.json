@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "keywords": [
@@ -129,6 +129,11 @@
       "import": "./dist-public/src/global/country-names.js",
       "default": "./dist-public/src/global/country-names.js"
     },
+    "./global/facts": {
+      "types": "./dist-public/src/global/facts.d.ts",
+      "import": "./dist-public/src/global/facts.js",
+      "default": "./dist-public/src/global/facts.js"
+    },
     "./global/boundaries": {
       "types": "./dist-public/src/global/boundaries.d.ts",
       "import": "./dist-public/src/global/boundaries.js",
@@ -164,6 +169,11 @@
       "import": "./dist-public/src/brazil/area-codes.js",
       "default": "./dist-public/src/brazil/area-codes.js"
     },
+    "./brazil/biomes": {
+      "types": "./dist-public/src/brazil/biomes.d.ts",
+      "import": "./dist-public/src/brazil/biomes.js",
+      "default": "./dist-public/src/brazil/biomes.js"
+    },
     "./flags/*": "./dist-public/datasets/geography/global-countries/flags/*",
     "./package.json": "./package.json"
   },
@@ -174,7 +184,8 @@
     "schemas:check": "node scripts/check-public-schemas.mjs",
     "examples:verify": "npm run build:public && node scripts/test-public-examples.mjs",
     "prepack": "npm run build:public && npm run data:validate && node scripts/check-public-package-content.mjs && node scripts/check-package-datasets.mjs dist-public && node scripts/check-release-metadata.mjs",
-    "data:update:cities": "node sources/geonames/import-cities.mjs && node scripts/generate-city-modules.mjs",
+    "data:update:cities": "node sources/geonames/import-cities.mjs && node sources/wikidata/import-facts.mjs && node scripts/generate-city-modules.mjs",
+    "data:update:facts": "node sources/wikidata/import-facts.mjs && node scripts/generate-city-modules.mjs",
     "data:update:flags": "node sources/twemoji/import-flags.mjs && node scripts/generate-city-modules.mjs",
     "data:update:names": "node sources/cldr/import-country-names.mjs && node scripts/generate-city-modules.mjs",
     "data:update:timezones": "node sources/iana/import-time-zones.mjs && node scripts/generate-city-modules.mjs",
@@ -182,8 +193,9 @@
     "data:update:europe": "node sources/eurostat/import-nuts3-population.mjs",
     "data:update:trends": "node sources/trends/import-weekly-trends.mjs",
     "data:update:area-codes": "node sources/anatel/import-area-codes.mjs",
+    "data:update:biomes": "node sources/panorama/import-br-biomes.mjs",
     "test": "npm run build && node --test",
-    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/weekly-trends.mjs && node validators/br-area-codes.mjs && node validators/dataset-redistribution.mjs"
+    "data:validate": "node validators/global-datasets.mjs && node validators/eurostat-regional-population.mjs && node validators/weekly-trends.mjs && node validators/br-area-codes.mjs && node validators/br-biomes.mjs && node validators/dataset-redistribution.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -128,7 +128,7 @@ function parseArguments(args, { flags = [], options = [], maxPositionals }) {
 }
 
 function recordCount({ counts }) {
-  const count = counts.observations ?? counts.countriesOrAreas ?? counts.places ?? counts.areaCodes ?? counts.records;
+  const count = counts.observations ?? counts.countriesOrAreas ?? counts.places ?? counts.areaCodes ?? counts.records ?? counts.states;
   if (!Number.isInteger(count)) throw new Error("Dataset manifest has no recognized record count.");
   return count;
 }
@@ -138,6 +138,7 @@ function extraCounts({ counts }) {
   const lines = [];
   if (Number.isInteger(counts.history)) lines.push(`History: ${counts.history} daily closings over the last year, in getCurrencyQuoteHistory`);
   if (Number.isInteger(counts.newsCountries)) lines.push(`News attention: ${counts.newsCountries} countries, in getNewsAttention (not in this export; see the spreadsheet atencao-do-noticiario-por-pais.csv)`);
+  if (Number.isInteger(counts.biomes)) lines.push(`Biomes: ${counts.biomes}, in biomes and getBiome`);
   if (Number.isInteger(counts.administrativeDivisions)) lines.push(`States and provinces: ${counts.administrativeDivisions}, in getAdministrativeDivisions`);
   return lines.map((line) => `${line}\n`).join("");
 }

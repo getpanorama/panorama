@@ -1,7 +1,7 @@
 {
   "id": "global-cities",
   "name": "GeoNames populated places: cities1000 extract",
-  "datasetVersion": "0.3.1",
+  "datasetVersion": "0.3.2",
   "createdAt": "2026-12-11T03:23:44.141Z",
   "importedAt": "2026-12-24T04:33:02.770Z",
   "sourceUpdatedAt": "Thu, 24 Dec 2026 02:47:37 GMT",
@@ -53,6 +53,133 @@
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "attribution": "Wikidata, https://www.wikidata.org/",
       "sourceSha256": "7f0105f2acd955ad5ab4507532caa3da7302c99805605cd3b0b503fe89278744"
+    },
+    {
+      "name": "Wikidata facts",
+      "url": "https://www.wikidata.org/",
+      "datasetUrl": "https://query.wikidata.org/sparql",
+      "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "attribution": "Wikidata, https://www.wikidata.org/",
+      "queries": {
+        "countries": "SELECT ?item ?iso2 ?iso3 WHERE { ?item p:P297 ?statement . ?statement ps:P297 ?iso2 ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?item wdt:P298 ?iso3 } }",
+        "divisionsByGeoNamesId": "SELECT ?item ?gn WHERE { VALUES ?gn { {{geoNamesIds}} } ?item wdt:P1566 ?gn . }",
+        "divisionsByIsoCode": "SELECT ?item ?iso WHERE { VALUES ?iso { {{isoCodes}} } ?item wdt:P300 ?iso . }",
+        "capital": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P36 ?statement . ?statement ps:P36 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "demonym": "SELECT ?item ?value ?rank (LANG(?value) AS ?lang) ?feature WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P1549 ?statement . ?statement ps:P1549 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?statement pq:P5713|pq:P518 ?feature } }",
+        "officialLanguage": "SELECT ?item ?value ?rank ?code1 ?code3 WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P37 ?statement . ?statement ps:P37 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?value wdt:P218 ?code1 } OPTIONAL { ?value wdt:P220 ?code3 } }",
+        "drivingSide": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P1622 ?statement . ?statement ps:P1622 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "landlocked": "SELECT ?item WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item wdt:P31 wd:Q123480 . }",
+        "highestPoint": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P610 ?statement . ?statement ps:P610 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "elevation": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P2044 ?statement . ?statement psn:P2044/wikibase:quantityAmount ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "population": "SELECT ?item ?value ?rank ?time WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P1082 ?statement . ?statement ps:P1082 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?statement pq:P585 ?time } }",
+        "area": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P2046 ?statement . ?statement psn:P2046/wikibase:quantityAmount ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "border": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P47 ?statement . ?statement ps:P47 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "labels": "SELECT ?item ?label (LANG(?label) AS ?lang) WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item rdfs:label ?label . FILTER(LANG(?label) IN ({{languages}})) }"
+      },
+      "responses": [
+        {
+          "query": "countries",
+          "querySha256": "8572598d54eab763a926a96e9c16617067010ef309422669b385fcdc80ba5a65",
+          "sha256": "a3ba0a8799706ae4b55900d93aea6dc14da7b8965b048baca169037e3dabcd3a"
+        },
+        {
+          "query": "divisionsByGeoNamesId",
+          "querySha256": "5e4456028268a2f2cbce77b4ae40743f58c25f3a7eb284e5f4c04e59bde79011",
+          "sha256": "b0f403b4a68a0f52741af181758c5753405d4df827632ed7fdebb0f25ac90c33"
+        },
+        {
+          "query": "divisionsByIsoCode",
+          "querySha256": "a66a3d259e283115b5b81a978ad2c70492a66ef5b4a33484d5848c74cbd07df4",
+          "sha256": "8291f8a6bcaf5db555fbc5e2d9261bc45ecccb8474c718dd357db15da38ffd10"
+        },
+        {
+          "query": "capital",
+          "querySha256": "58a540f7fe63085aab1bd086eaa54a48bfff5bd0c23245d94324bd2bd707d392",
+          "sha256": "200086fa7ad3deb83dc9095af76dd96ee479efdb7036c508398f7d83b1786b4c"
+        },
+        {
+          "query": "demonym",
+          "querySha256": "3c7d87087f747a8c9ed8da50684edc10a735f03a5d26b6c72ddabc3613a9198d",
+          "sha256": "4575f033b32b6cceeedc0a3656b37278372cde621b5a98c63e28b65691e3f4c5"
+        },
+        {
+          "query": "officialLanguage",
+          "querySha256": "c1b9531334bd50565cd8c0377afb9697814056643f885d65cd747f923dc1c610",
+          "sha256": "840ff457618ae27e6cbe70a020b8f679f9983e6fd0f4e82dfbff70d1ba2861dc"
+        },
+        {
+          "query": "drivingSide",
+          "querySha256": "cce56f1ec9e36d4b3f0a47ef1fbf6abc5a8e85f289e324637699696f86cf4f96",
+          "sha256": "3b56c78890d172ce849189a1407bde7ff17ac7ceb47620e63321c8bc6d018541"
+        },
+        {
+          "query": "landlocked",
+          "querySha256": "2e5ccd45fbe8422abc6bb95cd892c8b3f1d2187b75be50d1cfad94564ca4d849",
+          "sha256": "550ac8b0a0df16c1fb9710fe0b7322a514b9fcbd0bf7ddaadf6122a4740eb7ce"
+        },
+        {
+          "query": "highestPoint",
+          "querySha256": "bde0d7cdbaad1be166148d9f14f03944e702a3662edc8354452f587fd369f541",
+          "sha256": "7d4154beb77ae45d96e4695ebf25cc6b2de3844b5aefc467c862455da3c1f406"
+        },
+        {
+          "query": "population",
+          "querySha256": "daa2c901b6f2ddf457293866cbe52a590ef46b8ff48c465292da0c93c49c8986",
+          "sha256": "cb0e13f0f39a0c403f016793a47fb5743b8f06c731c639056d83e853a5502a40"
+        },
+        {
+          "query": "area",
+          "querySha256": "f34b2ad4df5edc9fdfe5a9546d4d6d60e94ee5ebe399790fa804840fab4ef7d7",
+          "sha256": "67960ccc9090a8f795a9c3b17eab571a89b5c177970b84d4bba24a961d5905b0"
+        },
+        {
+          "query": "border",
+          "querySha256": "01f5c9a465c742152caca44b77933a01fa19c15b67afe82bce8b8150831f2db0",
+          "sha256": "08ff7ecf4e7b8ada50b2deaeb944767e82868d9c52fbad387c2a1abc41c110fe"
+        },
+        {
+          "query": "elevation",
+          "querySha256": "27e0fa0936b8790f007f60f21634ddda75f286b8fd8da2e59e8cbb56ebbf5a4c",
+          "sha256": "8d0726ae363a5d812d2211a2c8a75e482d2f9f448c15977fb3eead04c3bf6cb4"
+        },
+        {
+          "query": "labels",
+          "batch": 0,
+          "querySha256": "735b0c7ec0c225d6801cf0faffa0c8c4b952d78b1483c5045b29080560328c8a",
+          "sha256": "f8eb2b8875ed965d66b2eee1e839d3241898f40c9a50d0d806f0b1f8531e2cb9"
+        },
+        {
+          "query": "labels",
+          "batch": 1,
+          "querySha256": "ebad2961f256239c5073d61e10333500a2fbf7d9ed219ea1c86493fddaddddf8",
+          "sha256": "a25d25418e851d02100be28d371d2042199626d00c2c3c47a4b8fd2ee9aec3a4"
+        },
+        {
+          "query": "labels",
+          "batch": 2,
+          "querySha256": "dc989213dbd52418bc625b7e0ebba0306913fe5ebe470ce8bb5e4e2e229a2a74",
+          "sha256": "342e2cfbeef77768bd48d445a5d0af1ad74e48a5f205bc1b133a090329cb4835"
+        },
+        {
+          "query": "labels",
+          "batch": 3,
+          "querySha256": "fbf7d66a25b3b07d8ec88993e5f699a717c859608edc9243ea53067094a81f2c",
+          "sha256": "82d5f205ba4ad243d358cd2d35a71fad362c06acdaed822ced24f1da177e2688"
+        }
+      ]
+    },
+    {
+      "name": "Natural Earth admin-1 states and provinces",
+      "version": "v5.1.2",
+      "url": "https://www.naturalearthdata.com/",
+      "datasetUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson",
+      "license": "Public domain",
+      "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "attribution": "Made with Natural Earth (recommended attribution).",
+      "sha256": "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5",
+      "etag": "W/\"4d0cf2dfb79c96db33115e66c94882127233cab530f6cbf920ff72d7f59deecb\""
     }
   ],
   "transformations": [
@@ -64,14 +191,30 @@
     "Added isoCode to divisions: the ISO 3166-2 code (Wikidata P300) of the Wikidata item whose GeoNames ID (P1566) matches the division, when exactly one code of that item belongs to the division's country.",
     "Named BR-DF \"Distrito Federal\", its official name, where GeoNames has the English \"Federal District\"; every other division keeps the GeoNames name.",
     "Stored the places in one file per country, by-country/<ISO alpha-2>.json; concatenated in file-name order they are the snapshot that contentSha256 covers.",
-    "Copied the divisions into one file per country, divisions-by-country/<ISO alpha-2>.json, with the same records in the same order as divisions.json, which divisionsSha256 covers."
+    "Copied the divisions into one file per country, divisions-by-country/<ISO alpha-2>.json, with the same records in the same order as divisions.json, which divisionsSha256 covers.",
+    "Wikidata and Natural Earth facts: division-facts/<ISO alpha-2>.json holds one record per division of that country, by GeoNames code in divisions.json order; division-names/<locale>.json holds division, capital and demonym names in the same locales as the country fact names, aligned with divisions.json.",
+    "Wikidata and Natural Earth facts: wikidataId is the one item with the division's GeoNames ID (P1566); otherwise the one with its ISO 3166-2 code (P300); among several GeoNames matches, the one that also has the ISO code. An item that two divisions would share is used for neither.",
+    "Wikidata and Natural Earth facts: capitalId is the current capital (P36 without an end time), best-ranked; null where there are several.",
+    "Wikidata and Natural Earth facts: neighbours lists the same-country divisions that share a border, by GeoNames code. They come from Wikidata's \"shares border with\" (P47, read in both directions) where Wikidata has every pair Natural Earth finds, or where Natural Earth's polygons do not match the country's divisions (121 countries); otherwise from Natural Earth admin-1 adjacency (74 countries). neighboursSource says which.",
+    "Wikidata and Natural Earth facts: Natural Earth adjacency: polygons are matched to divisions by GeoNames ID, then ISO 3166-2 code, then Wikidata item, and two polygons touch when at least two vertices of either lie within 0.001 degrees of the other's outline (so polygons that meet at one vertex touch, as Distrito Federal and Minas Gerais do in Natural Earth 1:10m).",
+    "Wikidata and Natural Earth facts: crossBorderNeighbours lists divisions of other countries whose Natural Earth polygons touch the division's; null where the division has no polygon or a touching polygon matches no division.",
+    "Wikidata and Natural Earth facts: coastal is true where the division's Natural Earth outline has at least 1 km near no other admin-1 polygon, false where it has less, and null where the division has no polygon.",
+    "Wikidata and Natural Earth facts: areaKm2 is the best-ranked current area (P2046) normalized to square kilometres, rounded to 0.01; population is the best-ranked P1082 figure with the latest point in time (P585), with that year.",
+    "Wikidata and Natural Earth facts: Names follow the same language rules as the country fact names."
   ],
   "limitations": [
     "This is not a complete list of all places: cities1000 contains populated places over 1,000 population or seats of divisions down to the third level.",
     "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
     "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
     "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.",
-    "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700)."
+    "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.",
+    "In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.",
+    "Wikidata and Natural Earth facts: Wikidata coverage: 3616 of 3803 divisions have an item, 3166 a capital, 3190 an area and 3128 a population; 3324 have a neighbour list, 2903 a cross-border list and 3158 a coastal flag.",
+    "Wikidata and Natural Earth facts: The areas and populations of Brazilian states on Wikidata mostly cite the figures of Brazil's official statistics office, which Wikidata republishes under CC0; Panorama takes them from Wikidata only.",
+    "Wikidata and Natural Earth facts: Wikidata's P47 can include borders across water and can miss some; it is used unchecked where Natural Earth cannot verify it. Natural Earth's adjacency follows its 1:10m polygons and boundary conventions, not a legal determination.",
+    "Wikidata and Natural Earth facts: coastal counts any outline near no other admin-1 polygon: the sea, and the Caspian Sea, which Natural Earth leaves outside every polygon (so KZ.06, KZ.09, TM.02 of countries Wikidata classes as landlocked are coastal). Small coasts under 1 km at 1:10m read as false.",
+    "Wikidata and Natural Earth facts: Division populations and areas are Wikidata's latest figures, with mixed years and methods; they are not comparable as one series.",
+    "Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 20 to 3597 of 3803 per locale, capitals in 8 to 3151, demonyms in 0 to 114; yue-Hans none."
   ],
   "removedDuplicateSourceIds": [
     "7987",
@@ -131,11 +274,21 @@
     "places": 172388,
     "countries": 246,
     "administrativeDivisions": 3803,
-    "divisionsWithIsoCode": 3295
+    "divisionsWithIsoCode": 3295,
+    "divisionsWithWikidataId": 3616,
+    "divisionsWithCapitalId": 3166,
+    "divisionsWithNeighbours": 3324,
+    "divisionsWithCrossBorderNeighbours": 2903,
+    "divisionsWithCoastal": 3158,
+    "divisionsWithArea": 3190,
+    "divisionsWithPopulation": 3128,
+    "divisionNameLocales": 104
   },
   "contentSha256": "f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a",
   "divisionsSha256": "ac8bf0cff52f13336cd0cdc2864c84d3649402d275b7f02328580fbbb034b4ff",
-  "versionHash": "6caa0f685ef9fd3165cbf58120be4364d43743827b38eb68a472887b602cd767",
+  "factsImportedAt": "2026-12-30T00:06:48.319Z",
+  "factsSha256": "10a168d2aafc5ad487539c20f60d2c142dfad2369c756300c432c1d22144aa19",
+  "versionHash": "1c16a2be9da953926fe26bfa3b27409fced88318f1591317dea5a4479ef99e2b",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",
@@ -164,6 +317,8 @@
   "packageFiles": [
     "by-country/*.json",
     "divisions.json",
-    "divisions-by-country/*.json"
+    "divisions-by-country/*.json",
+    "division-facts/*.json",
+    "division-names/*.json"
   ]
 }

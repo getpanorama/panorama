@@ -1,7 +1,7 @@
 {
   "name": "@getpanorama/data",
   "schemaVersion": "1.0.0",
-  "description": "Machine-readable schemas and provenance for the 6 datasets in the public package.",
+  "description": "Machine-readable schemas and provenance for the 7 datasets in the public package.",
   "resources": [
     {
       "name": "global-countries",
@@ -140,7 +140,7 @@
         }
       ],
       "referencePeriod": null,
-      "datasetVersion": "0.6.13",
+      "datasetVersion": "0.6.14",
       "importedAt": "2026-12-29T21:29:14.041Z",
       "contentSha256": "3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218",
       "sources": [
@@ -179,6 +179,21 @@
           "license": "Public domain",
           "licenseUrl": "https://data.iana.org/time-zones/tz-link.html",
           "attribution": "Time zones from the IANA Time Zone Database (tzdata), which is in the public domain."
+        },
+        {
+          "name": "Wikidata facts",
+          "url": "https://www.wikidata.org/",
+          "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+          "attribution": "Wikidata, https://www.wikidata.org/"
+        },
+        {
+          "name": "Natural Earth admin-1 states and provinces",
+          "url": "https://www.naturalearthdata.com/",
+          "license": "Public domain",
+          "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+          "attribution": "Made with Natural Earth (recommended attribution)."
         }
       ],
       "rightsReview": {
@@ -207,7 +222,13 @@
         "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.",
         "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.",
         "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.",
-        "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists)."
+        "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).",
+        "Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 248 a population.",
+        "Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.",
+        "Wikidata and Natural Earth facts: landlocked is null where Wikidata does not class the country as landlocked and Natural Earth shows no coast (AD, AM, LI, PY, RW, UZ): Wikidata's class is incomplete, so null is not false. Natural Earth counts the Caspian Sea as coast, while Wikidata classes Kazakhstan and Turkmenistan as landlocked; Wikidata's answer is kept.",
+        "Wikidata and Natural Earth facts: population is Wikidata's latest figure; its year and method vary by country (census, estimate), so figures are not comparable as one series.",
+        "Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.",
+        "Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 1 to 239 countries, demonyms in 0 to 200, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; \"ca-ES-valencia\" has none of its own and uses Catalan's."
       ]
     },
     {
@@ -574,7 +595,7 @@
       ],
       "relationships": [],
       "referencePeriod": null,
-      "datasetVersion": "0.3.1",
+      "datasetVersion": "0.3.2",
       "importedAt": "2026-12-24T04:33:02.770Z",
       "contentSha256": "f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a",
       "sources": [
@@ -609,6 +630,21 @@
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
           "attribution": "Wikidata, https://www.wikidata.org/"
+        },
+        {
+          "name": "Wikidata facts",
+          "url": "https://www.wikidata.org/",
+          "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+          "attribution": "Wikidata, https://www.wikidata.org/"
+        },
+        {
+          "name": "Natural Earth admin-1 states and provinces",
+          "url": "https://www.naturalearthdata.com/",
+          "license": "Public domain",
+          "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+          "attribution": "Made with Natural Earth (recommended attribution)."
         }
       ],
       "rightsReview": {
@@ -628,7 +664,14 @@
         "Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.",
         "Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.",
         "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.",
-        "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700)."
+        "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.",
+        "In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.",
+        "Wikidata and Natural Earth facts: Wikidata coverage: 3616 of 3803 divisions have an item, 3166 a capital, 3190 an area and 3128 a population; 3324 have a neighbour list, 2903 a cross-border list and 3158 a coastal flag.",
+        "Wikidata and Natural Earth facts: The areas and populations of Brazilian states on Wikidata mostly cite the figures of Brazil's official statistics office, which Wikidata republishes under CC0; Panorama takes them from Wikidata only.",
+        "Wikidata and Natural Earth facts: Wikidata's P47 can include borders across water and can miss some; it is used unchecked where Natural Earth cannot verify it. Natural Earth's adjacency follows its 1:10m polygons and boundary conventions, not a legal determination.",
+        "Wikidata and Natural Earth facts: coastal counts any outline near no other admin-1 polygon: the sea, and the Caspian Sea, which Natural Earth leaves outside every polygon (so KZ.06, KZ.09, TM.02 of countries Wikidata classes as landlocked are coastal). Small coasts under 1 km at 1:10m read as false.",
+        "Wikidata and Natural Earth facts: Division populations and areas are Wikidata's latest figures, with mixed years and methods; they are not comparable as one series.",
+        "Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 20 to 3597 of 3803 per locale, capitals in 8 to 3151, demonyms in 0 to 114; yue-Hans none."
       ]
     },
     {
@@ -1113,6 +1156,118 @@
         "The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.",
         "municipalities counts municipalities per code, not phone numbers or population.",
         "A code that covers more than one state lists every state, its main state first: the one with the largest share of its own municipalities in the code, not necessarily the one with most municipalities there."
+      ]
+    },
+    {
+      "name": "br-biomes",
+      "title": "Biomes of the Brazilian states",
+      "path": "../datasets/geography/br-biomes/states.json",
+      "format": "json",
+      "encoding": "utf-8",
+      "mediaType": "application/json",
+      "schema": "br-biomes.schema.json",
+      "primaryKey": [
+        "isoCode"
+      ],
+      "fields": [
+        {
+          "name": "biomes",
+          "type": "array",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "countryId",
+          "type": "string",
+          "nullable": false,
+          "required": true,
+          "references": {
+            "resource": "global-countries",
+            "field": "id"
+          }
+        },
+        {
+          "name": "divisionCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "isoCode",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        },
+        {
+          "name": "reference",
+          "type": "string",
+          "nullable": false,
+          "required": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "fields": [
+            "countryId"
+          ],
+          "reference": {
+            "resource": "global-countries",
+            "fields": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "relationships": [],
+      "referencePeriod": null,
+      "datasetVersion": "0.1.0",
+      "importedAt": "2026-12-30T00:06:53.564Z",
+      "contentSha256": "cb4202f03ce57a36e8645ac0b5401a70ab2d36c6831793debf75ccc4667d4071",
+      "sources": [
+        {
+          "name": "Panorama biome list",
+          "url": "https://github.com/getpanorama/panorama",
+          "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Biomes per state manually compiled by Panorama from the official biome map (2019)."
+        },
+        {
+          "name": "Wikidata biome names",
+          "url": "https://www.wikidata.org/",
+          "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+          "attribution": "Wikidata, https://www.wikidata.org/"
+        }
+      ],
+      "rightsReview": {
+        "status": "conditional",
+        "reviewedAt": "2026-12-29",
+        "evidence": [
+          "https://creativecommons.org/publicdomain/zero/1.0/",
+          "https://www.wikidata.org/wiki/Wikidata:Licensing"
+        ],
+        "reviewMethod": "Documented desk review of the cited terms; not a legal opinion.",
+        "scope": "biomes.json (the six biomes, their states and their names per locale) and states.json (each state's biomes) as distributed.",
+        "note": "A manual compilation of facts; the map itself is not redistributed."
+      },
+      "limitations": [
+        "A state is listed in a biome when any part of its territory lies in it, however small: Minas Gerais lists Caatinga for its far north. Four states lie in three biomes (Bahia, Mato Grosso, Mato Grosso do Sul, Minas Gerais).",
+        "Older maps and other classifications differ: vegetation maps put a strip of Caatinga in Maranhão, which the 2019 biome map does not, and a 2025 revision of the map moved the Atlantic Forest and Cerrado boundary in parts of Minas Gerais and São Paulo. The list follows the 2019 map.",
+        "The list follows the biome map of 2019 at its scale. Small enclaves mapped inside another biome are not listed (savanna patches in Amapá, Roraima and Pará count as Amazônia), and the legal area of the Atlantic Forest protection law is wider than the biome: Ceará and Piauí are not listed in Mata Atlântica.",
+        "Biome names are missing where Wikidata has no label: 98 of 104 locales lack at least one name. The Wikidata items are broader concepts for some biomes (Pampa is the item of the Pampas grassland, which goes beyond Brazil), so a name may be the broader region's."
       ]
     }
   ]

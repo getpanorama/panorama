@@ -53,6 +53,10 @@
             "integration_id": 15368
           },
           {
+            "context": "Node 26.x",
+            "integration_id": 15368
+          },
+          {
             "context": "dco",
             "integration_id": 15368
           },

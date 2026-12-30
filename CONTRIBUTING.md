@@ -33,7 +33,7 @@ By contributing, you license your work under Apache-2.0 (section 5 of the licens
 
 ## What happens next
 
-CI runs the tests on three Node.js versions, the DCO, leak and secret scans, the package content check and the dependency review. A maintainer reviews the change; requests for changes are normal. Once approved, the pull request is squash-merged with you as the author and your `Signed-off-by` kept. The maintainer then brings it into the next release through an audited export, and you are thanked by name in the release notes and the changelog (say so in the pull request if you'd rather not be named). On your first pull request, the CI jobs wait until a maintainer approves them (a GitHub rule for new contributors), so pending checks are normal. There is no guaranteed response time, but reviews usually come within a few days. How decisions are made is in [GOVERNANCE.md](GOVERNANCE.md).
+CI runs the tests on four Node.js versions (22.12.0, 22, 24 and 26), the DCO, leak and secret scans, the package content check and the dependency review. A maintainer reviews the change; requests for changes are normal. Once approved, the pull request is squash-merged with you as the author and your `Signed-off-by` kept. The maintainer then brings it into the next release through an audited export, and you are thanked by name in the release notes and the changelog (say so in the pull request if you'd rather not be named). On your first pull request, the CI jobs wait until a maintainer approves them (a GitHub rule for new contributors), so pending checks are normal. There is no guaranteed response time, but reviews usually come within a few days. How decisions are made is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Rules that keep the data trustworthy
 

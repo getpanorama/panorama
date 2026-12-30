@@ -199,12 +199,14 @@ test("tzdata: an unchanged release keeps the countries, another version or licen
     const path = "datasets/geography/global-countries";
     const manifest = await json(`${path}/manifest.json`);
     const countries = await json(`${path}/countries.json`);
-    succeeded(await importFrom("sources/iana/import-time-zones.mjs", tzdataRoutes(countries)));
+    // The release the importer pins, as the committed snapshot records it.
+    const version = manifest.sources.find((source) => source.name === "IANA Time Zone Database").version;
+    succeeded(await importFrom("sources/iana/import-time-zones.mjs", tzdataRoutes(countries, { version })));
     assert.deepEqual(await json(`${path}/countries.json`), countries);
     assert.equal((await json(`${path}/manifest.json`)).datasetVersion, manifest.datasetVersion);
     succeeded(validate("global-datasets.mjs"));
     const imported = await json(`${path}/manifest.json`);
-    for (const [routes, message] of [[tzdataRoutes(countries, { version: "2020a" }), /expected 2026f/], [tzdataRoutes(countries, { license: "All rights reserved." }), /public-domain/]]) {
+    for (const [routes, message] of [[tzdataRoutes(countries, { version: "2020a" }), new RegExp(`expected ${version}`)], [tzdataRoutes(countries, { version, license: "All rights reserved." }), /public-domain/]]) {
       const refused = await importFrom("sources/iana/import-time-zones.mjs", routes);
       assert.notEqual(refused.status, 0);
       assert.match(refused.stderr, message);
@@ -352,7 +354,7 @@ test("GeoNames cities: the validator rejects a snapshot with an impossible coord
     // Keep the content and version hashes consistent, so that only the coordinate rule can reject it.
     const manifest = await json(`${paths.cities}/manifest.json`);
     manifest.contentSha256 = createHash("sha256").update(JSON.stringify(rows)).digest("hex");
-    manifest.versionHash = createHash("sha256").update(JSON.stringify({ contentSha256: manifest.contentSha256, divisionsSha256: manifest.divisionsSha256 })).digest("hex");
+    manifest.versionHash = createHash("sha256").update(JSON.stringify({ contentSha256: manifest.contentSha256, divisionsSha256: manifest.divisionsSha256, ...(manifest.factsSha256 ? { factsSha256: manifest.factsSha256 } : {}) })).digest("hex");
     await save(`${paths.cities}/cities.json`, rows);
     await save(`${paths.cities}/manifest.json`, manifest);
     const result = validate("global-datasets.mjs");

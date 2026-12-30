@@ -1,7 +1,7 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.6.13",
+  "datasetVersion": "0.6.14",
   "createdAt": "2026-11-18T00:08:01.370Z",
   "importedAt": "2026-12-29T21:29:14.041Z",
   "sourceUpdatedAt": {
@@ -650,6 +650,133 @@
       "licenseUrl": "https://data.iana.org/time-zones/tz-link.html",
       "attribution": "Time zones from the IANA Time Zone Database (tzdata), which is in the public domain.",
       "sourceArchiveSha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d"
+    },
+    {
+      "name": "Wikidata facts",
+      "url": "https://www.wikidata.org/",
+      "datasetUrl": "https://query.wikidata.org/sparql",
+      "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "attribution": "Wikidata, https://www.wikidata.org/",
+      "queries": {
+        "countries": "SELECT ?item ?iso2 ?iso3 WHERE { ?item p:P297 ?statement . ?statement ps:P297 ?iso2 ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?item wdt:P298 ?iso3 } }",
+        "divisionsByGeoNamesId": "SELECT ?item ?gn WHERE { VALUES ?gn { {{geoNamesIds}} } ?item wdt:P1566 ?gn . }",
+        "divisionsByIsoCode": "SELECT ?item ?iso WHERE { VALUES ?iso { {{isoCodes}} } ?item wdt:P300 ?iso . }",
+        "capital": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P36 ?statement . ?statement ps:P36 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "demonym": "SELECT ?item ?value ?rank (LANG(?value) AS ?lang) ?feature WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P1549 ?statement . ?statement ps:P1549 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?statement pq:P5713|pq:P518 ?feature } }",
+        "officialLanguage": "SELECT ?item ?value ?rank ?code1 ?code3 WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P37 ?statement . ?statement ps:P37 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?value wdt:P218 ?code1 } OPTIONAL { ?value wdt:P220 ?code3 } }",
+        "drivingSide": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P1622 ?statement . ?statement ps:P1622 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "landlocked": "SELECT ?item WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item wdt:P31 wd:Q123480 . }",
+        "highestPoint": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P610 ?statement . ?statement ps:P610 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "elevation": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P2044 ?statement . ?statement psn:P2044/wikibase:quantityAmount ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "population": "SELECT ?item ?value ?rank ?time WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P1082 ?statement . ?statement ps:P1082 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } OPTIONAL { ?statement pq:P585 ?time } }",
+        "area": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P2046 ?statement . ?statement psn:P2046/wikibase:quantityAmount ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "border": "SELECT ?item ?value ?rank WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item p:P47 ?statement . ?statement ps:P47 ?value ; wikibase:rank ?rank . FILTER(?rank != wikibase:DeprecatedRank) FILTER NOT EXISTS { ?statement pq:P582 ?end } }",
+        "labels": "SELECT ?item ?label (LANG(?label) AS ?lang) WHERE { hint:Query hint:optimizer \"None\" . VALUES ?item { {{items}} } ?item rdfs:label ?label . FILTER(LANG(?label) IN ({{languages}})) }"
+      },
+      "responses": [
+        {
+          "query": "countries",
+          "querySha256": "8572598d54eab763a926a96e9c16617067010ef309422669b385fcdc80ba5a65",
+          "sha256": "a3ba0a8799706ae4b55900d93aea6dc14da7b8965b048baca169037e3dabcd3a"
+        },
+        {
+          "query": "divisionsByGeoNamesId",
+          "querySha256": "5e4456028268a2f2cbce77b4ae40743f58c25f3a7eb284e5f4c04e59bde79011",
+          "sha256": "b0f403b4a68a0f52741af181758c5753405d4df827632ed7fdebb0f25ac90c33"
+        },
+        {
+          "query": "divisionsByIsoCode",
+          "querySha256": "a66a3d259e283115b5b81a978ad2c70492a66ef5b4a33484d5848c74cbd07df4",
+          "sha256": "8291f8a6bcaf5db555fbc5e2d9261bc45ecccb8474c718dd357db15da38ffd10"
+        },
+        {
+          "query": "capital",
+          "querySha256": "58a540f7fe63085aab1bd086eaa54a48bfff5bd0c23245d94324bd2bd707d392",
+          "sha256": "200086fa7ad3deb83dc9095af76dd96ee479efdb7036c508398f7d83b1786b4c"
+        },
+        {
+          "query": "demonym",
+          "querySha256": "3c7d87087f747a8c9ed8da50684edc10a735f03a5d26b6c72ddabc3613a9198d",
+          "sha256": "4575f033b32b6cceeedc0a3656b37278372cde621b5a98c63e28b65691e3f4c5"
+        },
+        {
+          "query": "officialLanguage",
+          "querySha256": "c1b9531334bd50565cd8c0377afb9697814056643f885d65cd747f923dc1c610",
+          "sha256": "840ff457618ae27e6cbe70a020b8f679f9983e6fd0f4e82dfbff70d1ba2861dc"
+        },
+        {
+          "query": "drivingSide",
+          "querySha256": "cce56f1ec9e36d4b3f0a47ef1fbf6abc5a8e85f289e324637699696f86cf4f96",
+          "sha256": "3b56c78890d172ce849189a1407bde7ff17ac7ceb47620e63321c8bc6d018541"
+        },
+        {
+          "query": "landlocked",
+          "querySha256": "2e5ccd45fbe8422abc6bb95cd892c8b3f1d2187b75be50d1cfad94564ca4d849",
+          "sha256": "550ac8b0a0df16c1fb9710fe0b7322a514b9fcbd0bf7ddaadf6122a4740eb7ce"
+        },
+        {
+          "query": "highestPoint",
+          "querySha256": "bde0d7cdbaad1be166148d9f14f03944e702a3662edc8354452f587fd369f541",
+          "sha256": "7d4154beb77ae45d96e4695ebf25cc6b2de3844b5aefc467c862455da3c1f406"
+        },
+        {
+          "query": "population",
+          "querySha256": "daa2c901b6f2ddf457293866cbe52a590ef46b8ff48c465292da0c93c49c8986",
+          "sha256": "cb0e13f0f39a0c403f016793a47fb5743b8f06c731c639056d83e853a5502a40"
+        },
+        {
+          "query": "area",
+          "querySha256": "f34b2ad4df5edc9fdfe5a9546d4d6d60e94ee5ebe399790fa804840fab4ef7d7",
+          "sha256": "67960ccc9090a8f795a9c3b17eab571a89b5c177970b84d4bba24a961d5905b0"
+        },
+        {
+          "query": "border",
+          "querySha256": "01f5c9a465c742152caca44b77933a01fa19c15b67afe82bce8b8150831f2db0",
+          "sha256": "08ff7ecf4e7b8ada50b2deaeb944767e82868d9c52fbad387c2a1abc41c110fe"
+        },
+        {
+          "query": "elevation",
+          "querySha256": "27e0fa0936b8790f007f60f21634ddda75f286b8fd8da2e59e8cbb56ebbf5a4c",
+          "sha256": "8d0726ae363a5d812d2211a2c8a75e482d2f9f448c15977fb3eead04c3bf6cb4"
+        },
+        {
+          "query": "labels",
+          "batch": 0,
+          "querySha256": "735b0c7ec0c225d6801cf0faffa0c8c4b952d78b1483c5045b29080560328c8a",
+          "sha256": "f8eb2b8875ed965d66b2eee1e839d3241898f40c9a50d0d806f0b1f8531e2cb9"
+        },
+        {
+          "query": "labels",
+          "batch": 1,
+          "querySha256": "ebad2961f256239c5073d61e10333500a2fbf7d9ed219ea1c86493fddaddddf8",
+          "sha256": "a25d25418e851d02100be28d371d2042199626d00c2c3c47a4b8fd2ee9aec3a4"
+        },
+        {
+          "query": "labels",
+          "batch": 2,
+          "querySha256": "dc989213dbd52418bc625b7e0ebba0306913fe5ebe470ce8bb5e4e2e229a2a74",
+          "sha256": "342e2cfbeef77768bd48d445a5d0af1ad74e48a5f205bc1b133a090329cb4835"
+        },
+        {
+          "query": "labels",
+          "batch": 3,
+          "querySha256": "fbf7d66a25b3b07d8ec88993e5f699a717c859608edc9243ea53067094a81f2c",
+          "sha256": "82d5f205ba4ad243d358cd2d35a71fad362c06acdaed822ced24f1da177e2688"
+        }
+      ]
+    },
+    {
+      "name": "Natural Earth admin-1 states and provinces",
+      "version": "v5.1.2",
+      "url": "https://www.naturalearthdata.com/",
+      "datasetUrl": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson",
+      "license": "Public domain",
+      "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "attribution": "Made with Natural Earth (recommended attribution).",
+      "sha256": "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5",
+      "etag": "W/\"4d0cf2dfb79c96db33115e66c94882127233cab530f6cbf920ff72d7f59deecb\""
     }
   ],
   "transformations": [
@@ -672,7 +799,18 @@
     "Wrote names/<locale>.json for 104 CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.",
     "Wrote currency-names/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and language-names/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.",
     "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).",
-    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn)."
+    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).",
+    "Wikidata and Natural Earth facts: facts.json holds one record per country, by ISO alpha-2 code in countries.json order; fact-names/<locale>.json holds capital, demonym and highest-point names for the 104 locales of names/.",
+    "Wikidata and Natural Earth facts: wikidataId is the item with the country's ISO alpha-2 code (P297); where two items have it, the one whose ISO alpha-3 code (P298) also matches.",
+    "Wikidata and Natural Earth facts: capitalIds are the current capitals (P36 without an end time, P582), the preferred-rank ones where there are any, in item-number order.",
+    "Wikidata and Natural Earth facts: officialLanguages are the ISO 639-1 codes (P218), or ISO 639-3 (P220) where there is no 639-1 code, of the current official languages (P37), sorted.",
+    "Wikidata and Natural Earth facts: drivingSide is P1622 (Q14565199 right-hand traffic, Q11920728 left-hand traffic), current and best-ranked; null where the statements disagree.",
+    "Wikidata and Natural Earth facts: landlocked is true for items in Wikidata's class landlocked country (P31 Q123480), false where a Natural Earth admin-1 polygon of the country (by ISO alpha-2 code, or by geounit for territories Natural Earth files under another country) has a coast (outline of at least 1 km near no other polygon), and null otherwise.",
+    "Wikidata and Natural Earth facts: highestPoint is the best-ranked current P610 item, with its elevation (P2044) in metres, normalized by Wikidata and rounded to the metre; elevationM is null where the best-ranked values disagree.",
+    "Wikidata and Natural Earth facts: population is the best-ranked P1082 figure with the latest point in time (P585), and year is that point in time's year.",
+    "Wikidata and Natural Earth facts: Names come from Wikidata labels and demonyms (P1549) in each locale's Wikidata languages: \"pt\" (Brazilian Portuguese) takes pt-br, then pt; \"pt-PT\" takes pt; \"no\" takes nb; \"fil\" takes tl; \"zh\" zh-hans, zh-cn, zh; \"zh-Hant\" zh-hant, zh-tw, zh-hk; \"sr\" sr-ec, sr; \"sr-Latn\" sr-el. The default label (mul) is not used.",
+    "Wikidata and Natural Earth facts: A demonym is one form per language, the dictionary form: of the best-ranked forms without a feminine or plural qualifier (P5713 or P518), the masculine singular, then masculine, then singular, then an unqualified one; none where several remain.",
+    "Wikidata and Natural Earth facts: Each name file is a list per kind aligned with countries.json, where a number skips that many countries without a name; pt-PT, en-GB, es-419, fr-CA, ca-ES-valencia hold only the names that differ from pt, en, es, fr, ca, and readers fill in the rest from those."
   ],
   "limitations": [
     "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
@@ -688,7 +826,13 @@
     "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.",
     "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.",
     "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.",
-    "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists)."
+    "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).",
+    "Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 248 a population.",
+    "Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.",
+    "Wikidata and Natural Earth facts: landlocked is null where Wikidata does not class the country as landlocked and Natural Earth shows no coast (AD, AM, LI, PY, RW, UZ): Wikidata's class is incomplete, so null is not false. Natural Earth counts the Caspian Sea as coast, while Wikidata classes Kazakhstan and Turkmenistan as landlocked; Wikidata's answer is kept.",
+    "Wikidata and Natural Earth facts: population is Wikidata's latest figure; its year and method vary by country (census, estimate), so figures are not comparable as one series.",
+    "Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.",
+    "Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 1 to 239 countries, demonyms in 0 to 200, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; \"ca-ES-valencia\" has none of its own and uses Catalan's."
   ],
   "counts": {
     "countriesOrAreas": 250,
@@ -698,13 +842,23 @@
     "countriesWithTimeZones": 247,
     "nameLocales": 104,
     "currencyNameCodes": 153,
-    "languageNameCodes": 280
+    "languageNameCodes": 280,
+    "countriesWithWikidataId": 250,
+    "countriesWithCapitalIds": 240,
+    "countriesWithOfficialLanguages": 242,
+    "countriesWithDrivingSide": 247,
+    "countriesWithLandlocked": 244,
+    "countriesWithHighestPoint": 231,
+    "countriesWithPopulation": 248,
+    "factNameLocales": 104
   },
   "flagImageAssetsSha256": "f5c01cf084ae482eb77d213d4cee66dc8b280fc352fc6e7cddb143b7b8696547",
   "namesSha256": "15c4c1b715ad2bd2fd8b895850eb45b31055b4cc15b6f515279dba8ca71676b8",
   "contentSha256": "3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218",
   "boundariesSha256": "653732b0994a23485bcf779caa7513657a07285708b67188785a86e3452a5160",
-  "versionHash": "d18f385b1999a52ec881c529d4316edcf1f289243b4c4858eaa0a4802d9e1a9f",
+  "factsImportedAt": "2026-12-30T00:06:48.319Z",
+  "factsSha256": "a1301fed490793b4211e2e398cfb8e41ff75acc68410034d676bb9e40303e9a1",
+  "versionHash": "7368b9914e9f4e1839877fae3b2d6d4fc1dbcf89b9cfd61b708c8a87a03102a5",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",
@@ -739,6 +893,8 @@
     "boundaries.json",
     "names/*.json",
     "currency-names/*.json",
-    "language-names/*.json"
+    "language-names/*.json",
+    "facts.json",
+    "fact-names/*.json"
   ]
 }

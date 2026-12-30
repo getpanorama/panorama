@@ -39,6 +39,7 @@ if (process.argv[2] === "mcp" && process.argv.length > 3) {
     "eurostat-nuts3-population": ["src/europe/data.js", "europeanRegionalPopulation", "europeanRegionalPopulationManifest"],
     "weekly-trends": ["src/trends/data.js", "wikipediaTrends", "weeklyTrendsManifest"],
     "br-area-codes": ["src/brazil/area-codes.js", "areaCodes", "areaCodesManifest"],
+    "br-biomes": ["src/brazil/biomes.js", "stateBiomes", "biomesManifest"],
   };
   const loadDataset = async (id) => {
     const entry = datasetModules[id];

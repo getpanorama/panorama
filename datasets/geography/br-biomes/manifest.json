@@ -1,0 +1,84 @@
+{
+  "id": "br-biomes",
+  "name": "Biomes of the Brazilian states",
+  "datasetVersion": "0.1.0",
+  "createdAt": "2026-12-30T00:06:53.564Z",
+  "importedAt": "2026-12-30T00:06:53.564Z",
+  "sourceUpdatedAt": null,
+  "sources": [
+    {
+      "name": "Panorama biome list",
+      "url": "https://github.com/getpanorama/panorama",
+      "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Biomes per state manually compiled by Panorama from the official biome map (2019)."
+    },
+    {
+      "name": "Wikidata biome names",
+      "url": "https://www.wikidata.org/",
+      "datasetUrl": "https://query.wikidata.org/sparql",
+      "license": "Creative Commons CC0 1.0 Universal (public domain dedication)",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
+      "attribution": "Wikidata, https://www.wikidata.org/",
+      "query": "SELECT ?item ?label (LANG(?label) AS ?lang) WHERE { VALUES ?item { {{items}} } ?item rdfs:label ?label . FILTER(LANG(?label) IN ({{languages}})) }"
+    }
+  ],
+  "sourceResponses": {
+    "https://query.wikidata.org/sparql": {
+      "querySha256": "5c5589987645808e0376859569434a82752ec3490d51897d942905a6429545a3",
+      "sha256": "6c7ddbe0d58c3a9c69bb5582c80467dbd763dc80af5df8b5be504a18e7fa86a2",
+      "bytes": 14218
+    }
+  },
+  "transformations": [
+    "Manually compiled: the list of biomes in each of the 27 states (26 states and the Federal District) was written by hand from the official biome map (2019) and is kept as data in the importer, not fetched.",
+    "Six biomes only: Amazônia, Caatinga, Cerrado, Mata Atlântica, Pampa, Pantanal. The coastal-marine system of the same map is not a biome and is left out.",
+    "A state's biomes are in alphabetical order, not by the share of its area each covers: no share is cited with the list.",
+    "States are linked by ISO 3166-2 code to the divisions of global-cities, which give divisionCode and the name.",
+    "Names in other languages are Wikidata labels of each biome's item, in each locale's Wikidata languages (as for the Wikidata facts of global-countries); \"pt\" uses the Portuguese names of the list, and a regional locale without a label of its own uses its parent's."
+  ],
+  "limitations": [
+    "A state is listed in a biome when any part of its territory lies in it, however small: Minas Gerais lists Caatinga for its far north. Four states lie in three biomes (Bahia, Mato Grosso, Mato Grosso do Sul, Minas Gerais).",
+    "Older maps and other classifications differ: vegetation maps put a strip of Caatinga in Maranhão, which the 2019 biome map does not, and a 2025 revision of the map moved the Atlantic Forest and Cerrado boundary in parts of Minas Gerais and São Paulo. The list follows the 2019 map.",
+    "The list follows the biome map of 2019 at its scale. Small enclaves mapped inside another biome are not listed (savanna patches in Amapá, Roraima and Pará count as Amazônia), and the legal area of the Atlantic Forest protection law is wider than the biome: Ceará and Piauí are not listed in Mata Atlântica.",
+    "Biome names are missing where Wikidata has no label: 98 of 104 locales lack at least one name. The Wikidata items are broader concepts for some biomes (Pampa is the item of the Pampas grassland, which goes beyond Brazil), so a name may be the broader region's."
+  ],
+  "counts": {
+    "states": 27,
+    "biomes": 6,
+    "stateBiomePairs": 48,
+    "nameLocales": 72
+  },
+  "contentSha256": "cb4202f03ce57a36e8645ac0b5401a70ab2d36c6831793debf75ccc4667d4071",
+  "biomesSha256": "12dd58706e00088dbd4f4d6d536ad7b871cd97ec9266bfc68645f8df823b6c8c",
+  "versionHash": "a632c04067e2b827d02502e101d09e9bb09f3accf2445ca3ffd374f487d43a8f",
+  "redistribution": {
+    "status": "confirmed-with-conditions",
+    "localUse": "allowed",
+    "sourceAccess": "public-no-auth",
+    "redistributeOriginal": "allowed-with-conditions",
+    "redistributeAdapted": "allowed-with-conditions",
+    "commercialUse": "allowed-with-conditions",
+    "attribution": "recommended",
+    "shareAlike": "not-required",
+    "fieldRestrictions": [],
+    "termsUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "assessmentNote": "The per-state list is a short factual compilation written by Panorama and dedicated to the public domain (CC0 1.0); no map, geometry or table of the official source is copied. The biome names come from Wikidata, which is CC0. Crediting both is recommended, not required."
+  },
+  "rightsReview": {
+    "status": "conditional",
+    "reviewedAt": "2026-12-29",
+    "evidence": [
+      "https://creativecommons.org/publicdomain/zero/1.0/",
+      "https://www.wikidata.org/wiki/Wikidata:Licensing"
+    ],
+    "reviewMethod": "Documented desk review of the cited terms; not a legal opinion.",
+    "scope": "biomes.json (the six biomes, their states and their names per locale) and states.json (each state's biomes) as distributed.",
+    "note": "A manual compilation of facts; the map itself is not redistributed."
+  },
+  "packageFiles": [
+    "biomes.json",
+    "states.json"
+  ]
+}

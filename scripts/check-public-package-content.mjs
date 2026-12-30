@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = resolve(root, process.argv[2] ?? "dist-public");
 const allowedDatasets = new Set([
-  "global-countries", "global-cities", "bcb-ptax", "eurostat-nuts3-population", "weekly-trends", "br-area-codes",
+  "global-countries", "global-cities", "bcb-ptax", "eurostat-nuts3-population", "weekly-trends", "br-area-codes", "br-biomes",
 ]);
 const expectedPackageFiles = new Set([
   "dist-public", "!dist-public/downloads", "!dist-public/.panorama-public-build", "README.md", "llms.txt", "docs/recipes.md", "NOTICE", "CITATION.cff", "DATA-LICENSES.md", "docs/agents.md",
@@ -120,7 +120,9 @@ catch { problems.push("downloads are missing their licence and attribution notic
 
 const countryCsv = await readFile(resolve(output, "downloads/paises-e-territorios.csv"), "utf8");
 const countryHeader = countryCsv.replace(/^\ufeff/, "").split(/\r?\n/, 1)[0].toLowerCase();
-if (countryHeader.includes("populacao") || countryHeader.includes("world bank") || countryHeader.includes("banco mundial")) {
+// The one population column allowed is Wikidata's, named for its source; any other would point to the World Bank snapshot.
+const populationColumns = countryHeader.split(";").filter((column) => column.includes("populacao"));
+if (populationColumns.some((column) => !["\"populacao_wikidata\"", "\"ano_da_populacao_wikidata\""].includes(column)) || countryHeader.includes("world bank") || countryHeader.includes("banco mundial")) {
   problems.push("country CSV export contains fields derived from the excluded World Bank snapshot");
 }
 

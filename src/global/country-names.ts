@@ -195,3 +195,5 @@ export async function findCountryCodeByName(name: string, locale: string): Promi
     || [country.names.geoNames, country.names.naturalEarthEnglish].some((alternative) => alternative && english(alternative) === spelled));
   return match?.codes.iso2;
 }
+
+export { getCountryCapitalNames, getDemonym, getDivisionCapitalName, getDivisionName, getHighestPointName } from "./fact-names.js";

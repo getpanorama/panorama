@@ -31,6 +31,8 @@ function session(messages) {
 const { getCurrencyQuoteHistory } = await import(resolve(root, "dist-public/src/economics/ptax.js"));
 const usdHistory = getCurrencyQuoteHistory("USD");
 const [rangeFrom, rangeTo] = [usdHistory.at(-30).referenceDate, usdHistory.at(-10).referenceDate];
+/** The answer of a tool call: JSON in the text content, the only copy on the wire (no structuredContent). */
+const answer = (response) => JSON.parse(response.result.content[0].text);
 const call = (id, name, args) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
 const initialize = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } } };
 
@@ -69,7 +71,7 @@ test("audit 7: a client response is not answered, an empty batch gets one error,
   assert.ok(!lines.some((line) => line.includes('"id":21')), "a response from the client gets no reply");
   const empty = lines.map((line) => JSON.parse(line)).find((message) => !Array.isArray(message) && message.id === null);
   assert.equal(empty?.error.code, -32600);
-  const result = (id) => byId.get(id).result.structuredContent.data;
+  const result = (id) => answer(byId.get(id)).data;
   assert.match(result(3).note, /not only official/);
   assert.ok(result(3).countries.some((country) => country.code === "BR"));
   assert.equal(result(4).places.length, 5);
@@ -83,7 +85,7 @@ test("a year of PTAX history stays small for an agent's context", async () => {
   const { byId } = await session([initialize, call(2, "get_exchange_rates", { currency: "USD", from: "1990-01-01", to: "2100-12-31" })]);
   const result = byId.get(2).result;
   assert.notEqual(result.isError, true, JSON.stringify(result).slice(0, 300));
-  assert.ok(result.structuredContent.data.count > 200, "a year of business days");
+  assert.ok(answer(byId.get(2)).data.count > 200, "a year of business days");
   // Full records were about 45 KB; date, buy and sell per day are about 17 KB.
   assert.ok(result.content[0].text.length < 25_000, `${result.content[0].text.length} characters`);
 });
@@ -121,19 +123,25 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   const data = (id) => {
     const result = byId.get(id).result;
     assert.notEqual(result.isError, true, `${id}: ${JSON.stringify(result)}`);
-    assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
-    return result.structuredContent;
+    assert.equal(result.structuredContent, undefined, "the answer goes once, as text");
+    return answer(byId.get(id));
   };
   const ethiopia = data(2);
   assert.equal(ethiopia.data.codes.iso2, "ET");
   assert.equal(ethiopia.data.localName, "エチオピア");
-  assert.ok(ethiopia.attribution[0].credits.some((credit) => /GeoNames/.test(credit)));
+  assert.match(ethiopia.attribution[0].cite, /GeoNames.*CC BY 4\.0/);
+  assert.deepEqual(Object.keys(ethiopia.attribution[0]), ["dataset", "version", "importedAt", "cite"], "attribution is compact");
+  assert.ok(ethiopia.data.neighbours.every((neighbour) => /^[A-Z]{2}$/.test(neighbour.code) && neighbour.name), "neighbours carry a code and a name");
+  assert.equal(ethiopia.data.neighbourIds, undefined);
+  assert.ok(ethiopia.data.facts.population.value > 50_000_000 && ethiopia.data.facts.population.year, "population with its year");
   const saoPaulo = data(3);
   assert.equal(saoPaulo.data.places[0].name, "São Paulo");
-  assert.ok(saoPaulo.data.places.every((place) => place.population >= 1000000 && place.state === "São Paulo"));
+  assert.equal(saoPaulo.data.state, "São Paulo", "a state filter states the state once");
+  assert.ok(saoPaulo.data.places.every((place) => place.population >= 1000000 && place.state === undefined && place.timezone === "America/Sao_Paulo"));
+  assert.ok(!JSON.stringify(saoPaulo).includes("null"), "null fields are left out");
   assert.equal(saoPaulo.attribution[0].dataset, "global-cities");
   const euro = data(4);
-  assert.ok(euro.data.count >= 20 && euro.data.countries.some((country) => country.code === "DE" && country.localName === "Alemanha"));
+  assert.ok(euro.data.count >= 20 && euro.data.countries.some((country) => country.code === "DE" && country.portugueseName === "Alemanha" && country.localName === undefined && country.capital === "Berlin"), "localName equal to portugueseName is left out");
   assert.equal(data(5).data.names.BRL, "ブラジル レアル");
   const mexico = data(6);
   assert.ok(mexico.data.count >= 30 && mexico.data.divisions.some((division) => division.isoCode === "MX-JAL"));
@@ -146,26 +154,30 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.equal(range.data.bulletinType, "Fechamento");
   const plusOne = data(8).data.countries.map((country) => country.code);
   assert.ok(["CA", "US", "JM", "DO"].every((code) => plusOne.includes(code)), "+1 includes codes such as +1-876 (Jamaica)");
-  assert.ok(data(9).data.length >= 4 && data(9).data.every((dataset) => dataset.sources.length && dataset.version));
+  assert.ok(data(9).data.length >= 4 && data(9).data.every((dataset) => dataset.sources.length && dataset.version && dataset.cite));
   assert.equal(data(10).data.length, 2);
   assert.deepEqual(data(11).data.names, { "pt-BR": "portugués", ja: "japonés" });
   const portuguese = data(12);
   assert.equal(portuguese.data.language, "pt");
   assert.equal(portuguese.data.articles.length, 5);
   assert.match(portuguese.data.week.from, /^\d{4}-\d{2}-\d{2}$/);
-  assert.ok(portuguese.attribution[0].credits.some((credit) => credit.includes("https://www.gdeltproject.org/")), "the GDELT citation travels with every trends answer");
+  assert.ok(portuguese.attribution[0].cite.includes("https://www.gdeltproject.org/"), "the GDELT citation travels with every trends answer");
+  assert.equal(portuguese.data.project, "pt.wikipedia", "what every row shares is stated once");
+  assert.ok(portuguese.data.articles.every((row) => !("id" in row) && !("scope" in row) && !("language" in row) && !("project" in row) && !("countryId" in row)));
   const news = data(13);
   assert.equal(news.data.countries.length, 3);
   assert.ok(news.data.countries[0].articles >= news.data.countries[1].articles && news.data.countries[0].countryName);
+  assert.ok(news.data.countries.every((row) => !("countryId" in row)));
   assert.ok(data(14).data.articles.length > 0, "Brazil has a reading list");
   const rising = data(15).data.countries.map((row) => row.baselineRatio);
   assert.deepEqual(rising, [...rising].sort((a, b) => (b ?? -1) - (a ?? -1)), "sort baselineRatio puts what stands out first");
   assert.deepEqual(data(16).data.states.map((state) => state.isoCode), ["BR-DF", "BR-GO"], "61 covers Goiás and the Federal District");
-  assert.ok(data(16).attribution[0].credits.some((credit) => credit.includes("Anatel")));
+  assert.ok(data(16).attribution[0].cite.includes("Anatel"));
+  assert.ok(!JSON.stringify(data(16).data).includes("countryId") && !JSON.stringify(data(16).data).includes("divisionCode"), "no UUIDs, no GeoNames code next to an ISO code");
   assert.deepEqual(data(17).data.areaCodes.map((row) => row.areaCode), ["11", "12", "13", "14", "15", "16", "17", "18", "19"]);
   assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
   assert.equal(data(18).data.regions[0].regionCode, "PT11A");
-  assert.ok(data(18).attribution[0].credits.some((credit) => credit.includes("Eurostat")));
+  assert.ok(data(18).attribution[0].cite.includes("Eurostat") && data(18).attribution[0].cite.includes("not responsible"));
   const greece = data(19).data;
   assert.ok(greece.total > 3 && greece.regions.length === 3 && greece.regions.every((row) => row.countryCode === "GR"));
   assert.ok(greece.regions[0].population >= greece.regions[1].population, "largest first");
@@ -201,12 +213,12 @@ test("MCP errors are reported to the model, not thrown", async () => {
   assert.equal(status, 0);
   assert.equal(byId.get(null).error.code, -32700);
   for (const id of [2, 3, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17]) assert.equal(byId.get(id).result.isError, true, String(id));
-  assert.equal(byId.get(8).result.structuredContent.data.codes.iso2, "GB", "UK is the United Kingdom, not a name search");
+  assert.equal(answer(byId.get(8)).data.codes.iso2, "GB", "UK is the United Kingdom, not a name search");
   assert.match(byId.get(9).result.content[0].text, /not an ISO 3166 country code/);
   assert.match(byId.get(10).result.content[0].text, /CD .*CG|CG .*CD/, "an ambiguous name lists the candidates");
   assert.match(byId.get(12).result.content[0].text, /minPopulation must be an integer/);
   assert.match(byId.get(15).result.content[0].text, /Unknown argument "areaCode".*code, state/);
-  assert.equal(byId.get(16).result.structuredContent.data.places[0].name, "São Paulo", "a bare state suffix works");
+  assert.equal(answer(byId.get(16)).data.places[0].name, "São Paulo", "a bare state suffix works");
   assert.match(byId.get(3).result.content[0].text, /Missing argument: country/);
   assert.equal(byId.get(4).error.code, -32602);
   assert.equal(byId.get(5).error.code, -32601);
@@ -214,7 +226,7 @@ test("MCP errors are reported to the model, not thrown", async () => {
 
 test("MCP refuses malformed dates, says when a range is clipped, and flags names that match only in part", async () => {
   const text = (response) => response.result.content[0].text;
-  const data = (response) => response.result.structuredContent?.data ?? JSON.parse(text(response)).data;
+  const data = (response) => JSON.parse(text(response)).data;
   const { status, byId } = await session([initialize,
     call(2, "get_exchange_rates", { currency: "USD", from: "2026-13-45", to: "2026-14-01" }),
     call(3, "get_exchange_rates", { currency: "USD", from: "25/12/2025", to: rangeTo }),
@@ -270,7 +282,7 @@ test("a malformed tool name gets an error and the session goes on", async () => 
 test("find_places takes a state by its GeoNames code without the country, as the library does", async () => {
   const { byId } = await session([initialize, call(2, "find_places", { country: "BR", state: "27", limit: 1 }), call(3, "find_places", { country: "BR", state: "SP", limit: 1 })]);
   assert.notEqual(byId.get(2).result.isError, true, byId.get(2).result.content?.[0]?.text);
-  assert.deepEqual(byId.get(2).result.structuredContent ?? byId.get(2).result.content, byId.get(3).result.structuredContent ?? byId.get(3).result.content);
+  assert.deepEqual(byId.get(2).result.content, byId.get(3).result.content);
 });
 
 test("the MCP server exits quietly when the client stops reading", async () => {
@@ -289,8 +301,96 @@ test("the MCP server splits messages on newlines only, reads a state code as the
   const raw = JSON.stringify(call(2, "search_countries", { query: "Brazil\u2028" }));
   const { byId, lines } = await session([initialize, raw, call(3, "find_places", { country: "JP", state: "13", limit: 1 }),
     call(4, "find_places", { country: "BR", state: "Minas", limit: 1 }), { jsonrpc: "2.0", id: { x: 1 }, method: "ping" }]);
-  assert.equal(byId.get(2).result.structuredContent.data[0].code, "BR", "U+2028 inside a string is not a line break");
-  assert.equal(byId.get(3).result.structuredContent.data.places[0].state, "Tokyo");
-  assert.equal(byId.get(4).result.structuredContent.data.places[0].state, "Minas Gerais");
+  assert.equal(answer(byId.get(2)).data[0].code, "BR", "U+2028 inside a string is not a line break");
+  assert.equal(answer(byId.get(3)).data.state, "Tokyo");
+  assert.equal(answer(byId.get(4)).data.state, "Minas Gerais");
   assert.ok(lines.some((line) => line.includes("id must be a string or a number")));
+});
+
+test("common answers stay within a size budget, and the answer goes once", async () => {
+  // Bytes on the wire per response line; before the compaction they were 7, 56, 14, 24, 60 and 38 KB.
+  const budgets = [
+    ["get_country", { country: "BR" }, 3_500],
+    ["list_countries", {}, 9_000],
+    ["get_trends", { source: "wikipedia", language: "pt", limit: 20 }, 6_000],
+    ["find_places", { country: "BR", limit: 50 }, 12_000],
+    ["get_states", { country: "RU" }, 20_000],
+    ["list_sources", {}, 8_000],
+  ];
+  const { byId, lines } = await session([initialize, ...budgets.map(([name, args], index) => call(index + 2, name, args))]);
+  budgets.forEach(([name, args, budget], index) => {
+    const line = lines.find((item) => JSON.parse(item).id === index + 2);
+    assert.ok(Buffer.byteLength(line) < budget, `${name} ${JSON.stringify(args)}: ${Buffer.byteLength(line)} bytes, budget ${budget}`);
+    assert.equal(byId.get(index + 2).result.structuredContent, undefined, name);
+  });
+});
+
+test("paging, filters and notes that save an agent a call", async () => {
+  const { byId } = await session([initialize,
+    call(2, "list_countries", {}),
+    call(3, "list_countries", { offset: 240 }),
+    call(4, "list_countries", { codes: ["AR", "PRY", "UY"], namesLanguage: "pt-BR" }),
+    call(5, "list_countries", { continent: "América do Sul" }),
+    call(6, "list_countries", { continent: "Europa", limit: 3 }),
+    call(7, "list_countries", { codes: ["AR", "XX"] }),
+    call(8, "get_area_codes", { state: "São Paulo" }),
+    call(9, "get_area_codes", { state: "distrito federal" }),
+    call(10, "get_area_codes", {}),
+    call(11, "get_country", { country: "Inglaterra" }),
+    call(12, "get_country", { country: "Georgia" }),
+    call(13, "get_region_population", { region: "Lisbon" }),
+    call(14, "list_sources", { dataset: "bcb-ptax" }),
+    call(15, "list_sources", { dataset: "nope" }),
+    call(16, "get_states", { country: "RU", limit: 10, offset: 80 }),
+    call(17, "get_country", { country: "BR", language: "pt-BR" }),
+    call(18, "get_exchange_rates", { currency: "USD", from: rangeFrom, to: rangeTo }),
+    call(19, "get_states", { country: "RU" }),
+  ]);
+  const data = (id) => { assert.notEqual(byId.get(id).result.isError, true, byId.get(id).result.content[0].text); return answer(byId.get(id)).data; };
+  const text = (id) => byId.get(id).result.content[0].text;
+  assert.equal(data(2).countries.length, 50);
+  assert.match(data(2).note, /Showing 1 to 50 of \d+ countries; pass offset 50/);
+  assert.ok(data(3).countries.length > 0 && data(3).countries.length <= 10);
+  const neighbours = data(4).countries;
+  assert.deepEqual(neighbours.map((country) => country.code), ["AR", "PY", "UY"]);
+  assert.equal(neighbours.find((country) => country.code === "PY").localCapital, "Assunção");
+  assert.equal(neighbours.find((country) => country.code === "AR").capital, "Buenos Aires");
+  assert.ok(data(5).countries.some((country) => country.code === "BR") && data(5).countries.every((country) => country.code !== "PT"));
+  assert.equal(data(6).countries.length, 3);
+  assert.equal(byId.get(7).result.isError, true);
+  assert.match(text(7), /"XX"/);
+  assert.equal(data(8).state, "SP");
+  assert.deepEqual(data(8).areaCodes.map((row) => row.areaCode), ["11", "12", "13", "14", "15", "16", "17", "18", "19"]);
+  assert.deepEqual(data(9).areaCodes.map((row) => row.areaCode), ["61"]);
+  assert.equal(text(10), 'Pass code (e.g. "61" or a phone number) or state (e.g. "SP").');
+  assert.equal(data(11).codes.iso2, "GB");
+  assert.match(answer(byId.get(11)).note, /England is part of the United Kingdom \(GB\)/);
+  assert.equal(data(12).codes.iso2, "GE");
+  assert.match(answer(byId.get(12)).note, /US state.*"US"/);
+  assert.match(text(13), /national language \("Lisboa", "München"\)/);
+  const ptax = data(14);
+  assert.equal(ptax.length, 1);
+  assert.ok(ptax[0].limitations.length && ptax[0].sources[0].licenseUrl && /ODbL/.test(ptax[0].cite));
+  assert.match(text(15), /Datasets: global-countries/);
+  assert.equal(data(16).divisions.length, 3);
+  assert.equal(data(16).count, data(19).count);
+  assert.match(data(19).note, /Showing 1 to 60 of \d+ divisions; pass offset 60/);
+  // Neighbours use the ISO codes the rows carry, and the GeoNames code goes only where there is no ISO code.
+  const isoCodes = new Set(data(19).divisions.map((row) => row.isoCode));
+  const altai = data(19).divisions.find((row) => row.isoCode === "RU-AL");
+  assert.ok(altai.neighbours.includes("RU-ALT") && !("code" in altai) && !("neighbourCount" in altai));
+  assert.ok(isoCodes.has("RU-ALT"));
+  const brazil = data(17);
+  assert.ok(brazil.neighbours.some((neighbour) => neighbour.code === "AR" && neighbour.name === "Argentina"));
+  assert.ok(brazil.neighbours.some((neighbour) => neighbour.code === "GF" && neighbour.name === "Guiana Francesa"), "named in the requested language");
+  assert.equal(brazil.localName, "Brasil");
+  assert.ok(brazil.facts.population.value > 200_000_000);
+  const range = data(18);
+  const sells = range.quotes.map((quote) => quote.rateSell);
+  assert.equal(range.summary.rateSell.min, Math.min(...sells));
+  assert.equal(range.summary.rateSell.max, Math.max(...sells));
+  assert.equal(range.summary.rateSell.first, sells[0]);
+  assert.equal(range.summary.rateSell.last, sells.at(-1));
+  assert.ok(Math.abs(range.summary.rateSell.mean - sells.reduce((sum, value) => sum + value, 0) / sells.length) < 1e-4);
+  assert.ok(range.summary.rateBuy.mean > 0);
 });

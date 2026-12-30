@@ -22,10 +22,10 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 | Item | Value |
 |---|---|
 | Dataset | `global-countries` |
-| Dataset version | 0.6.13 |
+| Dataset version | 0.6.14 |
 | Imported on | 2026-12-29 |
 | Reference period | not applicable |
-| Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280 |
+| Records | `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 244, `countriesWithHighestPoint` 231, `countriesWithPopulation` 248, `factNameLocales` 104 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-12) |
 | Import | `@getpanorama/data/global/countries` |
 | Content SHA-256 | `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218` |
@@ -38,6 +38,8 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - [Unicode CLDR](https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main): license [Unicode License v3](https://www.unicode.org/license.txt).
 - [Twemoji flag graphics](https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [IANA Time Zone Database](https://www.iana.org/time-zones): license [Public domain](https://data.iana.org/time-zones/tz-link.html).
+- [Wikidata facts](https://www.wikidata.org/): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
+- [Natural Earth admin-1 states and provinces](https://www.naturalearthdata.com/): license [Public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 
 **Known limitations**
 
@@ -55,16 +57,22 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.
 - Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.
 - Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
+- Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 248 a population.
+- Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.
+- Wikidata and Natural Earth facts: landlocked is null where Wikidata does not class the country as landlocked and Natural Earth shows no coast (AD, AM, LI, PY, RW, UZ): Wikidata's class is incomplete, so null is not false. Natural Earth counts the Caspian Sea as coast, while Wikidata classes Kazakhstan and Turkmenistan as landlocked; Wikidata's answer is kept.
+- Wikidata and Natural Earth facts: population is Wikidata's latest figure; its year and method vary by country (census, estimate), so figures are not comparable as one series.
+- Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.
+- Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 1 to 239 countries, demonyms in 0 to 200, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; "ca-ES-valencia" has none of its own and uses Catalan's.
 
 ## GeoNames populated places: cities1000 extract
 
 | Item | Value |
 |---|---|
 | Dataset | `global-cities` |
-| Dataset version | 0.3.1 |
+| Dataset version | 0.3.2 |
 | Imported on | 2026-12-24 |
 | Reference period | not applicable |
-| Records | `places` 172,388, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295 |
+| Records | `places` 172,388, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295, `divisionsWithWikidataId` 3,616, `divisionsWithCapitalId` 3,166, `divisionsWithNeighbours` 3,324, `divisionsWithCrossBorderNeighbours` 2,903, `divisionsWithCoastal` 3,158, `divisionsWithArea` 3,190, `divisionsWithPopulation` 3,128, `divisionNameLocales` 104 |
 | Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-23) |
 | Import | `@getpanorama/data/global/cities` |
 | Content SHA-256 | `f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a` |
@@ -76,6 +84,8 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - [GeoNames first-level administrative divisions](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [GeoNames second-level administrative divisions](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [Wikidata ISO 3166-2 subdivision codes](https://www.wikidata.org/): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
+- [Wikidata facts](https://www.wikidata.org/): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
+- [Natural Earth admin-1 states and provinces](https://www.naturalearthdata.com/): license [Public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 
 **Known limitations**
 
@@ -83,7 +93,14 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Population values and administrative codes are supplied by GeoNames and can be missing or stale; they are not official census counts.
 - Administrative codes are GeoNames source codes and are not a global canonical subdivision hierarchy.
 - Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.
-- In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700).
+- In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.
+- In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.
+- Wikidata and Natural Earth facts: Wikidata coverage: 3616 of 3803 divisions have an item, 3166 a capital, 3190 an area and 3128 a population; 3324 have a neighbour list, 2903 a cross-border list and 3158 a coastal flag.
+- Wikidata and Natural Earth facts: The areas and populations of Brazilian states on Wikidata mostly cite the figures of Brazil's official statistics office, which Wikidata republishes under CC0; Panorama takes them from Wikidata only.
+- Wikidata and Natural Earth facts: Wikidata's P47 can include borders across water and can miss some; it is used unchecked where Natural Earth cannot verify it. Natural Earth's adjacency follows its 1:10m polygons and boundary conventions, not a legal determination.
+- Wikidata and Natural Earth facts: coastal counts any outline near no other admin-1 polygon: the sea, and the Caspian Sea, which Natural Earth leaves outside every polygon (so KZ.06, KZ.09, TM.02 of countries Wikidata classes as landlocked are coastal). Small coasts under 1 km at 1:10m read as false.
+- Wikidata and Natural Earth facts: Division populations and areas are Wikidata's latest figures, with mixed years and methods; they are not comparable as one series.
+- Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 20 to 3597 of 3803 per locale, capitals in 8 to 3151, demonyms in 0 to 114; yue-Hans none.
 
 ## Banco Central do Brasil PTAX: daily closing rates over the last year
 
@@ -191,3 +208,29 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - The file lists a few municipalities fewer than the current official count (some in Mato Grosso, Mato Grosso do Sul and Piauí), so municipality counts per state can be slightly low; which states each code covers is not affected.
 - municipalities counts municipalities per code, not phone numbers or population.
 - A code that covers more than one state lists every state, its main state first: the one with the largest share of its own municipalities in the code, not necessarily the one with most municipalities there.
+
+## Biomes of the Brazilian states
+
+| Item | Value |
+|---|---|
+| Dataset | `br-biomes` |
+| Dataset version | 0.1.0 |
+| Imported on | 2026-12-30 |
+| Reference period | not applicable |
+| Records | `states` 27, `biomes` 6, `stateBiomePairs` 48, `nameLocales` 72 |
+| Rights review | approved with conditions: attribution and each source's terms (reviewed on 2026-12-29) |
+| Import | `@getpanorama/data/brazil/biomes` |
+| Content SHA-256 | `cb4202f03ce57a36e8645ac0b5401a70ab2d36c6831793debf75ccc4667d4071` |
+| To recompute | `stateBiomes` from `@getpanorama/data/brazil/biomes` |
+
+**Sources**
+
+- [Panorama biome list](https://github.com/getpanorama/panorama): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
+- [Wikidata biome names](https://www.wikidata.org/): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
+
+**Known limitations**
+
+- A state is listed in a biome when any part of its territory lies in it, however small: Minas Gerais lists Caatinga for its far north. Four states lie in three biomes (Bahia, Mato Grosso, Mato Grosso do Sul, Minas Gerais).
+- Older maps and other classifications differ: vegetation maps put a strip of Caatinga in Maranhão, which the 2019 biome map does not, and a 2025 revision of the map moved the Atlantic Forest and Cerrado boundary in parts of Minas Gerais and São Paulo. The list follows the 2019 map.
+- The list follows the biome map of 2019 at its scale. Small enclaves mapped inside another biome are not listed (savanna patches in Amapá, Roraima and Pará count as Amazônia), and the legal area of the Atlantic Forest protection law is wider than the biome: Ceará and Piauí are not listed in Mata Atlântica.
+- Biome names are missing where Wikidata has no label: 98 of 104 locales lack at least one name. The Wikidata items are broader concepts for some biomes (Pampa is the item of the Pampas grassland, which goes beyond Brazil), so a name may be the broader region's.

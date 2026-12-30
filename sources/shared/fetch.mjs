@@ -19,9 +19,10 @@ async function readBody(response, maxBytes, label) {
 
 /**
  * Returns `{ status, headers, bytes }`. The time limit covers the body too. Network failures, timeouts and
- * temporary HTTP statuses are retried; anything else fails at once. `notFoundOk` returns 404 to the caller.
+ * temporary HTTP statuses are retried; anything else fails at once. `notFoundOk` returns 404 to the caller. A `body`
+ * (a string) is sent with POST, for queries too long for a URL.
  */
-export async function fetchSource(url, { headers = {}, timeoutMs = 60_000, attempts = 3, retryDelayMs = 1_000, maxBytes = 64 * 1024 * 1024, notFoundOk = false } = {}) {
+export async function fetchSource(url, { headers = {}, body, timeoutMs = 60_000, attempts = 3, retryDelayMs = 1_000, maxBytes = 64 * 1024 * 1024, notFoundOk = false } = {}) {
   const { host, pathname } = new URL(url);
   const label = `${host}${pathname}`;
   for (let attempt = 1; ; attempt += 1) {
@@ -29,7 +30,7 @@ export async function fetchSource(url, { headers = {}, timeoutMs = 60_000, attem
     let response;
     let failure;
     try {
-      response = await fetch(url, { headers: { "user-agent": "Panorama-data-importer/0.2", ...headers }, signal: AbortSignal.timeout(timeoutMs) });
+      response = await fetch(url, { headers: { "user-agent": "Panorama-data-importer/0.2", ...headers }, ...(body === undefined ? {} : { method: "POST", body }), signal: AbortSignal.timeout(timeoutMs) });
       if (response.ok || (notFoundOk && response.status === 404)) {
         return { status: response.status, headers: response.headers, bytes: await readBody(response, maxBytes, label) };
       }

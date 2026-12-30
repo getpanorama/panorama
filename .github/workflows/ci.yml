@@ -23,14 +23,14 @@ jobs:
   verify:
     name: Node ${{ matrix.node }}
     # Actions minutes are free only in the public repository. Elsewhere: no run on push (the pull request was verified),
-    # and only the oldest supported Node does the work; the other two jobs still report, so required checks resolve.
+    # and only the oldest supported Node does the work; the other jobs still report, so required checks resolve.
     if: github.repository == 'getpanorama/panorama' || github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        node: [22.12.0, 22.x, 24.x]
+        node: [22.12.0, 22.x, 24.x, 26.x]
     env:
       FULL_RUN: ${{ github.repository == 'getpanorama/panorama' || matrix.node == '22.12.0' }}
     steps:
@@ -52,10 +52,11 @@ jobs:
         run: |
           rm -rf dist dist-public
           npm run build
-      # The build above is what `npm test` would repeat, so the tests run on it directly. In the private repository the
-      # release-tool tests (export gate, release record) take most of the run; a pull request that does not touch the
-      # release tools, their tests, licence dossiers, manifests or workflows skips them. The release gate runs the whole
-      # suite before every release.
+      # Hosted runners have 2 vCPUs, where node --test would run one file at a time; much of the time is spent waiting on
+      # child processes, so two at a time. The build above is what `npm test` would repeat, so the tests run on it
+      # directly. In the private repository the release-tool tests (export gate, release record) take most of the run; a
+      # pull request that does not touch the release tools, their tests, licence dossiers, manifests or workflows skips
+      # them. The release gate runs the whole suite before every release.
       - name: Test suite
         if: env.FULL_RUN == 'true'
         env:
@@ -66,10 +67,10 @@ jobs:
           release_tests='tests/(export-gate|release-record)\.test\.mjs'
           if [ "$PUBLIC_REPOSITORY" = true ] || [ "$EVENT_NAME" != pull_request ] \
             || git diff --name-only "$PR_BASE...$GITHUB_SHA" | grep -qE '^(scripts/|tests/(support/|export-gate|release-record)|docs/[^/]+/(licenses|releases)/|\.github/|package(-lock)?\.json$|datasets/.*/manifest\.json$)'; then
-            node --test
+            node --test --test-concurrency=2
           else
             echo "No release-tool change: skipping the export gate and release record tests (the release gate runs them)."
-            node --test $(ls tests/*.test.mjs | grep -vE "$release_tests")
+            node --test --test-concurrency=2 $(ls tests/*.test.mjs | grep -vE "$release_tests")
           fi
       - name: Validate snapshots, hashes, and provenance
         if: env.FULL_RUN == 'true'

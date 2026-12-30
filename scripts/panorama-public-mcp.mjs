@@ -8,7 +8,7 @@ const supportedVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05
 const maxLimit = 200;
 const maxCodes = 300;
 
-const instructions = `Panorama: offline reference data with sources: countries and territories, their states and provinces, places over 1,000 inhabitants, names in 104 languages, Brazilian area codes and biomes, Central Bank of Brazil PTAX rates, European NUTS 3 population, and last week's Wikipedia reading and news coverage.
+const instructions = `Panorama: offline reference data with sources: countries and territories, their states and provinces, places over 1,000 inhabitants, names in 104 languages, Brazilian area codes and the biomes of each Brazilian state, Central Bank of Brazil PTAX rates, European NUTS 3 population, and last week's Wikipedia reading and news coverage.
 The data is a dated snapshot, not live: answers say when it was imported. Keep each answer's attribution "cite" line when you publish the data; list_sources gives licenses and known limitations. Fields with no value are left out.`
 
 const text = { type: "string" };
@@ -57,7 +57,7 @@ const tools = [
       properties: {
         codes: { type: "array", items: text, description: "ISO alpha-2 or alpha-3 codes." },
         continent: { ...text, description: "AF, AN, AS, EU, NA, OC, SA, or English or Portuguese name." },
-        unRegion: { ...text, description: "UN M49 region or subregion code: \"019\" Americas, \"005\" South America." },
+        unRegion: { ...text, description: "UN M49 region or subregion code: \"019\" Americas, \"005\" South America. M49 counts some islands that continent (GeoNames) does not: say which you used." },
         currency: { ...text, description: "ISO 4217 code." },
         language: { ...text, description: "ISO 639 code; spoken, not only official." },
         callingCode: { ...text, description: "\"+1\", \"351\"." },
@@ -126,7 +126,17 @@ const tools = [
       if (!names) return notFound(unknownLanguage(api, language));
       if (Array.isArray(codes) && codes.length > maxCodes) return notFound(`At most ${maxCodes} codes per call (got ${codes.length}); leave codes out to get every name.`);
       const wanted = Array.isArray(codes) && codes.length ? codes.map(String) : Object.keys(names);
+      // Countries accept what the other tools accept: alpha-3, numeric codes and names ("USA", "Brasil").
+      const resolved = new Map();
+      if (kind === "country" && Array.isArray(codes)) {
+        for (const code of wanted) {
+          if (Object.hasOwn(names, code.trim().toUpperCase())) continue;
+          const { record } = await findCountry(api, code);
+          if (record) resolved.set(code, record.codes.iso2);
+        }
+      }
       const data = Object.fromEntries(wanted.map((code) => {
+        if (resolved.has(code)) return [code, names[resolved.get(code)] ?? null];
         // Same tag forms as the library: "pt_BR" and "pt-br" are "pt-BR"; a regional tag falls back to its language.
         const tag = code.trim().replace(/_/g, "-");
         const key = kind === "language" ? tag.toLowerCase() : tag.toUpperCase();
@@ -240,7 +250,7 @@ const tools = [
   {
     name: "find_places",
     title: "Cities and places",
-    description: "Populated places of one country (over 1,000 inhabitants), largest first, by part of the name, state or minimum population, with state, municipality, population, coordinates and IANA timezone (use it for a city's time zone). Names are GeoNames English names (\"Munich\").",
+    description: "Populated places of one country (over 1,000 inhabitants), largest first, by part of the name, state or minimum population, with state, municipality (outside Brazil the second-level division: county, district), population, coordinates, IANA timezone (timeZones gives each zone's UTC offset and local time when called) (use it for \"what time is it in\"). Names are GeoNames English names (\"Munich\"). No biomes per municipality: get_states has them per state.",
     inputSchema: {
       type: "object",
       properties: {
@@ -287,13 +297,15 @@ const tools = [
       }
       if (places.length > shown.length) notes.push(`Showing ${shown.length} of ${places.length} places; raise limit (at most ${maxLimit}) or narrow the search. The spreadsheets attached to each GitHub Release list every place.`);
       const note = notes.length ? notes.join(" ") : undefined;
-      return { data: { country: summary(record), ...(division ? { state: division.name, ...(division.isoCode ? { stateIsoCode: division.isoCode } : {}) } : {}), total: places.length, ...(note ? { note } : {}), places: shown }, datasets: ["global-cities", "global-countries"] };
+      // Each zone once, not on every row: its UTC offset and local time when called.
+      const timeZones = Object.fromEntries([...new Set(shown.map((place) => place.timezone).filter(Boolean))].map((zone) => [zone, zoneNow(zone)]));
+      return { data: { country: summary(record), ...(division ? { state: division.name, ...(division.isoCode ? { stateIsoCode: division.isoCode } : {}) } : {}), total: places.length, ...(note ? { note } : {}), places: shown, ...(shown.length ? { timeZones } : {}) }, datasets: ["global-cities", "global-countries"] };
     },
   },
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX rates in reais per 1 unit of a currency: the latest closing in the snapshot (not necessarily today: give its referenceDate), or the daily history between from and to (last year; no weekends or Brazilian holidays) with a summary: use summary.rateSell.mean for a period average. rateSell is the usual quote; observationAt is Brasília time. For one day, from equals to.",
+    description: "Central Bank of Brazil PTAX rates in reais per 1 unit of a currency: the latest closing in the snapshot (not necessarily today: give its referenceDate), or the daily history between from and to (the 12 months before the snapshot, not a calendar year; no weekends or Brazilian holidays) with a summary: use summary.rateSell.mean for a period average. rateSell is the usual quote; observationAt is Brasília time. For one day, from equals to.",
     inputSchema: {
       type: "object",
       properties: {
@@ -692,20 +704,41 @@ export async function createToolApi(load, eager = ["countries", "names", "catalo
 }
 
 /** Runs the server on stdin and stdout until stdin closes. `load(path)` imports a module of the package. */
+/** The longest message the server reads (4 MiB of text); real requests are a few hundred bytes. */
+const maxMessageLength = 4 * 1024 * 1024;
+
+/** The UTC offset ("UTC-03:00") and local time ("2026-12-30T14:05") of an IANA zone at the time of the call. */
+function zoneNow(zone, now = new Date()) {
+  try {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(now).map((part) => [part.type, part.value]));
+    const offset = parts.timeZoneName === "GMT" ? "UTC+00:00" : parts.timeZoneName.replace("GMT", "UTC");
+    return { utcOffset: offset, localTime: `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}` };
+  } catch { return {}; }
+}
+
 export async function runPublicMcp({ load, version, input = process.stdin, output = process.stdout }) {
   const api = await createToolApi(load);
   // A client that goes away closes the pipe: stop quietly instead of crashing on EPIPE.
   output.on("error", (error) => { if (error?.code === "EPIPE") process.exit(0); throw error; });
   // Messages end at "\n" only: readline also splits on U+2028 and U+2029, which JSON.stringify leaves unescaped.
   const lines = (async function* () {
-    let buffer = "";
+    // Each chunk is searched once, and a line is capped: a client that never sends "\n" cannot make the server rescan
+    // or hold an ever-growing buffer. An over-long line is answered as a parse error and dropped up to its "\n".
+    let parts = []; let size = 0; let skipping = false;
     input.setEncoding("utf8");
     for await (const chunk of input) {
-      buffer += chunk;
-      let end;
-      while ((end = buffer.indexOf("\n")) !== -1) { yield buffer.slice(0, end).replace(/\r$/, ""); buffer = buffer.slice(end + 1); }
+      let start = 0; let end;
+      while ((end = chunk.indexOf("\n", start)) !== -1) {
+        if (skipping) skipping = false;
+        else { parts.push(chunk.slice(start, end)); yield parts.join("").replace(/\r$/, ""); }
+        parts = []; size = 0; start = end + 1;
+      }
+      if (skipping || start === chunk.length) continue;
+      parts.push(chunk.slice(start)); size += chunk.length - start;
+      if (size > maxMessageLength) { parts = []; size = 0; skipping = true; yield "\u0000too long"; }
     }
-    if (buffer) yield buffer.replace(/\r$/, "");
+    if (!skipping && parts.length) yield parts.join("").replace(/\r$/, "");
   })();
   // Settled requests leave the set, so a long session does not keep every answer in memory.
   const pending = new Set();

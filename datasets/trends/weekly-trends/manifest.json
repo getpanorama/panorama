@@ -1,13 +1,13 @@
 {
   "id": "weekly-trends",
   "name": "Weekly trends: most read Wikipedia articles and news attention by country",
-  "datasetVersion": "0.2.2",
+  "datasetVersion": "0.2.3",
   "createdAt": "2026-12-23T17:45:42.845Z",
-  "importedAt": "2026-12-24T04:56:02.719Z",
+  "importedAt": "2026-12-30T23:03:40.852Z",
   "sourceUpdatedAt": null,
   "referencePeriod": {
-    "from": "2026-12-14",
-    "to": "2026-12-20"
+    "from": "2026-12-21",
+    "to": "2026-12-27"
   },
   "sources": [
     {
@@ -39,20 +39,20 @@
   ],
   "sourceResponses": {
     "siteinfo": {
-      "requests": 62,
-      "sha256": "c16b1e1c9a3c400675c3359afe83c9eff0106a1f985c0a99ed7381b867da61f3"
+      "requests": 56,
+      "sha256": "690b1504a8347b45cb86bf1cd86e0a1f9859b2a4782f8fcd8db6f584673c05fd"
     },
     "top": {
       "requests": 210,
-      "sha256": "daa598f179aa60c44ca05d3a60b03ad9d91d95bfaa5723172ec89a60e6e96dd5"
+      "sha256": "d74e0a8ca75a3086336656bc8ffd66d607b130ed870c151fce0761c1ace37b82"
     },
     "article": {
       "requests": 1500,
-      "sha256": "8570cfe167495d7ef01afc21bbd7288ef0612f4eeb00201e35f5b12d000f7d12"
+      "sha256": "edcfdf5f8242c72c3b1ce838c97cb26e7980393063669817c21477d107bc10dd"
     },
     "country": {
       "requests": 1750,
-      "sha256": "b46703a70e4dd5827313c09aa520a3c195a9a70eef8da08d26e85ef13f9df6bb"
+      "sha256": "e69bf4ac796636f4343d8c715a5f13740d85d32a39eadb48059482b88c2dc53e"
     },
     "geonames": {
       "requests": 1,
@@ -60,7 +60,7 @@
     },
     "gdelt": {
       "requests": 35,
-      "sha256": "3055b53d26887aab2e241e2eeda59fd3107361cf20acd73a87e70c573e8b5760"
+      "sha256": "422e187b05a164bb6e9c0a79039340309b0a93a5a450522da393984f4506baaf"
     }
   },
   "transformations": [
@@ -68,7 +68,7 @@
     "observations.json, scope \"country\": for each country, the daily top lists by country of the seven days are summed per article (views_ceil), keeping Wikipedia editions only; the 20 articles with most views are kept.",
     "Both lists leave out the main page and pages outside the main namespace (special pages, portals, talk and project pages), using each wiki's namespace names and aliases.",
     "observations.json, scope \"language\": weeklyViews holds each article's exact views (all access methods, user traffic, from the per-article pageviews endpoint) in the four weeks before the reference week and in the reference week, oldest first; baselineRatio is the last of them divided by the average of the four before, rounded to two decimals. Country lists have no daily series, so both are null there.",
-    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals."
+    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo, plus RB for Serbia and GZ for the Gaza Strip, older codes GDELT still uses): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals."
   ],
   "limitations": [
     "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",
@@ -81,16 +81,16 @@
     "Countries GDELT codes without an ISO match (FIPS codes GeoNames does not map) are left out."
   ],
   "counts": {
-    "observations": 2460,
+    "observations": 2549,
     "wikipediaLanguageArticles": 1500,
-    "wikipediaCountryArticles": 960,
+    "wikipediaCountryArticles": 1049,
     "wikipediaLanguages": 30,
-    "wikipediaCountries": 75,
-    "newsCountries": 233
+    "wikipediaCountries": 94,
+    "newsCountries": 231
   },
-  "contentSha256": "8d28c40ffd03887e78ce270b1b4a499ea44d275f55d0721d47ce835c2d922ce7",
-  "newsSha256": "c3ae89ada60f4b11adc255e7ba5ff4653740b8c773129c59d36d8246c4af5cb7",
-  "versionHash": "0f92f7d9b9a179e40fcfe73b235ef8526f1853b121fc18bac82baa72d9d583a9",
+  "contentSha256": "189ed1ab29554c73c1fbaabab442a05013c9b45dce65f18b64bb9c4c42497e03",
+  "newsSha256": "b26b8cc7adf2fbbf2f63de8687fca472029899b667230ab6ed3ea2fca11c0fc3",
+  "versionHash": "c6ad0ed7d4b6856c53cb956bea6581fcae996f25800fbaba4052fbf92a2f3358",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

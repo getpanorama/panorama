@@ -37,7 +37,7 @@ const cities = await loadCities("BR");
 const nihon = await getCountryName("JP", "ja");
 
 console.log(japan?.capital, usd?.rateSell, cities.length, nihon);
-// Tokyo 5.6797 5888 日本
+// Tokyo 5.68 (the latest rate in the snapshot) 5888 日本
 ```
 
 ES modules with top-level `await`: save as `index.mjs`. Records come frozen; sort a copy.
@@ -50,7 +50,7 @@ ES modules with top-level `await`: save as `index.mjs`. Records come frozen; sor
 | Names in 104 languages | `global/names` |
 | Capitals, population, neighbors | `global/facts` |
 | Week, clock, units, UN regions | `global/conventions` |
-| 172,388 places, 3,803 states | `global/cities/load` |
+| 172,581 places, 3,803 states | `global/cities/load` |
 | PTAX rates, 10 currencies | `economics/ptax` |
 | Brazilian area codes (DDD) | `brazil/area-codes` |
 | Brazilian biomes | `brazil/biomes` |

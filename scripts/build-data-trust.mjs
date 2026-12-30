@@ -24,7 +24,7 @@ const t = {
   title: "Data transparency",
   intro: `This page is generated from the manifests of the datasets the package ships, by \`scripts/build-data-trust.mjs\`, and a test checks that it matches the data. Nothing here is estimated: every number comes from each dataset's manifest. These are snapshots of a date, not real-time data; check the import date before use. Where each source comes from and the terms for reusing it are in [DATA-LICENSES.md](../DATA-LICENSES.md).`,
   verifyTitle: "Check it yourself",
-  verify: "Each dataset's `contentSha256` is the SHA-256 of the JSON of its records, in the order the package exports them. This snippet recomputes the PTAX hash; change the import to check another dataset (each section lists it).",
+  verify: "Each dataset's `contentSha256` is the SHA-256 of the JSON of its main record set, in the order the package exports it (each section names that export; other files, such as the PTAX history, have their own hashes in the manifest). This snippet recomputes the PTAX hash; change the import to check another dataset (each section lists it).",
   checks: "Before every version, CI and the release gate run `npm run data:validate` (hashes, counts, keys, coordinates, dates, licenses and rights of every dataset) and the full test suite. The changes in each version are in the [changelog](../CHANGELOG.md).",
   dataset: "Dataset", version: "Dataset version", imported: "Imported on", period: "Reference period",
   notApplicable: "not applicable", records: "Records", rights: "Rights review", reviewed: "reviewed on",

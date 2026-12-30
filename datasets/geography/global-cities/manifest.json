@@ -1,10 +1,10 @@
 {
   "id": "global-cities",
   "name": "GeoNames populated places: cities1000 extract",
-  "datasetVersion": "0.3.3",
+  "datasetVersion": "0.4.0",
   "createdAt": "2026-12-11T03:23:44.141Z",
-  "importedAt": "2026-12-24T04:33:02.770Z",
-  "sourceUpdatedAt": "Thu, 24 Dec 2026 02:47:37 GMT",
+  "importedAt": "2026-12-30T22:35:39.317Z",
+  "sourceUpdatedAt": "Wed, 30 Dec 2026 02:54:25 GMT",
   "referencePeriod": null,
   "sources": [
     {
@@ -15,9 +15,9 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
-      "sourceArchiveSha256": "9e7bf6587c4a2015c391463a8cb4af75a5c759bb015dcb96d328a4a15f073a4a",
-      "lastModified": "Thu, 24 Dec 2026 02:47:37 GMT",
-      "etag": "\"a9c3c2-663583af2bda3\""
+      "sourceArchiveSha256": "0a2c41c956fac6d3711014f71ee46d119136b916d15c749aae1bbfffa8ecdec8",
+      "lastModified": "Wed, 30 Dec 2026 02:54:25 GMT",
+      "etag": "\"a9e738-663d1064f2f1b\""
     },
     {
       "name": "GeoNames first-level administrative divisions",
@@ -28,8 +28,8 @@
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
       "sourceSha256": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813",
-      "lastModified": "Thu, 24 Dec 2026 02:47:37 GMT",
-      "etag": "\"247d0-663583af2c18b\""
+      "lastModified": "Wed, 30 Dec 2026 02:54:25 GMT",
+      "etag": "\"247d0-663d1064f3303\""
     },
     {
       "name": "GeoNames second-level administrative divisions",
@@ -39,9 +39,9 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "termsUrl": "https://www.geonames.org/export/",
       "attribution": "GeoNames geographical database, https://www.geonames.org/",
-      "sourceSha256": "5fb2703af6f0055f038922f54f6601c7fbedcb1b2c0631da4c233a6f12bcfea7",
-      "lastModified": "Thu, 24 Dec 2026 02:47:37 GMT",
-      "etag": "\"24360b-663583af2c18b\""
+      "sourceSha256": "51d82beb4c376a9f18054441da0892e227e54278289086db8b785d3dd950d01e",
+      "lastModified": "Wed, 30 Dec 2026 02:54:25 GMT",
+      "etag": "\"243728-663d1064f3303\""
     },
     {
       "name": "Wikidata ISO 3166-2 subdivision codes",
@@ -52,7 +52,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "attribution": "Wikidata, https://www.wikidata.org/",
-      "sourceSha256": "7f0105f2acd955ad5ab4507532caa3da7302c99805605cd3b0b503fe89278744"
+      "sourceSha256": "6f615a09e81895731d65f2f5e8220bb929bfa75ab72fe6570a8278700bb3288b"
     },
     {
       "name": "Wikidata facts",
@@ -89,7 +89,7 @@
         {
           "query": "countries",
           "querySha256": "8572598d54eab763a926a96e9c16617067010ef309422669b385fcdc80ba5a65",
-          "sha256": "a3ba0a8799706ae4b55900d93aea6dc14da7b8965b048baca169037e3dabcd3a"
+          "sha256": "5088d2a5c05254db86667b9f5c8a5f5d045b61abe1449d6e1c90ef4b95c961f6"
         },
         {
           "query": "candidates",
@@ -105,33 +105,33 @@
         {
           "query": "divisionsByIsoCode",
           "querySha256": "a1108d3e1273eb8cdb1b21a7fc498e81b1f26c6f718c6a2a57a7f1cb088ef10d",
-          "sha256": "96d637d9161189e460f67b5bfa4d69ff7991db0cc3e138341dcac00b3637788a"
+          "sha256": "fbe2695b469c71d75458fc521039922d192f6eeb21c9f1e7fdee772abbc3b003"
         },
         {
           "query": "candidates",
           "batch": "divisions",
           "querySha256": "8b905b07fd177be6933257b78fe6c07074668c4394b85be7be4be3c4de4bbd93",
-          "sha256": "83641059940e53b29130ac4bbc292cfc50969ad92d8a78664485279258dba21a"
+          "sha256": "b0753857d2c1c6fccea771fdc9a9b441cfa222d1c88bf441a581b7ede06230d1"
         },
         {
           "query": "capital",
-          "querySha256": "8191f38d1c693b40eb3a84f95c69e444f342355a619dbc90b08eabe88b78ba22",
-          "sha256": "3f83fb66f9885977bc4822a60ec417e692c13ddf446ee4e54cfa1b548ccae4bc"
+          "querySha256": "715e478bd0b7647125547670ed26ace8ce7557c711361f65bdb8684d042c2ce5",
+          "sha256": "c7903eee097c825b273be22534081ed04949714b26193e9906531825c8d78b85"
         },
         {
           "query": "demonym",
-          "querySha256": "5c7f23d1b38fdc0ce92c21fc9a0909391bf6fa92de1118b5fae88818241711e3",
-          "sha256": "3b66a513685c6d1717930346bc4da1fcc22916281efb02798370a6f4b3de4c39"
+          "querySha256": "c6f26f07b05efbbafcf9354219678106c5ba7642b7664e0c0e0354e1778851fb",
+          "sha256": "2cb1f797c430c2092c4a18855d68e60d8e508712078314c63ae24c9c688b201f"
         },
         {
           "query": "officialLanguage",
           "querySha256": "3d7ae5b9937cb5f6928d7a57943555b2dfd38692f35fb1d366f10021e8d95e68",
-          "sha256": "7594d1b48f1ff9300948a5acce45a3c98adae1f53bfa6fb73735fd8bec8edf2e"
+          "sha256": "c9cd9835d56d04ddbf220f0bddae8d3cb58ee83e1311a221ad6ab3c33c3dea87"
         },
         {
           "query": "drivingSide",
           "querySha256": "2c4636d53ab396087ef8c2e87eedfb58e6116089b69e044b2dce1eed6025aabc",
-          "sha256": "3d75c303f6106d6c10d0582c40d1965e3a472cade019c5d9e530048bd5e498d1"
+          "sha256": "8a221c810de9e9adfcf204a32ff1610ad95cfb64782a4a07cd9ff58adb5bb779"
         },
         {
           "query": "landlocked",
@@ -145,47 +145,47 @@
         },
         {
           "query": "population",
-          "querySha256": "cf8bb1e4da817b0408143d30d5b263c1c476a13dd369e346a4964ce673ecbb85",
-          "sha256": "b8b5cc181ba79df49dfdda1778e782ee2df6c715f91ff5a138512a1d86380942"
+          "querySha256": "4d0df44a442fea10598392f5f2f9c13fe184773f26650a1d62f77644a900c23c",
+          "sha256": "119d616c42dc5b549e6b203754daa0466622c20d5239badbaa42d838096d236e"
         },
         {
           "query": "area",
-          "querySha256": "08e8f90c1613ead67c4f58bdc16ccaed5a6e36255020d4e1c2d68d71279526c3",
-          "sha256": "9d7cba1cc93855a58d10ecd5f93ce40b59a1c47186db951e3d821a823fa08ca5"
+          "querySha256": "dff92b2ec7e24e6d28a37d30f58ce4bf049c7a1b772da915a478aae5f0f6ba5b",
+          "sha256": "20c59225f1b20a1705e794e5ebddbdc1cdea018acc2435bac2314275a5222c53"
         },
         {
           "query": "border",
-          "querySha256": "8501215a3e3ccaeee427fa23e5c8fea766eca65f0aa8c4e2b50a6059a1f02e5a",
-          "sha256": "ee747bd6ccb9752bbfced9f3ba9af7a2c61c33694717da27d5f635325f9b91af"
+          "querySha256": "8e1b4ca7456c12796c38979595fdbe9ac7bfcb82e9e302d62d4f1064d5c4c2ca",
+          "sha256": "19b248606fc32c3fa49fd7d98a782dda505443acc9ac1e00c380f9bbc19047bc"
         },
         {
           "query": "elevation",
           "querySha256": "27e0fa0936b8790f007f60f21634ddda75f286b8fd8da2e59e8cbb56ebbf5a4c",
-          "sha256": "f0881ea467f1e667d14a37aaccc638c34eba966850aa13d66a308b56b3e1d084"
+          "sha256": "181b2d6e26e38a26795a7fb58867eee19011aa13dfb2f3835c44ba3b56776bfb"
         },
         {
           "query": "labels",
           "batch": 0,
           "querySha256": "fdf21e43c086a011320c69f4d12267dca3eff92d7f695090b0de637d7af49137",
-          "sha256": "71f711f5ce444e9600df225ad9aec94fb4ed6bf594461d3ebb26300786b1c18b"
+          "sha256": "db84050844946def66f70ce3f28cb3abdca5fb3b2da789956eb3b2ed36230245"
         },
         {
           "query": "labels",
           "batch": 1,
-          "querySha256": "e8305a3ffe874dd96c6b3a5e78f1bd5a70191eb92b1d55ecd06754cc46277ab2",
-          "sha256": "8d6298b064eb13f01424152606451f50fcacaa357128cdf02cd202e3f5238930"
+          "querySha256": "0643d7bc50b574fab7ee8dd7fb14b10ac3d3cda71662bba710dd85d6f2012cdb",
+          "sha256": "a49f7897887617e4a9f1a6b896ae8def0e33065c61de3268135989bf52acd519"
         },
         {
           "query": "labels",
           "batch": 2,
-          "querySha256": "49daee1e61389d60f1188da940ef499519ba44e6fb660ce043a2dba0ca02b7b7",
-          "sha256": "f5d408ec4c47fe7ab46fd63da914dfaefc871c9c993100e4c775eaaf3167bcbd"
+          "querySha256": "4a63c5aa609138c2adb754b1494019599509414c15678e58d53e92e9cad57081",
+          "sha256": "ab339815017cb26c102d0b814b726dff28b5a9c1a93bf050be78dc379cb02660"
         },
         {
           "query": "labels",
           "batch": 3,
-          "querySha256": "cbabdb2bc5d13fec88f3733789c7849e093b6aae57a2dd01d18a38e94e9f9e7b",
-          "sha256": "0455741739c09ff995e5ac4e77a44f3aaef879bf061b5edd0a39df8b44449b02"
+          "querySha256": "6819d7d9febd1d6f9ef38ac5ac22cdf3764f4a28ea759cd4505c389781afc5d2",
+          "sha256": "a56de22cfabc0f0a37ce90575e2acced64a4bd9f65a7576d845bb963e08960bd"
         }
       ]
     },
@@ -205,7 +205,7 @@
     "Mapped GeoNames country ISO alpha-2 codes to Panorama country IDs; kept GeoNames IDs as external source IDs.",
     "Stored GeoNames first-level administrative divisions in divisions.json, keyed by the GeoNames code \"<ISO alpha-2>.<admin1 code>\" that cities reference through administrativeCodes.level1.",
     "Left out places GeoNames marks as abandoned, historical or destroyed (PPLQ, PPLH, PPLW, PPLCH).",
-    "Removed GeoNames duplicates: places with the same name, country, first-level division and population under two IDs keep only the higher-ranked feature (capital, division seat, plain place), then the lower ID; removedDuplicateSourceIds lists the IDs left out.",
+    "Removed GeoNames duplicates: places with the same name, country, first- and second-level division and population under two IDs, at most 10 km apart, keep only the higher-ranked feature (capital, division seat, plain place), then the lower ID; removedDuplicateSourceIds lists the IDs left out.",
     "Added administrativeLevel2Name from GeoNames admin2Codes: the name of the second-level division (municipality, county or district, depending on the country).",
     "Added isoCode to divisions: the ISO 3166-2 code (Wikidata P300) of the Wikidata item whose GeoNames ID (P1566) matches the division, when exactly one code of that item belongs to the division's country.",
     "Named BR-DF \"Distrito Federal\", its official name, where GeoNames has the English \"Federal District\"; every other division keeps the GeoNames name.",
@@ -229,74 +229,31 @@
     "Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.",
     "In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.",
     "In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.",
-    "Wikidata and Natural Earth facts: Wikidata coverage: 3658 of 3803 divisions have an item, 3228 a capital, 3241 an area and 3188 a population; 3090 have a neighbour list, 3036 a cross-border list and 3232 a coastal flag.",
+    "Wikidata and Natural Earth facts: Wikidata coverage: 3659 of 3803 divisions have an item, 3228 a capital, 3241 an area and 3188 a population; 3090 have a neighbour list, 3036 a cross-border list and 3232 a coastal flag.",
     "Wikidata and Natural Earth facts: The areas and populations of Brazilian states on Wikidata mostly cite the figures of Brazil's official statistics office, which Wikidata republishes under CC0; Panorama takes them from Wikidata only.",
     "Wikidata and Natural Earth facts: Wikidata's P47 can include borders across water and can miss some; it is used unchecked where Natural Earth cannot verify it. Natural Earth's adjacency follows its 1:10m polygons and boundary conventions, not a legal determination. Where Natural Earth draws different units than GeoNames (Kenya's former provinces, Nepal's former zones, Morocco's former regions, Vietnam's provinces before the 2025 merger), its polygons match nothing, and the cross-border lists of the divisions they touch are null.",
     "Wikidata and Natural Earth facts: coastal counts any outline near no other admin-1 polygon: the sea, the Caspian Sea (AZ.08, AZ.09, AZ.17, AZ.29, AZ.30, AZ.32, AZ.36, AZ.49, AZ.53, AZ.54, AZ.60, AZ.63, KZ.06, KZ.09, TM.02 of countries that are landlocked are coastal on it), and gaps Natural Earth leaves along wide rivers and estuaries (the District of Columbia reads as coastal from the Potomac and Anacostia). Small coasts under 1 km at 1:10m read as false; a longer minimum would drop real short coasts (Monaco, Gibraltar, Melilla).",
     "Wikidata and Natural Earth facts: Division populations and areas are Wikidata's latest figures, with mixed years and methods; they are not comparable as one series.",
     "Wikidata and Natural Earth facts: Where Wikidata has no item with the division's GeoNames ID, the Natural Earth polygon's item is used, and Natural Earth sometimes names a narrower unit (Monaco-Ville for the municipality of Monaco, the Gaza governorate for the Gaza Strip) or a city with the ISO code (Benghazi, Al Wakrah); its facts are that item's. Demonyms with two unqualified forms of the same rank stay empty (Espírito Santo: capixaba and espírito-santense).",
-    "Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 34 to 3645 of 3803 per locale, capitals in 8 to 3226, demonyms in 0 to 125; yue-Hans none."
+    "Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 34 to 3646 of 3803 per locale, capitals in 8 to 3226, demonyms in 0 to 125; yue-Hans none."
   ],
   "removedDuplicateSourceIds": [
-    "7987",
     "8729",
-    "110060",
-    "300258",
-    "305460",
     "311308",
-    "322557",
-    "404592",
-    "580994",
-    "624805",
     "691876",
-    "699430",
-    "713652",
-    "1332083",
-    "1335232",
-    "1431384",
-    "1688035",
     "1807104",
-    "1810671",
-    "1906153",
-    "2032051",
-    "2241372",
-    "2287981",
-    "2409215",
-    "2517349",
-    "2525725",
-    "2612022",
-    "2617176",
-    "2619221",
-    "2623628",
-    "2636826",
-    "2645411",
-    "2807214",
-    "3059436",
-    "3314017",
-    "4592487",
-    "4970940",
     "5048493",
-    "5098086",
     "5214810",
-    "5475668",
     "6244896",
-    "7261646",
-    "7262464",
-    "7315235",
-    "7900710",
     "8629790",
-    "10630881",
-    "11258566",
-    "11980175",
-    "13732293",
-    "13734198"
+    "11258566"
   ],
   "counts": {
-    "places": 172388,
+    "places": 172581,
     "countries": 246,
     "administrativeDivisions": 3803,
     "divisionsWithIsoCode": 3295,
-    "divisionsWithWikidataId": 3658,
+    "divisionsWithWikidataId": 3659,
     "divisionsWithCapitalId": 3228,
     "divisionsWithNeighbours": 3090,
     "divisionsWithCrossBorderNeighbours": 3036,
@@ -305,11 +262,11 @@
     "divisionsWithPopulation": 3188,
     "divisionNameLocales": 104
   },
-  "contentSha256": "f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a",
+  "contentSha256": "3ba4bd936b87a92e04ca96f36b8b6ba985028fd0f18052b509bee0a533ccbbf8",
   "divisionsSha256": "ac8bf0cff52f13336cd0cdc2864c84d3649402d275b7f02328580fbbb034b4ff",
-  "factsImportedAt": "2026-12-30T01:45:55.520Z",
-  "factsSha256": "2cdc547aff571590250823c02a04f9520881fc2ebbe66ce6fb91ab340fc42175",
-  "versionHash": "474c588bdcb5b4ea26780be482b2cb2dda633873957508983422774e4432a370",
+  "factsImportedAt": "2026-12-30T22:38:36.303Z",
+  "factsSha256": "667a8b6d236fc89f284abac01390697a9d7847b04a02b67de0338a664a5ee83b",
+  "versionHash": "360473c2e049f9105b0ac9784ec5da04f403656ec0f2ccbd5c9ab24de187e755",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",

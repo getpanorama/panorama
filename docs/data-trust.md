@@ -4,7 +4,7 @@ This page is generated from the manifests of the datasets the package ships, by 
 
 ## Check it yourself
 
-Each dataset's `contentSha256` is the SHA-256 of the JSON of its records, in the order the package exports them. This snippet recomputes the PTAX hash; change the import to check another dataset (each section lists it).
+Each dataset's `contentSha256` is the SHA-256 of the JSON of its main record set, in the order the package exports it (each section names that export; other files, such as the PTAX history, have their own hashes in the manifest). This snippet recomputes the PTAX hash; change the import to check another dataset (each section lists it).
 
 ```js
 import { createHash } from "node:crypto";
@@ -20,10 +20,10 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 ## Countries and areas: geographic reference
 
 - **Dataset:** `global-countries`
-- **Dataset version:** 0.7.0
+- **Dataset version:** 0.7.1
 - **Imported on:** 2026-12-30
 - **Reference period:** not applicable
-- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104, `countriesWithConventions` 250
+- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithConventions` 250, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104
 - **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
 - **Import:** `@getpanorama/data/global/countries`
 - **Content SHA-256:** `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218`
@@ -34,10 +34,10 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - [Natural Earth](https://www.naturalearthdata.com/): license [Public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 - [GeoNames](https://www.geonames.org/): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [Unicode CLDR](https://github.com/unicode-org/cldr-json/tree/49.0.0/cldr-json/cldr-localenames-full/main): license [Unicode License v3](https://www.unicode.org/license.txt).
-- [Twemoji flag graphics](https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - [IANA Time Zone Database](https://www.iana.org/time-zones): license [Public domain](https://data.iana.org/time-zones/tz-link.html).
 - [Wikidata facts](https://www.wikidata.org/): license [Creative Commons CC0 1.0 Universal (public domain dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
 - [Natural Earth admin-1 states and provinces](https://www.naturalearthdata.com/): license [Public domain](https://www.naturalearthdata.com/about/terms-of-use/).
+- [Twemoji flag graphics](https://github.com/jdecked/twemoji/tree/v17.0.3/assets/svg): license [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 **Known limitations**
 
@@ -54,25 +54,26 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
 - names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.
 - Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.
+- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
+- conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. 0 codes have no UN region (none); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.
 - Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 247 a population.
 - Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.
 - Wikidata and Natural Earth facts: landlocked is null where Wikidata does not class the country as landlocked and Natural Earth can tell neither way (none): Wikidata's class is incomplete, so null is not false.
 - Wikidata and Natural Earth facts: population is Wikidata's latest sourced figure (preferred, or normal with a reference), not always the one Wikidata ranks preferred; its year and method vary by country (census, estimate), so figures are not comparable as one series.
 - Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.
+- Wikidata and Natural Earth facts: officialLanguages include languages official in part of a country only, because Wikidata uses the same qualifier (P518) for regions (Belgium's three languages) and for single territories (Spanish in Puerto Rico): the United States lists Spanish, Hawaiian, Samoan, Chamorro and Carolinian, and not English, which Wikidata ranks deprecated at the federal level.
 - Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 3 to 240 countries, demonyms in 0 to 204, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; "ca-ES-valencia" has none of its own and uses Catalan's.
-- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
-- conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. 0 codes have no UN region (none); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.
 
 ## GeoNames populated places: cities1000 extract
 
 - **Dataset:** `global-cities`
-- **Dataset version:** 0.3.3
-- **Imported on:** 2026-12-24
+- **Dataset version:** 0.4.0
+- **Imported on:** 2026-12-30
 - **Reference period:** not applicable
-- **Records:** `places` 172,388, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295, `divisionsWithWikidataId` 3,658, `divisionsWithCapitalId` 3,228, `divisionsWithNeighbours` 3,090, `divisionsWithCrossBorderNeighbours` 3,036, `divisionsWithCoastal` 3,232, `divisionsWithArea` 3,241, `divisionsWithPopulation` 3,188, `divisionNameLocales` 104
+- **Records:** `places` 172,581, `countries` 246, `administrativeDivisions` 3,803, `divisionsWithIsoCode` 3,295, `divisionsWithWikidataId` 3,659, `divisionsWithCapitalId` 3,228, `divisionsWithNeighbours` 3,090, `divisionsWithCrossBorderNeighbours` 3,036, `divisionsWithCoastal` 3,232, `divisionsWithArea` 3,241, `divisionsWithPopulation` 3,188, `divisionNameLocales` 104
 - **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-23)
 - **Import:** `@getpanorama/data/global/cities`
-- **Content SHA-256:** `f3976716bdf147761ce21213467c56ba77ab7ccfd18b1c64a53aae67af602f1a`
+- **Content SHA-256:** `3ba4bd936b87a92e04ca96f36b8b6ba985028fd0f18052b509bee0a533ccbbf8`
 - **To recompute:** `cities` from `@getpanorama/data/global/cities`
 
 **Sources**
@@ -93,13 +94,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Division codes are GeoNames codes (BR.27 is São Paulo); isoCode holds the ISO 3166-2 code (BR-SP) where Wikidata links one, and is null otherwise, for example for territories without ISO subdivisions. Some cities carry a level-1 code with no matching division.
 - In the spreadsheets, sigla_uf and codigo_uf of a Brazilian state come from its ISO code and from the first two digits of the 7-digit municipality codes GeoNames gives its places (admin2; the prefix most of them share); GeoNames files a few places under another state's municipality code (Venda Nova do Imigrante, ES, under 3137700). The state rows also give regiao, the region the first digit of codigo_uf stands for.
 - In estados-e-provincias.csv, capital is the division's one place GeoNames marks as its seat (PPLA), or with none its one national capital (PPLC), with that place's coordinates; tem_a_capital_do_pais says whether the division holds a PPLC place; fusos_horarios lists the time zones of the division's places, most used first; for Brazil, ddds and municipios_com_ddd_segundo_a_anatel come from the br-area-codes snapshot (Anatel). A place GeoNames files under the wrong division or zone adds that zone to fusos_horarios (America/Santarem in Amazonas), and capital stays empty where GeoNames marks two seats or none.
-- Wikidata and Natural Earth facts: Wikidata coverage: 3658 of 3803 divisions have an item, 3228 a capital, 3241 an area and 3188 a population; 3090 have a neighbour list, 3036 a cross-border list and 3232 a coastal flag.
+- Wikidata and Natural Earth facts: Wikidata coverage: 3659 of 3803 divisions have an item, 3228 a capital, 3241 an area and 3188 a population; 3090 have a neighbour list, 3036 a cross-border list and 3232 a coastal flag.
 - Wikidata and Natural Earth facts: The areas and populations of Brazilian states on Wikidata mostly cite the figures of Brazil's official statistics office, which Wikidata republishes under CC0; Panorama takes them from Wikidata only.
 - Wikidata and Natural Earth facts: Wikidata's P47 can include borders across water and can miss some; it is used unchecked where Natural Earth cannot verify it. Natural Earth's adjacency follows its 1:10m polygons and boundary conventions, not a legal determination. Where Natural Earth draws different units than GeoNames (Kenya's former provinces, Nepal's former zones, Morocco's former regions, Vietnam's provinces before the 2025 merger), its polygons match nothing, and the cross-border lists of the divisions they touch are null.
 - Wikidata and Natural Earth facts: coastal counts any outline near no other admin-1 polygon: the sea, the Caspian Sea (AZ.08, AZ.09, AZ.17, AZ.29, AZ.30, AZ.32, AZ.36, AZ.49, AZ.53, AZ.54, AZ.60, AZ.63, KZ.06, KZ.09, TM.02 of countries that are landlocked are coastal on it), and gaps Natural Earth leaves along wide rivers and estuaries (the District of Columbia reads as coastal from the Potomac and Anacostia). Small coasts under 1 km at 1:10m read as false; a longer minimum would drop real short coasts (Monaco, Gibraltar, Melilla).
 - Wikidata and Natural Earth facts: Division populations and areas are Wikidata's latest figures, with mixed years and methods; they are not comparable as one series.
 - Wikidata and Natural Earth facts: Where Wikidata has no item with the division's GeoNames ID, the Natural Earth polygon's item is used, and Natural Earth sometimes names a narrower unit (Monaco-Ville for the municipality of Monaco, the Gaza governorate for the Gaza Strip) or a city with the ISO code (Benghazi, Al Wakrah); its facts are that item's. Demonyms with two unqualified forms of the same rank stay empty (Espírito Santo: capixaba and espírito-santense).
-- Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 34 to 3645 of 3803 per locale, capitals in 8 to 3226, demonyms in 0 to 125; yue-Hans none.
+- Wikidata and Natural Earth facts: Name coverage varies by locale: divisions named in 34 to 3646 of 3803 per locale, capitals in 8 to 3226, demonyms in 0 to 125; yue-Hans none.
 
 ## Banco Central do Brasil PTAX: daily closing rates over the last year
 
@@ -151,13 +152,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 ## Weekly trends: most read Wikipedia articles and news attention by country
 
 - **Dataset:** `weekly-trends`
-- **Dataset version:** 0.2.2
-- **Imported on:** 2026-12-24
-- **Reference period:** 2026-12-14 – 2026-12-20
-- **Records:** `observations` 2,460, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 960, `wikipediaLanguages` 30, `wikipediaCountries` 75, `newsCountries` 233
+- **Dataset version:** 0.2.3
+- **Imported on:** 2026-12-30
+- **Reference period:** 2026-12-21 – 2026-12-27
+- **Records:** `observations` 2,549, `wikipediaLanguageArticles` 1,500, `wikipediaCountryArticles` 1,049, `wikipediaLanguages` 30, `wikipediaCountries` 94, `newsCountries` 231
 - **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-23)
 - **Import:** `@getpanorama/data/trends`
-- **Content SHA-256:** `8d28c40ffd03887e78ce270b1b4a499ea44d275f55d0721d47ce835c2d922ce7`
+- **Content SHA-256:** `189ed1ab29554c73c1fbaabab442a05013c9b45dce65f18b64bb9c4c42497e03`
 - **To recompute:** `wikipediaTrends` from `@getpanorama/data/trends`
 
 **Sources**

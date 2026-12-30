@@ -45,6 +45,8 @@ jobs:
     steps:
       - name: Run from the release tag
         run: |
+          # The version reaches sed, awk and URLs below: accept only a plain semver.
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Not a version: $VERSION" >&2; exit 1; }
           if [ "$GITHUB_REF" != "refs/tags/v$VERSION" ]; then echo "Run this workflow from the tag v$VERSION, not from $GITHUB_REF." >&2; exit 1; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,7 +190,9 @@ jobs:
           jq -n --arg version "$VERSION" '{
             "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
             name: "io.github.getpanorama/data",
-            description: "Offline, versioned facts about countries, states, cities, names, currencies and Brazil.",
+            title: "Panorama",
+            description: "Offline, sourced data: countries, cities, time zones, names in 104 languages, BRL rates, EU regions",
+            websiteUrl: "https://getpanorama.github.io",
             repository: { url: "https://github.com/getpanorama/panorama", source: "github" },
             version: $version,
             packages: [{ registryType: "npm", identifier: "@getpanorama/data", version: $version, packageArguments: [{ type: "positional", value: "mcp" }], transport: { type: "stdio" } }]

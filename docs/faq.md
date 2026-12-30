@@ -1,66 +1,35 @@
 # Frequently asked questions
 
-## Does Panorama need network access at runtime?
+## Does Panorama work offline?
 
-No. `@getpanorama/data` ships its datasets with the package and makes no
-network calls at runtime. The bundled PTAX exchange rates are a snapshot
-of official BRL reference rates, not a live feed, so check the rate date
-when freshness matters.
+Yes, for lookups. The published package contains the data files, so once the package is installed, lookups run locally and do not call a Panorama API or any other network service. Network access is only needed to install or update the package. The datasets themselves are generated from external sources, and the refresh step that rebuilds them does fetch those sources, but that is maintainer tooling and not something an installed package does at runtime.
 
 ## Which JavaScript runtimes are supported?
 
-The package is ESM only, with no CommonJS build. Node 18.20 or later is
-supported for ESM `import`, and `require` works on Node 20.19 or later
-and 22.12 or later through Node's require of ES modules. Bun, Deno and
-edge runtimes are not tested. Browser use is through a bundler such as
-Vite, webpack or esbuild. There is no CDN build or browser global. See
-[public-api.md](./public-api.md) for the full runtime notes.
+The package is ESM only, with no CommonJS build. Node 18.20 or later is supported for ESM `import`, and `require` works on Node 20.19 or later and 22.12 or later through Node's require of ES modules. Bun, Deno and edge runtimes are not tested. Browser use is through a bundler such as Vite, webpack or esbuild. There is no CDN build or browser global. See [public-api.md](./public-api.md) for the full runtime notes.
 
 ## How do I keep my bundle small?
 
-Import from the narrow subpath you need instead of the package root. The
-root `@getpanorama/data` export re-exports every dataset, so a bundler
-cannot tree-shake it. For example, use `@getpanorama/data/global/countries`
-for countries, `@getpanorama/data/economics/currencies` for currencies and
-`@getpanorama/data/economics/ptax` for PTAX rates. The full subpath list
-is in [public-api.md](./public-api.md).
+Import from the narrow subpath you need instead of the package root. The root `@getpanorama/data` export re-exports every dataset, so a bundler cannot tree-shake it. For example, use `@getpanorama/data/global/countries` for countries, `@getpanorama/data/economics/currencies` for currencies and `@getpanorama/data/economics/ptax` for PTAX rates. The full subpath list is in [public-api.md](./public-api.md).
 
 ## How do I look up a country?
 
-Use `getCountryByAlpha2("BR")` from `@getpanorama/data/global/countries`.
-The country records include a `timeZones` field with IANA time zone names.
-There are no separate time zone helper functions and no offset
-calculation.
+Use `getCountryByAlpha2("BR")` from `@getpanorama/data/global/countries`. The country records include a `timeZones` field with IANA time zone names. There are no separate time zone helper functions and no offset calculation.
 
 ## How current is the data, and where does it come from?
 
-Each dataset records its sources and provenance. See
-[data-trust.md](./data-trust.md) for how sources are chosen and checked,
-and [VERSIONING.md](./VERSIONING.md) for how data updates are released.
+Each dataset records its sources and provenance. See [data-trust.md](./data-trust.md) for how sources are chosen and checked, and [VERSIONING.md](./VERSIONING.md) for how data updates are released and what counts as a breaking data change.
 
 ## How do I report incorrect data?
 
-Open an issue with the record you expected, the value Panorama returned,
-the package version, and a source that supports the correction. A source
-link makes data fixes much easier to verify and merge.
+Open an issue with the record you expected, the value Panorama returned, the package version, and a source that supports the correction. A source link makes data fixes much easier to verify and merge.
 
 ## Troubleshooting
 
-Before reporting a problem, check the README and `docs/` for the current
-entry points, then search existing issues. Include the package version,
-runtime version, bundler if any, import path, exact error text and a
-minimal code sample.
+Before reporting a problem, check the README and `docs/` for the current entry points, then search existing issues. Include the package version, runtime version, bundler if any, import path, exact error text and a minimal code sample.
 
-If types are missing, confirm you imported from a typed entry point, that
-TypeScript can resolve the package exports, and that your
-`moduleResolution` setting matches the README guidance.
-
-If a module is not found, confirm the package is installed and check the
-import path against the subpaths in [public-api.md](./public-api.md).
+If a module is not found, confirm the package is installed and check the import path against the subpaths in [public-api.md](./public-api.md).
 
 ## Support
 
-For usage questions, open an issue with a minimal reproduction. For data
-corrections, include the identifier queried, the value returned, the
-value expected and a source. For security issues, follow the process in
-the repository security policy rather than opening a public issue.
+For usage questions, open an issue with a minimal reproduction. For data corrections, include the identifier queried, the value returned, the value expected and a source. For security issues, follow the process in the repository security policy rather than opening a public issue.

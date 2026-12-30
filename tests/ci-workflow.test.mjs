@@ -388,6 +388,9 @@ test("publish.yml: the MCP Registry job runs only the pinned, verified publisher
   assert.match(job, /permissions:\n {6}id-token: write\n {4}env:/);
   assert.doesNotMatch(job, /checkout@|environment:|npm |secrets\.|releases\/latest/);
   assert.match(job, /MCP_PUBLISHER_VERSION: v\d+\.\d+\.\d+/);
-  assert.match(job, /cosign verify-blob --bundle/);
+  assert.match(job, /MCP_PUBLISHER_SHA256: [0-9a-f]{64}\n/);
+  assert.match(job, /sha256sum --check/);
+  // Only GitHub's own actions are allowed in this repository: a third-party action stops the whole workflow at startup.
+  assert.doesNotMatch(publish, /uses: (?!actions\/)/);
   assert.match(job, /\.\/mcp-publisher login github-oidc/);
 });

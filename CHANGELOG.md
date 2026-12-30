@@ -1,7 +1,12 @@
 # Changelog
 
-## 1.13.2
+## 1.13.3
 Listed in the official MCP Registry.
+
+- Release: 1.13.2 was tagged but never published: its Publish workflow used an action this repository does not allow and stopped at startup. 1.13.3 carries the same changes, with the MCP Registry publisher checked by SHA-256.
+
+## 1.13.2
+Not published (see 1.13.3).
 
 - MCP: the package declares its name in the official MCP Registry (`mcpName`: `io.github.getpanorama/data`), and each release is listed there after it reaches npm, so AI clients that browse the registry can find the server.
 

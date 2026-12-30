@@ -6,7 +6,7 @@ Yes, for lookups. The published package contains the data files, so once the pac
 
 ## Which JavaScript runtimes are supported?
 
-The package is ESM only, with no CommonJS build. Node 18.20 or later is supported for ESM `import`, and `require` works on Node 20.19 or later and 22.12 or later through Node's require of ES modules. Bun, Deno and edge runtimes are not tested. Browser use is through a bundler such as Vite, webpack or esbuild. There is no CDN build or browser global. See [public-api.md](./public-api.md) for the full runtime notes.
+The package is ESM only, with no CommonJS build. Node 18.20 or later is supported for ESM `import`, and `require` works on Node 20.19 or later and 22.12 or later through Node's require of ES modules. Bun, Deno and browsers work through a bundler such as Vite, webpack or esbuild; Cloudflare Workers has a size note. There is no CDN build or browser global. See [public-api.md](./public-api.md) for the full runtime notes.
 
 ## How do I keep my bundle small?
 

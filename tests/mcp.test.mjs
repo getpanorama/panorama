@@ -49,14 +49,27 @@ test("the MCP server negotiates the protocol and lists read-only tools with inpu
   for (const tool of tools) {
     assert.equal(tool.inputSchema.type, "object", tool.name);
     assert.equal(tool.annotations.readOnlyHint, true, tool.name);
+    assert.equal(tool.annotations.idempotentHint, true, tool.name);
+    assert.equal(tool.annotations.openWorldHint, false, tool.name);
     assert.ok(tool.description.length > 30, tool.name);
   }
   assert.deepEqual(byId.get(3).result, {});
 });
 
+test("the tool list and instructions stay within their byte budgets", async () => {
+  // Every client puts both into the model's context in every conversation: about 8 KB and 0.5 KB today (12.2 KB and
+  // 1 KB before they were tightened). Long caveats belong in the answers' notes, not in the descriptions.
+  const { byId } = await session([initialize, { jsonrpc: "2.0", id: 2, method: "tools/list" }]);
+  const toolsBytes = Buffer.byteLength(JSON.stringify(byId.get(2).result));
+  const instructionsBytes = Buffer.byteLength(byId.get(1).result.instructions);
+  assert.ok(toolsBytes <= 8800, `tools/list is ${toolsBytes} bytes`);
+  assert.ok(instructionsBytes <= 600, `instructions are ${instructionsBytes} bytes`);
+});
+
 test("an unknown protocol version gets the newest supported one", async () => {
-  const { byId } = await session([{ ...initialize, params: { ...initialize.params, protocolVersion: "1999-01-01" } }]);
-  assert.equal(byId.get(1).result.protocolVersion, "2025-06-18");
+  const { byId } = await session([{ ...initialize, params: { ...initialize.params, protocolVersion: "1999-01-01" } }, { ...initialize, id: 2, params: { ...initialize.params, protocolVersion: "2025-11-25" } }]);
+  assert.equal(byId.get(1).result.protocolVersion, "2025-11-25");
+  assert.equal(byId.get(2).result.protocolVersion, "2025-11-25");
 });
 
 test("audit 7: a client response is not answered, an empty batch gets one error, and cut lists say so", async () => {
@@ -169,6 +182,8 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.ok(news.data.countries[0].articles >= news.data.countries[1].articles && news.data.countries[0].countryName);
   assert.ok(news.data.countries.every((row) => !("countryId" in row)));
   assert.ok(data(14).data.articles.length > 0, "Brazil has a reading list");
+  assert.match(data(14).note, /no weeklyViews or baselineRatio/, "caveats travel in the answer, not in the tool description");
+  assert.match(portuguese.note, /weekly total/);
   const rising = data(15).data.countries.map((row) => row.baselineRatio);
   assert.deepEqual(rising, [...rising].sort((a, b) => (b ?? -1) - (a ?? -1)), "sort baselineRatio puts what stands out first");
   assert.deepEqual(data(16).data.states.map((state) => state.isoCode), ["BR-DF", "BR-GO"], "61 covers Goiás and the Federal District");

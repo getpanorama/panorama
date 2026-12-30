@@ -4,24 +4,24 @@
 // every answer carries its source and license.
 // Protocol: JSON-RPC 2.0, one message per line on stdin and stdout; logs go to stderr only.
 
-const supportedVersions = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const supportedVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const maxLimit = 200;
 const maxCodes = 300;
 
-const instructions = `Panorama: offline reference data with sources. Use these tools for facts about countries and territories (ISO codes, capital, currencies, languages, calling codes, Brazilian area codes (DDD), time zones, postal code formats; official languages, driving side, landlocked, highest point, population and demonym from Wikidata), their states and provinces (ISO 3166-2, capital, bordering states, coast, area, population; the biomes of Brazil's states), populated places over 1,000 inhabitants, country, currency and language names in 104 languages, Central Bank of Brazil PTAX exchange rates, the population of European NUTS 3 regions, and last week's trends: the most read Wikipedia articles by language and by country, and how much the news covered each country.
-The data is a dated snapshot, not live: each answer says when it was imported. Each answer includes "attribution" with a "cite" line: keep it when you publish the data. list_sources gives the full licenses, links and known limitations. Fields with no value are left out rather than sent as null.`;
+const instructions = `Panorama: offline reference data with sources: countries and territories, their states and provinces, places over 1,000 inhabitants, names in 104 languages, Brazilian area codes and biomes, Central Bank of Brazil PTAX rates, European NUTS 3 population, and last week's Wikipedia reading and news coverage.
+The data is a dated snapshot, not live: answers say when it was imported. Keep each answer's attribution "cite" line when you publish the data; list_sources gives licenses and known limitations. Fields with no value are left out.`
 
 const text = { type: "string" };
-const languageProperty = { type: "string", description: "BCP 47 language tag for names, such as \"pt-BR\", \"es\", \"ja\" or \"zh-TW\"." };
-const countryProperty = { type: "string", description: "ISO alpha-2 or alpha-3 code (\"BR\", \"BRA\"), ISO numeric code (\"076\") or an English or Portuguese name (\"Brazil\", \"Alemanha\")." };
-const limitProperty = { type: "integer", minimum: 1, maximum: maxLimit, description: `Most results to return (default 20, at most ${maxLimit}).` };
+const languageProperty = { type: "string", description: "BCP 47 tag for names (\"pt-BR\", \"ja\")." };
+const countryProperty = { type: "string", description: "ISO alpha-2, alpha-3 or numeric code, or English or Portuguese name." };
+const limitProperty = { type: "integer", minimum: 1, maximum: maxLimit, default: 20 };
 
 /** Tool definitions; `run` receives the arguments and the loaded API, and returns `{ data, datasets }`. */
 const tools = [
   {
     name: "get_country",
     title: "Country facts",
-    description: "Facts about one country or territory: ISO codes, capital, area, continent, currencies, languages, calling codes, top-level domain, postal code format, time zones, neighbors and flag; and from Wikidata, under \"facts\": the country's population with its year (facts.population: {value, year}), official languages, driving side, landlocked, highest point and demonym. \"capital\" is the GeoNames English name (\"Brasilia\"); facts.capitals gives it in the requested language (\"Brasília\"). \"neighbours\" lists land neighbours as {code, name}, named in the requested language; for their capitals, pass the codes to list_countries. Optionally the names in another language.",
+    description: "Facts about one country or territory: ISO codes, capital (GeoNames English name), area, continent, currencies, languages, calling codes, domain, postal format, time zones, flag, land neighbours {code, name}; under \"facts\" (Wikidata): population {value, year}, official languages, driving side, landlocked, highest point, demonym, capitals in the requested language. For neighbours' capitals, pass their codes to list_countries.",
     inputSchema: { type: "object", properties: { country: countryProperty, language: languageProperty }, required: ["country"] },
     async run({ country, language }, api) {
       const { record, error } = await findCountry(api, country);
@@ -39,8 +39,8 @@ const tools = [
   {
     name: "search_countries",
     title: "Search countries",
-    description: "Finds countries and territories by part of their name, in English or Portuguese, ignoring case and accents. Returns codes and names.",
-    inputSchema: { type: "object", properties: { query: { ...text, description: "Part of the name: \"guinea\", \"são tomé\"." }, limit: limitProperty }, required: ["query"] },
+    description: "Finds countries and territories by part of their name, in English or Portuguese, ignoring case and accents; returns codes and names.",
+    inputSchema: { type: "object", properties: { query: { ...text, description: "Part of the name." }, limit: limitProperty }, required: ["query"] },
     async run({ query, limit }, api) {
       const all = api.countries.searchCountries(query);
       const results = all.slice(0, clampLimit(limit)).map(summary);
@@ -51,18 +51,18 @@ const tools = [
   {
     name: "list_countries",
     title: "List countries",
-    description: "Lists countries and territories with their capital, optionally filtered by ISO codes, continent, currency, language or calling code, with names (and capitals) in a chosen language. Use it to answer questions such as \"which countries use the euro\", \"which countries share +1\" or, with the codes from get_country's neighbours, \"the capitals of Brazil's neighbours\". Shows 50 at a time; use offset for the rest.",
+    description: "Lists countries with their capital, filtered by ISO codes, continent, currency, language or calling code (\"which countries use the euro\", \"capitals of these neighbours\"), named in namesLanguage. Pages of 50: use offset.",
     inputSchema: {
       type: "object",
       properties: {
-        codes: { type: "array", items: text, description: "Only these countries: ISO alpha-2 or alpha-3 codes, such as [\"AR\", \"PY\"]." },
-        continent: { ...text, description: "Continent code (AF, AN, AS, EU, NA, OC, SA) or name in English or Portuguese (\"Europe\", \"América do Sul\")." },
-        currency: { ...text, description: "ISO 4217 currency code, such as \"EUR\"." },
-        language: { ...text, description: "Language code, such as \"pt\" or \"es\". GeoNames lists languages spoken in a country, not only official ones: \"es\" also lists Brazil and the United States." },
-        callingCode: { ...text, description: "Calling code, such as \"+1\" or \"351\"." },
+        codes: { type: "array", items: text, description: "ISO alpha-2 or alpha-3 codes." },
+        continent: { ...text, description: "AF, AN, AS, EU, NA, OC, SA, or English or Portuguese name." },
+        currency: { ...text, description: "ISO 4217 code." },
+        language: { ...text, description: "ISO 639 code; spoken, not only official." },
+        callingCode: { ...text, description: "\"+1\", \"351\"." },
         namesLanguage: languageProperty,
-        limit: { type: "integer", minimum: 1, maximum: 250, description: "Most countries to return (default 50, at most 250)." },
-        offset: { type: "integer", minimum: 0, description: "Countries to skip, for the next page (default 0)." },
+        limit: { type: "integer", minimum: 1, maximum: 250, default: 50 },
+        offset: { type: "integer", minimum: 0, default: 0 },
       },
     },
     async run({ codes, continent, currency, language, callingCode, namesLanguage, limit, offset }, api) {
@@ -106,10 +106,10 @@ const tools = [
   {
     name: "translate_names",
     title: "Names in another language",
-    description: "Names of countries (ISO alpha-2), currencies (ISO 4217) or languages (ISO 639) in 104 languages, from Unicode CLDR. Leave codes out to get every name of that kind.",
+    description: "Names of countries (ISO alpha-2), currencies (ISO 4217) or languages (ISO 639) in 104 languages, from Unicode CLDR.",
     inputSchema: {
       type: "object",
-      properties: { kind: { type: "string", enum: ["country", "currency", "language"] }, language: languageProperty, codes: { type: "array", items: text, description: "Codes to translate; all when omitted." } },
+      properties: { kind: { type: "string", enum: ["country", "currency", "language"] }, language: languageProperty, codes: { type: "array", items: text, description: "All when omitted." } },
       required: ["kind", "language"],
     },
     async run({ kind, language, codes }, api) {
@@ -135,13 +135,13 @@ const tools = [
   {
     name: "get_states",
     title: "States and provinces",
-    description: "First-level divisions of a country (states, provinces, regions) with their ISO 3166-2 codes where known (otherwise the GeoNames code, \"code\"), and from Wikidata and Natural Earth: capital, bordering divisions (by ISO code, or GeoNames code where there is none), whether it is coastal, area in km² and population with its year; for Brazil, each state's biomes. Optionally the names in another language. Shows 60 divisions at a time (most countries have fewer); use offset for the rest.",
+    description: "First-level divisions of a country (states, provinces, regions): ISO 3166-2 code (else GeoNames \"code\"), capital, bordering divisions, coastal, area km², population with year; for Brazil, biomes. Pages of 60: use offset.",
     inputSchema: {
       type: "object",
       properties: {
         country: countryProperty, language: languageProperty,
-        limit: { type: "integer", minimum: 1, maximum: 500, description: "Most divisions to return (default 60)." },
-        offset: { type: "integer", minimum: 0, description: "Divisions to skip, for the next page (default 0)." },
+        limit: { type: "integer", minimum: 1, maximum: 500, default: 60 },
+        offset: { type: "integer", minimum: 0, default: 0 },
       },
       required: ["country"],
     },
@@ -196,12 +196,12 @@ const tools = [
   {
     name: "get_area_codes",
     title: "Brazilian area codes (DDD)",
-    description: "Brazilian area codes (DDD) from Anatel: the states one code covers (code), or the codes used in a state (state). Pair it with the calling code +55. A few codes cover two states (61: Goiás and the Federal District). It does not map cities to codes: say so rather than guessing a city's code.",
+    description: "Brazilian area codes (DDD, Anatel): the states a code covers, or the codes of a state. Give code or state. It does not map cities to codes: say so rather than guess.",
     inputSchema: {
       type: "object",
       properties: {
-        code: { ...text, description: "Area code (\"11\", \"(61)\", \"+55 21\") or a whole Brazilian phone number (\"(21) 99999-0000\"). A number without + or 00 is read as Brazilian." },
-        state: { ...text, description: "Brazilian state: ISO 3166-2 code (\"BR-SP\"), abbreviation (\"SP\") or name (\"São Paulo\", \"Distrito Federal\"), ignoring case and accents." },
+        code: { ...text, description: "\"61\", \"+55 21\" or a whole phone number; without + or 00 it is read as Brazilian." },
+        state: { ...text, description: "\"SP\", \"BR-SP\" or name." },
       },
     },
     async run({ code, state }, api) {
@@ -234,13 +234,13 @@ const tools = [
   {
     name: "find_places",
     title: "Cities and places",
-    description: "Populated places of one country (over 1,000 inhabitants, plus division seats), largest first. Filter by part of the name, by state (ISO 3166-2 code or name) or by minimum population. Names are GeoNames English names (\"Munich\", \"Rome\"). Each place has name, state, municipality (the second-level division, left out where GeoNames has none), population, latitude, longitude and timezone, the IANA time zone (\"America/Sao_Paulo\"): use it for a city's time zone. With a state filter, state is given once on top.",
+    description: "Populated places of one country (over 1,000 inhabitants), largest first, by part of the name, state or minimum population, with state, municipality, population, coordinates and IANA timezone (use it for a city's time zone). Names are GeoNames English names (\"Munich\").",
     inputSchema: {
       type: "object",
       properties: {
         country: countryProperty,
-        name: { ...text, description: "Part of the place name, ignoring case and accents." },
-        state: { ...text, description: "State or province: ISO 3166-2 code (\"BR-SP\"), its abbreviation (\"SP\") or English name." },
+        name: { ...text, description: "Part of the name." },
+        state: { ...text, description: "ISO 3166-2 code, its suffix (\"SP\") or name." },
         minPopulation: { type: "integer", minimum: 0 },
         limit: limitProperty,
       },
@@ -287,13 +287,13 @@ const tools = [
   {
     name: "get_exchange_rates",
     title: "PTAX exchange rates",
-    description: "Central Bank of Brazil PTAX closing rates in Brazilian reais (BRL) for 10 currencies: the latest closing, or the daily history over the last year between two dates. There is no bulletin on weekends or Brazilian holidays. The latest closing is the newest in this snapshot, not necessarily today's rate: tell the user its referenceDate. Rates are reais per 1 unit of the currency (JPY is about 0.035); rateSell is the rate usually quoted. A history lists referenceDate, rateBuy and rateSell per day, oldest first, with a summary of the range (mean, min, max, first and last of rateSell and of rateBuy): use summary.rateSell.mean for \"the average dollar in January\" rather than adding the days yourself. To compare two days, ask for each with from equal to to. observationAt is Brasília local time, with no offset.",
+    description: "Central Bank of Brazil PTAX rates in reais per 1 unit of a currency: the latest closing in the snapshot (not necessarily today: give its referenceDate), or the daily history between from and to (last year; no weekends or Brazilian holidays) with a summary: use summary.rateSell.mean for a period average. rateSell is the usual quote; observationAt is Brasília time. For one day, from equals to.",
     inputSchema: {
       type: "object",
       properties: {
-        currency: { ...text, description: "ISO 4217 code: USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK or SEK. All when omitted (latest only)." },
-        from: { ...text, description: "First day of the history, YYYY-MM-DD." },
-        to: { ...text, description: "Last day of the history, YYYY-MM-DD." },
+        currency: { ...text, description: "USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK or SEK; all (latest only) when omitted." },
+        from: { ...text, description: "YYYY-MM-DD" },
+        to: { ...text, description: "YYYY-MM-DD" },
       },
     },
     async run({ currency, from, to }, api) {
@@ -335,14 +335,14 @@ const tools = [
   {
     name: "get_trends",
     title: "Weekly trends",
-    description: "What people read and what the news covered last week (a weekly snapshot; the answer gives the week). Wikipedia: the most read articles in a language edition (language) or among readers in a country (country). News: how much the news covered each country (GDELT events, articles and average tone, -10 negative to +10 positive), most covered first, or for one country. Rows carry five weeks, oldest first, the last being the week given in \"week\" (weeklyViews, weeklyArticles): the latest complete week in this snapshot, which may have ended days ago, so tell the user its dates. baselineRatio is that week divided by the average of the four before (3 means three times the usual; left out when there is nothing to compare with, as in country reading lists, which also have no weeklyViews). views is the source's total for the week and can differ slightly from the last weeklyViews value. Use sort \"baselineRatio\" to find what stands out rather than what is always big. Combine with the other tools, for example to compare what a country read with how much it was in the news.",
+    description: "Last week's trends (tell the user the week's dates). wikipedia: most read articles of a language edition or of readers in a country. news: GDELT coverage per country (events, articles, tone -10 to +10), or of one country. Rows carry five weeks, oldest first; baselineRatio is the last over the mean of the four before: sort by it to find what stands out.",
     inputSchema: {
       type: "object",
       properties: {
-        source: { type: "string", enum: ["wikipedia", "news"], description: "wikipedia: most read articles; news: news attention by country." },
-        language: { ...text, description: "For wikipedia: language edition, such as \"pt\", \"en\" or \"ja\"." },
-        country: { ...countryProperty, description: `${countryProperty.description} For wikipedia: what readers in that country read. For news: that country only.` },
-        sort: { type: "string", enum: ["views", "baselineRatio"], description: "views (default): most read or most covered first. baselineRatio: most above its usual level first; rows without a baseline go last." },
+        source: { type: "string", enum: ["wikipedia", "news"] },
+        language: { ...text, description: "Wikipedia edition (\"pt\")." },
+        country: { ...countryProperty, description: "Code or name. wikipedia: readers' country; news: that country only." },
+        sort: { type: "string", enum: ["views", "baselineRatio"], default: "views" },
         limit: limitProperty,
       },
       required: ["source"],
@@ -370,24 +370,25 @@ const tools = [
         const rows = trends.getCountryWikipediaTrends(record.codes.iso2);
         if (!rows.length) return notFound(`Wikimedia publishes no reading list for ${record.name} (too few readers to share it safely). Try a language edition instead.`);
         const { common, rows: articles } = hoist(order(rows).slice(0, max).map(article), ["project"]);
-        return { data: { week, country: summary(record), ...common, articles }, datasets: ["weekly-trends", "global-countries"] };
+        return { data: { week, country: summary(record), ...common, articles }, note: "Country reading lists have no weekly history: no weeklyViews or baselineRatio.", datasets: ["weekly-trends", "global-countries"] };
       }
       if (!language) return notFound(`Give a language (${trends.wikipediaTrendLanguages.join(", ")}) or a country.`);
       const rows = trends.getWikipediaTrends(language);
       if (!rows.length) return notFound(`No weekly list for the "${language}" Wikipedia. Editions: ${trends.wikipediaTrendLanguages.join(", ")}.`);
       const { common, rows: articles } = hoist(order(rows).slice(0, max).map(article), ["project"]);
-      return { data: { week, language: rows[0].language, ...common, articles }, datasets: ["weekly-trends"] };
+      // Said here rather than in the tool description, which every conversation carries.
+      return { data: { week, language: rows[0].language, ...common, articles }, note: "views is the source's weekly total and can differ slightly from the last weeklyViews value.", datasets: ["weekly-trends"] };
     },
   },
   {
     name: "get_region_population",
     title: "European regional population",
-    description: "Population on 1 January of European NUTS 3 regions (Eurostat; the year is in each answer): one region by NUTS code (\"PT11A\") or by name (\"Porto\"), or every region of a country, largest first. Covers the EU, EFTA and candidate countries.",
+    description: "Population on 1 January of European NUTS 3 regions (Eurostat; EU, EFTA and candidates): one region by code or name, or a country's regions, largest first.",
     inputSchema: {
       type: "object",
       properties: {
-        region: { ...text, description: "NUTS 3 code (\"DE212\") or part of the region name, ignoring case and accents." },
-        country: { ...countryProperty, description: `${countryProperty.description} NUTS country codes such as \"EL\" (Greece) work too.` },
+        region: { ...text, description: "NUTS 3 code (\"PT11A\") or part of the name, in the national language." },
+        country: { ...countryProperty, description: "ISO or NUTS code (\"EL\"), or name." },
         limit: limitProperty,
       },
     },
@@ -431,8 +432,8 @@ const tools = [
   {
     name: "list_sources",
     title: "Datasets and sources",
-    description: "The datasets behind these tools: what they hold, their sources, licenses, versions and import dates. Pass dataset (such as \"global-cities\") for the full license links, attribution texts and known limitations of one; without it, each dataset comes in short form.",
-    inputSchema: { type: "object", properties: { dataset: { ...text, description: "Dataset ID, such as \"global-countries\", \"bcb-ptax\" or \"weekly-trends\"; all, in short form, when omitted." } } },
+    description: "The datasets behind these tools: sources, licenses, versions and import dates. With dataset, one in full: license links, attribution and known limitations.",
+    inputSchema: { type: "object", properties: { dataset: { ...text, description: "Dataset ID (\"bcb-ptax\")." } } },
     async run({ dataset }, api) {
       const ids = api.catalog.listDatasets().map((item) => item.id);
       if (dataset !== undefined && !ids.includes(dataset)) return notFound(`No dataset "${String(dataset).slice(0, 60)}". Datasets: ${ids.join(", ")}.`);
@@ -634,7 +635,7 @@ export async function handleMcpMessage(message, api, version) {
     case "ping":
       return reply({});
     case "tools/list":
-      return reply({ tools: tools.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } })) });
+      return reply({ tools: tools.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema, annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false } })) });
     case "tools/call": {
       const name = message.params?.name;
       if (typeof name !== "string") return fail(-32602, "Invalid params: name must be a tool name");

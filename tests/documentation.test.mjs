@@ -15,13 +15,13 @@ const shipped = (path) => packageJson.files.some((entry) => !entry.startsWith("!
   && !packageJson.files.some((entry) => entry.startsWith("!") && under(path, entry.slice(1)));
 const documents = [...packageJson.files.filter((path) => path.endsWith(".md")), "docs/agents.md"];
 
-test("the README's list of what is inside matches the manifests", async () => {
+test("the README's table of what is inside matches the manifests", async () => {
   const readme = await read("README.md");
   const counts = async (path) => JSON.parse(await readFile(join(root, "datasets", path, "manifest.json"), "utf8")).counts;
   const number = (value) => value.toLocaleString("en-US");
-  // The "What's inside" list states the main counts.
+  // The "What's inside" table states the main counts, in rows narrow enough not to scroll sideways.
   const summary = readme.slice(readme.indexOf("## What's inside"), readme.indexOf("## Without writing code"));
-  assert.doesNotMatch(summary, /^\|/m, "README.md lists what is inside without a table, so nothing scrolls sideways");
+  for (const row of summary.split("\n").filter((line) => line.startsWith("|"))) assert.ok(row.length <= 60, `README.md table row too wide: ${row}`);
   assert.ok(summary.includes(`${number((await counts("geography/global-countries")).countriesOrAreas)} countries and territories`), summary);
   assert.ok(summary.includes(`${number((await counts("geography/global-cities")).places)} places`), summary);
   assert.ok(summary.includes(`${(await counts("economics/bcb-ptax")).currencies} currencies`), summary);
@@ -136,7 +136,7 @@ test("each English document keeps the shape of its Portuguese original and links
   }
 });
 
-test("the README example runs against the package and its dataset list matches the catalog", async () => {
+test("the README example runs against the package and names every dataset's import", async () => {
   const { listDatasets } = await import("@getpanorama/data");
   for (const file of ["README.md"]) {
     const readme = await read(file);
@@ -144,6 +144,6 @@ test("the README example runs against the package and its dataset list matches t
     const result = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", example], { timeout: 600_000, killSignal: "SIGKILL", cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, `${file}: ${result.stderr}`);
     assert.doesNotMatch(result.stdout, /undefined/, file);
-    for (const dataset of listDatasets()) assert.ok(readme.includes(`(\`${dataset.id}\`):`), `${file}: ${dataset.id}`);
+    for (const dataset of listDatasets()) assert.ok(readme.includes(`\`${dataset.packageSubpath.replace("@getpanorama/data/", "")}`), `${file}: ${dataset.id}`);
   }
 });

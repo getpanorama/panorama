@@ -1,37 +1,40 @@
 # Panorama (@getpanorama/data)
 
-> Offline, typed reference data for JavaScript and TypeScript: countries, states, cities, time zones and exchange rates. Each dataset records its source, import date, license, SHA-256 hash and limitations. No runtime dependencies and no network calls.
+> Offline, typed reference data for JavaScript and TypeScript: countries, states, cities, time zones and exchange rates. Each dataset records its source, import date, license, SHA-256 hash and limitations. No runtime dependencies, no network calls.
 
-Install: `npm install @getpanorama/data`. ES modules: `import` on Node.js 18.20 or later, `require()` on Node.js 20.19+ (20.x) or 22.12+ (also Bun, Deno and browsers through a bundler). Each dataset has its own import path; the root `@getpanorama/data` exports only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`).
+Install: `npm install @getpanorama/data`. ES modules on Node.js 18.20+; `require()` on 20.19+ (20.x) or 22.12+. Bun, Deno and bundlers work too. Each dataset has its own import path; the root exports only the catalog (`listDatasets`, `getDataset`, `getSchemaCatalog`).
 
-MCP server for AI assistants: `npx -y @getpanorama/data mcp` (stdio; tools get_country, search_countries, list_countries, translate_names, get_states, find_places, get_exchange_rates, get_trends, get_area_codes, get_region_population, list_sources). These are MCP tool names, not JavaScript exports: in code, use the functions listed under each dataset below. The MCP tools accept names such as "Brazil"; the JavaScript functions take codes.
+MCP server: `npx -y @getpanorama/data mcp` (stdio). Tools: get_country, search_countries, list_countries, translate_names, get_states, find_places, get_exchange_rates, get_trends, get_area_codes, get_region_population, list_sources. MCP tools accept names ("Brazil"); the JavaScript functions take codes.
 
-## Datasets
+## Import paths
 
-- `global-countries`: 250 countries and territories with ISO codes, capital, currencies, languages, time zones and flag. Import `@getpanorama/data/global/countries` (`getCountry`, `searchCountries`; `locale: "pt-BR"` gives Brazilian Portuguese names). Find countries by calling code or currency with `getCountriesByCallingCode("+351")` and `getCountriesByCurrency("EUR")` (territories included: `"EUR"` gives 37 entries, among them Réunion and the Åland Islands). `getCountry` takes codes only (ISO-2, ISO-3, numeric or Panorama ID); for a name, use `searchCountries("brasil")`. Record fields: `id` (`panorama:global:country:<uuid>`, not the ISO code), `name`, `codes.{iso2,iso3,isoNumeric}`, `capital` (English, a string), `currencies[{code,name}]`, `languages`, `timeZones`, `neighbourCodes`, `flagEmoji`, `flagImage` (the SVG is `@getpanorama/data/flags/<iso2>.svg`). Country, currency and language names in 104 languages, one file loaded at a time, in `@getpanorama/data/global/names`; every function there is async: `await getCountryName("DE", "ja")`, `await findCountryCodeByName("alemanha", "pt-BR")` (the locale is required), `await getCurrencyName("BRL", "ja")`, `await getLanguageName("pt", "es")`. Outlines for 175 at 1:110m in `@getpanorama/data/global/boundaries` (`getCountryBoundary`). Sources: Natural Earth, GeoNames, Unicode CLDR, IANA, Twemoji.
-- `global-cities`: 172,388 places (over 1,000 inhabitants, plus division seats; 99% of Brazilian municipalities) and 3,803 states, provinces and regions with ISO 3166-2 codes where Wikidata has one, from GeoNames and Wikidata. States and provinces: `@getpanorama/data/global/divisions` (`getAdministrativeDivisions("BR")`, `getAdministrativeDivision("SP", "BR")`: the state first, then the country; `getCityAdministrativeDivision(place)`, `searchAdministrativeDivisions("sao paulo", "BR")` by name), no places loaded; in the browser, `@getpanorama/data/global/divisions/load` (`await loadAdministrativeDivisions("BR")`) loads one country's states only. Places: `@getpanorama/data/global/cities/load` (`await loadCities("BR")`, one country at a time, by ISO code; a name such as `"Brazil"` gives `[]`; `await searchCities("BR", "campinas")` finds places by name; filter a state with `place.administrativeCodes.level1 === state.admin1Code`) or `@getpanorama/data/global/cities` (`getCitiesByCountry`; loads every place at once, about 110 MB in memory).
-- `bcb-ptax`: daily PTAX closing rates for 10 currencies over the last year, from the Central Bank of Brazil. Import `@getpanorama/data/economics/ptax` (`getCurrencyQuotes`, `getCurrencyQuoteHistory`). Rates are always in Brazilian reais per 1 unit of the currency (`getCurrencyQuotes("BRL")` is `[]`); there is no bulletin on weekends or Brazilian holidays, so a date with no bulletin gives `[]`; for the rate in force on a date, take the last closing up to it: `getCurrencyQuoteHistory("USD", { to: "2026-12-05" }).at(-1)`.
-- `weekly-trends`: one week's most read Wikipedia articles (50 per edition in 30 languages, up to 20 per country, for 75 countries) and news attention by country (GDELT events, articles and tone). Import `@getpanorama/data/trends` (`getWikipediaTrends("pt")`, `getCountryWikipediaTrends("BR")`, `getNewsAttention()`). One week per release, given in `weeklyTrendsManifest.referencePeriod` (it is not always the last complete week); cite the GDELT Project when using the news data.
-- Facts from Wikidata and Natural Earth: `@getpanorama/data/global/facts` (`getCountryFacts("BR")`: official languages, driving side, landlocked, highest point, population with its year; `await loadDivisionFacts("BR-SP")`: capital, bordering divisions, coastal, area, population). Their names (capitals, demonyms, highest points, divisions) are async functions of `@getpanorama/data/global/names`: `await getCountryCapitalNames("ZA", "en")`, `await getDemonym("BR", "pt-BR")`, `await getDivisionName("DE-BY", "pt-BR")`.
-- `br-biomes`: Brazil's six biomes and the states each lies in, compiled by hand from the official biome map (2019). Import `@getpanorama/data/brazil/biomes` (`getBiomesByState("MT")`, `getBiomeName("cerrado", "en")`).
-- `br-area-codes`: Brazil's 67 area codes (DDD) and the states each covers, from Anatel. Import `@getpanorama/data/brazil/area-codes` (`getStatesByAreaCode("61")`, `getAreaCodesByState("SP")`).
-- `eurostat-nuts3-population`: population of 1,338 NUTS 3 regions in 2025, from Eurostat. Import `@getpanorama/data/europe` (`getEuropeanRegionalPopulation`).
+- `@getpanorama/data/global/countries`: 250 countries and territories. `getCountry("BR", { locale: "pt-BR" })` takes codes only (ISO-2, ISO-3, numeric or Panorama ID); by name, `searchCountries("brasil")`. Also `getCountriesByCallingCode("+351")`, `getCountriesByCurrency("EUR")` (territories included). Fields: `id` (`panorama:global:country:<uuid>`, not the ISO code), `name`, `codes.{iso2,iso3,isoNumeric}`, `capital` (English string), `currencies[{code,name}]`, `languages`, `timeZones`, `neighbourCodes`, `flagEmoji`, `flagImage` (SVG at `@getpanorama/data/flags/<iso2>.svg`).
+- `@getpanorama/data/global/names`: country, currency and language names in 104 languages, plus capitals, demonyms and divisions; all async: `await getCountryName("DE", "ja")`, `await findCountryCodeByName("alemanha", "pt-BR")` (locale required), `getCurrencyName`, `getLanguageName`, `getCountryCapitalNames`, `getDemonym`, `getDivisionName("DE-BY", "pt-BR")`.
+- `@getpanorama/data/global/facts`: `getCountryFacts("BR")` (official languages, driving side, landlocked, highest point, population with year); `await loadDivisionFacts("BR-SP")` (capital, neighbors, coastal, area, population). From Wikidata and Natural Earth.
+- `@getpanorama/data/global/divisions`: 3,803 states and provinces, ISO 3166-2 where Wikidata has one. `getAdministrativeDivisions("BR")`, `getAdministrativeDivision("SP", "BR")` (state first), `searchAdministrativeDivisions("sao paulo", "BR")`, `getCityAdministrativeDivision(place)`. In the browser: `@getpanorama/data/global/divisions/load` (`await loadAdministrativeDivisions("BR")`).
+- `@getpanorama/data/global/cities/load`: 172,388 places (over 1,000 inhabitants plus division seats). `await loadCities("BR")` (ISO code; a name gives `[]`), `await searchCities("BR", "campinas")`. Filter by state with `place.administrativeCodes.level1 === state.admin1Code`. `@getpanorama/data/global/cities` (`getCitiesByCountry`) loads every place at once, about 110 MB.
+- `@getpanorama/data/global/boundaries`: outlines for 175 countries at 1:110m (`getCountryBoundary`).
+- `@getpanorama/data/economics/ptax`: Central Bank of Brazil PTAX closing rates, 10 currencies, last year. `getCurrencyQuotes("USD")`, `getCurrencyQuoteHistory`. Always reais per unit; no bulletin on weekends or holidays (`[]`). Rate in force on a date: `getCurrencyQuoteHistory("USD", { to: "2026-12-05" }).at(-1)`.
+- `@getpanorama/data/trends`: one week of most read Wikipedia articles (30 editions, 75 countries) and GDELT news attention. `getWikipediaTrends("pt")`, `getCountryWikipediaTrends("BR")`, `getNewsAttention()`. The week is `weeklyTrendsManifest.referencePeriod`. Cite the GDELT Project for news data.
+- `@getpanorama/data/brazil/area-codes`: 67 area codes (DDD), from Anatel. `getStatesByAreaCode("61")`, `getAreaCodesByState("SP")`.
+- `@getpanorama/data/brazil/biomes`: Brazil's six biomes by state. `getBiomesByState("MT")`, `getBiomeName("cerrado", "en")`.
+- `@getpanorama/data/europe`: population of 1,338 European regions (NUTS 3, 2025), from Eurostat. `getEuropeanRegionalPopulation`.
 
 ## Limitations
 
-- Dated snapshots, refreshed with each release; not real-time data.
-- Lookups that find nothing return `undefined` or `[]`. Records and the arrays returned are frozen: copy before sorting (`[...list].sort(…)`).
+- Dated snapshots, refreshed each release; not real-time.
+- No match returns `undefined` or `[]`. Records and arrays are frozen: copy before sorting (`[...list].sort(…)`).
 
 ## Licenses
 
-Code: Apache-2.0. Data keeps each source's terms: Natural Earth and IANA are public domain, GeoNames and Twemoji CC BY 4.0, Unicode CLDR Unicode License v3, Eurostat reuse policy with attribution, Wikimedia pageviews, Wikidata and the Panorama biome list CC0, Anatel public data with attribution, GDELT free use with a citation and link, and `bcb-ptax` ODbL 1.0 (share-alike). See DATA-LICENSES.md before redistributing data.
+Code: Apache-2.0. Data keeps each source's terms: Natural Earth and IANA public domain; GeoNames and Twemoji CC BY 4.0; Unicode CLDR Unicode License v3; Eurostat reuse with attribution; Wikimedia, Wikidata and the biome list CC0; Anatel with attribution; GDELT with citation and link; `bcb-ptax` ODbL 1.0 (share-alike). Read DATA-LICENSES.md before redistributing.
 
 ## Docs
 
 - README: https://github.com/getpanorama/panorama#readme
 - API reference: https://github.com/getpanorama/panorama/blob/main/docs/public-api.md
 - Recipes: https://github.com/getpanorama/panorama/blob/main/docs/recipes.md
-- CLI: https://github.com/getpanorama/panorama/blob/main/docs/cli.md
+- CLI and MCP: https://github.com/getpanorama/panorama/blob/main/docs/cli.md
 - Data transparency: https://github.com/getpanorama/panorama/blob/main/docs/data-trust.md
 - Rules for AI assistants: https://github.com/getpanorama/panorama/blob/main/docs/agents.md
-- Docs site (matches the latest release): https://getpanorama.github.io
+- Docs site (latest release): https://getpanorama.github.io

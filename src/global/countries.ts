@@ -111,6 +111,7 @@ export function getCountriesByCurrency(code: string, options: CountryQueryOption
     .filter((country) => country.currencies.some((currency) => currency.code === wanted))
     .map((country) => localizedCountry(country, (options ?? {}).locale)));
 }
-export { countries, countriesManifest } from "./country-data.js";
+export { countries } from "./country-data.js";
+export { countriesManifest } from "./country-manifest.js";
 export type { ContinentCode, CountryOrArea, GlobalDatasetManifest } from "./types.js";
 export type { DeepReadonly } from "../shared/immutable.js";

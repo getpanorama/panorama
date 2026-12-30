@@ -22,6 +22,7 @@
     "src/global/countries.ts",
     "src/global/boundaries.ts",
     "src/global/country-data.ts",
+    "src/global/country-manifest.ts",
     "src/global/country-records.json",
     "src/global/cities.ts",
     "src/global/divisions.ts",

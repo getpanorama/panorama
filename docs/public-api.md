@@ -41,6 +41,30 @@ For cities, use `global/cities/load`: `loadCities("BR")` loads one country only 
 
 `global/cities`, `global/divisions`, `europe` and `trends` also load the country catalog, to resolve `countryId` and codes; no subpath loads another domain's records. On Node.js, `@getpanorama/data/all` loads every dataset; in a bundler, the package declares `"sideEffects": false`, so only what you use from `all` is included.
 
+## Frameworks
+
+Checked with minimal projects on Next.js 16.5 and Vite 8.4, no configuration beyond what is shown.
+
+### Next.js (App Router)
+
+- A server component with `getCountry`, `await loadCities("BR")` and `await getCountryName("DE", "pt")`, a route handler with `loadCities`, and a client component that lists `countries` all build with `next build` (Turbopack, the default, and `--webpack`) and answer at runtime, with `next start` and with the standalone `server.js`.
+- Client: the page that lists `countries` loads about 38 KB gzipped more than an empty page. Only `global/countries` reaches the browser; places stay on the server.
+- Server: Next.js bundles the package by default, and each country's places becomes its own server chunk (246 files); a request reads only the country it asks for. With Turbopack, the page and the route handler each got their own copy: `.next` in the standalone output was 42 MB, 35 MB of it per-country chunks. With `--webpack` they share one copy (23 MB).
+- To keep one copy however many routes use places, leave the package out of the bundle:
+
+```js
+// next.config.mjs
+export default { output: "standalone", serverExternalPackages: ["@getpanorama/data"] };
+```
+
+- With that, the standalone output copies the package once (30 MB, every country's places file included, since `loadCities` can load any of them) and `.next` falls to about 2 MB; the whole standalone folder went from 77 MB to 66 MB. Do not exclude country files with `outputFileTracingExcludes`: `loadCities` would reject for those countries.
+
+### Vite
+
+- `vite build` with `getCountry` and `loadCities("BR")` emits 247 JavaScript files: the entry, about 44 KB gzipped, and one chunk per country (Brazil: about 190 KB gzipped). The browser downloads only the entry and Brazil; the other 18 MB on disk are never requested.
+- The warning about chunks over 500 kB refers to the largest countries' lazy chunks (the United States: about 1.7 MB, 550 KB gzipped).
+- The dev server (`vite`) pre-bundles the package and serves each country's chunk on demand; no `optimizeDeps` setting is needed.
+
 ## When another package fits better
 
 - Only a country's name in the user's language: `new Intl.DisplayNames(["pt-BR"], { type: "region" }).of("DE")` is built into browsers and Node.js and costs nothing. `global/names` gives the same names on every runtime, pinned to one CLDR release, and finds a code from a name.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.0
+A smaller footprint for AI assistants and Next.js, and shorter docs.
+
+- Docs: a minimal README with a narrow table of what's inside, and a link to the site's Explore page for looking up any country or Brazilian state without code.
+- Docs: shorter CLI guide (lookups first, then MCP, then export), llms.txt and AI guide; the spreadsheet notes (`downloads/LEIA-ME.md`) are now a short how-to in plain Portuguese, with the PTAX share-alike notice and the history file they were missing.
+- MCP: a leaner tool list. The `tools/list` answer falls from about 12.2 KB to 8 KB and the server instructions from 1 KB to 0.5 KB, which clients put into the model's context in every conversation. Descriptions keep what a model needs to choose a tool and its arguments; caveats about `get_trends` rows now come in the answer's `note`. Tool and argument names are unchanged, and a test keeps both within a byte budget.
+- MCP: every tool is also marked `idempotentHint: true`, next to `readOnlyHint: true` and `openWorldHint: false`, and paging arguments declare their `default` in the schema.
+- MCP: the server negotiates protocol version 2025-11-25, which it now offers as the newest, besides 2025-06-18, 2025-03-26 and 2024-11-05.
+- `global/countries` in a Next.js client component is about 38 KB gzipped instead of 72 KB with Turbopack, Next.js' default bundler, which kept the unused 75 KB dataset manifest next to the country records. The manifest now has its own module; `countriesManifest` is unchanged. Webpack, Vite and Bun were not affected.
+- Docs: a Frameworks section in the API reference with what was checked on Next.js 16.5 and Vite 8.4: client and server sizes, one server chunk per country, and `serverExternalPackages` to keep one copy of the places.
+
 ## 1.11.0
 
 Fixes from an independent audit: a lighter MCP server and root import, every country code form, lookups from the command line, safer CSV, and docs without wide tables.

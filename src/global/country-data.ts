@@ -2,8 +2,7 @@
 // country-records.json is countries.json without the values derived below (scripts/generate-city-modules.mjs writes
 // it): neighbour IDs were about a fifth of the gzipped bundle. A derived field holds 0 and keeps its key order.
 import countryRecordsJson from "./country-records.json" with { type: "json" };
-import countriesManifestJson from "../../datasets/geography/global-countries/manifest.json" with { type: "json" };
-import type { CountryOrArea, GlobalDatasetManifest } from "./types.js";
+import type { CountryOrArea } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 export type { DeepReadonly } from "../shared/immutable.js";
 
@@ -22,5 +21,5 @@ function expandCountries(records: CountryOrArea[]): CountryOrArea[] {
 
 /** Geography-only country snapshot; it has no dependency on World Bank records. */
 export const countries: DeepReadonly<CountryOrArea[]> = /* @__PURE__ */ freezeSnapshot(/* @__PURE__ */ expandCountries(countryRecordsJson as unknown as CountryOrArea[]));
-export const countriesManifest: DeepReadonly<GlobalDatasetManifest> = /* @__PURE__ */ freezeSnapshot(countriesManifestJson as GlobalDatasetManifest);
+export { countriesManifest } from "./country-manifest.js";
 export type { CountryOrArea, GlobalDatasetManifest } from "./types.js";

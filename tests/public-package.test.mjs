@@ -383,6 +383,13 @@ test("the compact country table expands to countries.json exactly, key order inc
   assert.ok(Object.isFrozen(countries[0].neighbourIds));
 });
 
+test("the country records module imports no manifest, so Turbopack does not ship it with getCountry", () => {
+  // Turbopack keeps every export of a module it includes; the manifest (75 KB) lives in country-manifest.js.
+  const source = readFileSync(join(output, "src/global/country-data.js"), "utf8");
+  assert.doesNotMatch(source, /manifest\.json/);
+  assert.match(readFileSync(join(output, "src/global/countries.js"), "utf8"), /export \{ countriesManifest \} from "\.\/country-manifest\.js"/);
+});
+
 test("root import loads no record snapshots; domain imports load only their own records", () => {
   assert.deepEqual(observedDataImports("@getpanorama/data"), []);
   const countries = observedDataImports("@getpanorama/data/global/countries");

@@ -1,10 +1,10 @@
 # Panorama for AI agents
 
-Panorama provides local snapshots of public data, with sources, reference dates and conditions of use. It is not a hosted service: it has no HTTP endpoints and no real-time data. It includes a local MCP server (`npx -y @getpanorama/data mcp`, see the [CLI](cli.md#use-with-ai-assistants-mcp)); otherwise the application that integrates the agent decides which functions to expose as tools.
+Panorama is local snapshots of public data, each with its source, date and license. No HTTP endpoints, no real-time data. Agents can use the local MCP server (`npx -y @getpanorama/data mcp`, [setup](cli.md#use-with-ai-assistants-mcp)) or call the functions directly.
 
 ## How to query
 
-The datasets, their import paths and record fields are listed in [llms.txt](../llms.txt); full contracts are in the [API reference](public-api.md). Without code, use the [CLI](cli.md) or the spreadsheets attached to each GitHub Release. A country, one of its states and that state's places:
+Import paths and fields: [llms.txt](../llms.txt). Full contracts: [API reference](public-api.md). Without code: the [CLI](cli.md) or the spreadsheets on each GitHub Release. A country, a state and its places:
 
 ```ts
 import { getCountry } from "@getpanorama/data/global/countries";
@@ -21,7 +21,7 @@ Records and arrays come frozen: copy before sorting (`[...cities].sort(…)`).
 
 ## Rules for reliable answers
 
-1. Return the result together with the source, the reference period and the limitations from the manifest.
+1. Give the source, reference period and limitations with the result.
 2. Don't present a snapshot as real-time data.
 3. A missing field is not zero. Relate records by ID, never by similar names.
 4. The Eurostat subset only has NUTS 3 population for 2025: it is not a time series, a map, or global coverage.

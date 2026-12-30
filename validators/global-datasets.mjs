@@ -148,8 +148,30 @@ if (Object.keys(namesByKind).length) {
   const loaders = await readFile(resolve(root, "src/global/country-name-loaders.ts"), "utf8").catch(() => null);
   if (loaders !== nameLoaderModule(nameLocales)) fail("src/global/country-name-loaders.ts is out of date; run npm run data:update:names");
 } else if (countryManifest.namesSha256) fail("manifest lists name files that are missing");
-const countryVersion = countryVersionHash({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256, namesSha256: countryManifest.namesSha256 ?? null, factsSha256: countryManifest.factsSha256 ?? null });
-if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images, the boundaries, the names and the facts");
+// CLDR conventions: one entry per country in record order, with the fields and values the importer writes.
+const conventionsPath = resolve(root, geography, "conventions.json");
+if (existsSync(conventionsPath)) {
+  const text = (await readFile(conventionsPath, "utf8")).trimEnd();
+  const conventions = JSON.parse(text);
+  if (countryManifest.conventionsSha256 !== createHash("sha256").update(text).digest("hex")) fail("conventions hash does not match manifest");
+  if (JSON.stringify(Object.keys(conventions)) !== JSON.stringify(countries.map((country) => country.codes.iso2))) fail("conventions.json must hold every country, in countries.json order; run npm run data:update:names");
+  if (countryManifest.counts.countriesWithConventions !== Object.keys(conventions).length) fail("conventions count does not match manifest");
+  const day = (value) => Number.isInteger(value) && value >= 1 && value <= 7;
+  const region = (value, pattern) => value === null || (pattern.test(value.code) && typeof value.name === "string" && value.name.trim() !== "");
+  for (const country of countries) {
+    const entry = conventions[country.codes.iso2];
+    if (JSON.stringify(Object.keys(entry)) !== JSON.stringify(["locale", "week", "hourCycle", "measurementSystem", "temperatureUnit", "paperSize", "region", "subregion", "currencyDigits"])
+      || !/^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$/.test(entry.locale) || !entry.locale.endsWith(`-${country.codes.iso2}`)
+      || !day(entry.week.firstDay) || !Array.isArray(entry.week.weekend) || !entry.week.weekend.length || !entry.week.weekend.every(day) || !day(entry.week.minimalDays)
+      || !["h11", "h12", "h23", "h24"].includes(entry.hourCycle) || !["metric", "US", "UK"].includes(entry.measurementSystem)
+      || !["celsius", "fahrenheit"].includes(entry.temperatureUnit) || !["A4", "US-Letter"].includes(entry.paperSize)
+      || !region(entry.region, /^(002|009|019|142|150)$/) || !region(entry.subregion, /^(\d{3}|QO)$/) || (entry.subregion && !entry.region)
+      || JSON.stringify(Object.keys(entry.currencyDigits)) !== JSON.stringify([...new Set(country.currencies.map((currency) => currency.code))])
+      || !Object.values(entry.currencyDigits).every((digits) => Number.isInteger(digits) && digits >= 0 && digits <= 4)) fail(`${country.codes.iso2}: malformed conventions`);
+  }
+} else if (countryManifest.conventionsSha256) fail("manifest lists conventions that are missing");
+const countryVersion = countryVersionHash({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256, namesSha256: countryManifest.namesSha256 ?? null, factsSha256: countryManifest.factsSha256 ?? null, conventionsSha256: countryManifest.conventionsSha256 ?? null });
+if (countryManifest.versionHash !== countryVersion) fail("dataset version hash must cover the records, the flag images, the boundaries, the names, the facts and the conventions");
 
 const cityIds = new Set();
 for (const city of cities) {

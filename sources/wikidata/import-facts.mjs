@@ -477,7 +477,7 @@ const divisionFiles = { facts: divisionFacts, names: divisionNameFiles };
 const countryFactsHash = countryFactsSha256(countryFiles);
 const divisionFactsHash = divisionFactsSha256(divisionFiles);
 const importedAt = new Date().toISOString();
-const newCountryVersion = countryVersionHash({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256 ?? null, namesSha256: countryManifest.namesSha256 ?? null, factsSha256: countryFactsHash });
+const newCountryVersion = countryVersionHash({ contentSha256: countryManifest.contentSha256, flagImageAssetsSha256: countryManifest.flagImageAssetsSha256 ?? null, boundariesSha256: countryManifest.boundariesSha256 ?? null, namesSha256: countryManifest.namesSha256 ?? null, factsSha256: countryFactsHash, conventionsSha256: countryManifest.conventionsSha256 ?? null });
 const newCitiesVersion = citiesVersionHash({ contentSha256: citiesManifest.contentSha256, divisionsSha256: citiesManifest.divisionsSha256, factsSha256: divisionFactsHash });
 const packageFiles = (manifest, files) => (manifest.packageFiles ? [...new Set([...manifest.packageFiles, ...files])] : manifest.packageFiles);
 const nextCountryManifest = {

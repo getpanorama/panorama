@@ -21,7 +21,7 @@ const tools = [
   {
     name: "get_country",
     title: "Country facts",
-    description: "Facts about one country or territory: ISO codes, capital (GeoNames English name), area, continent, currencies, languages, calling codes, domain, postal format, time zones, flag, land neighbours {code, name}; under \"facts\" (Wikidata): population {value, year}, official languages, driving side, landlocked, highest point, demonym, capitals in the requested language. For neighbours' capitals, pass their codes to list_countries.",
+    description: "Facts about one country or territory: ISO codes, capital (GeoNames English name), area, continent, currencies, languages, calling codes, domain, postal format, time zones, flag, land neighbours {code, name}; under \"facts\" (Wikidata): population {value, year}, official languages, driving side, landlocked, highest point, demonym, capitals in the requested language; under \"conventions\" (CLDR): UN region, likely locale, week (1 Mon to 7 Sun), hourCycle, units, paper size, currency digits. For neighbours' capitals, pass their codes to list_countries.",
     inputSchema: { type: "object", properties: { country: countryProperty, language: languageProperty }, required: ["country"] },
     async run({ country, language }, api) {
       const { record, error } = await findCountry(api, country);
@@ -33,7 +33,7 @@ const tools = [
       // neighbourIds repeat neighbourCodes as UUIDs; neighbours carry the code and a name the model can say.
       const { neighbourCodes, neighbourIds, ...rest } = record;
       const neighbours = await Promise.all((neighbourCodes ?? []).map(async (code) => ({ code, name: (language ? await api.names.getCountryName(code, language) : undefined) ?? api.countries.getCountry(code)?.name ?? code })));
-      return { data: { ...rest, neighbours, ...(language ? { localName, localNameLanguage: api.names.resolveCountryNameLocale(language) } : {}), facts: await countryFacts(api, record.codes.iso2, language ?? "en") }, datasets: ["global-countries"] };
+      return { data: { ...rest, neighbours, ...(language ? { localName, localNameLanguage: api.names.resolveCountryNameLocale(language) } : {}), facts: await countryFacts(api, record.codes.iso2, language ?? "en"), conventions: (await api.conventions()).getCountryConventions(record.codes.iso2) ?? null }, datasets: ["global-countries"] };
     },
   },
   {
@@ -51,12 +51,13 @@ const tools = [
   {
     name: "list_countries",
     title: "List countries",
-    description: "Lists countries with their capital, filtered by ISO codes, continent, currency, language or calling code (\"which countries use the euro\", \"capitals of these neighbours\"), named in namesLanguage. Pages of 50: use offset.",
+    description: "Lists countries with their capital, filtered by ISO codes, continent, UN M49 region or subregion, currency, language or calling code (\"which countries use the euro\", \"capitals of these neighbours\"), named in namesLanguage. Pages of 50: use offset.",
     inputSchema: {
       type: "object",
       properties: {
         codes: { type: "array", items: text, description: "ISO alpha-2 or alpha-3 codes." },
         continent: { ...text, description: "AF, AN, AS, EU, NA, OC, SA, or English or Portuguese name." },
+        unRegion: { ...text, description: "UN M49 region or subregion code: \"019\" Americas, \"005\" South America." },
         currency: { ...text, description: "ISO 4217 code." },
         language: { ...text, description: "ISO 639 code; spoken, not only official." },
         callingCode: { ...text, description: "\"+1\", \"351\"." },
@@ -65,13 +66,18 @@ const tools = [
         offset: { type: "integer", minimum: 0, default: 0 },
       },
     },
-    async run({ codes, continent, currency, language, callingCode, namesLanguage, limit, offset }, api) {
+    async run({ codes, continent, unRegion, currency, language, callingCode, namesLanguage, limit, offset }, api) {
       const digits = callingCode ? String(callingCode).replace(/\D/g, "").replace(/^00(?=\d)/, "") : "";
       // "+" or "abc" has no digits: without this it would filter nothing and list all 250 countries.
       if (callingCode !== undefined && String(callingCode).trim() && !digits) return notFound(`callingCode must contain digits, such as "+351" or "55" (got ${JSON.stringify(String(callingCode).slice(0, 40))}).`);
       const lang = language ? String(language).toLowerCase() : "";
       const continentCode = continent ? continentCodes[normalize(continent)] ?? String(continent).toUpperCase() : "";
       if (continentCode && !Object.values(continentCodes).includes(continentCode)) return notFound(`continent must be one of AF, AN, AS, EU, NA, OC or SA, or its name ("Europe", "América do Sul").`);
+      let inRegion;
+      if (unRegion !== undefined && String(unRegion).trim()) {
+        inRegion = new Set((await api.conventions()).getCountryCodesInRegion(String(unRegion).slice(0, 10)));
+        if (!inRegion.size) return notFound(`unRegion must be a UN M49 region or subregion code with countries in it, such as "019" (Americas), "005" (South America) or "155" (Western Europe); groupings such as "419" are not used.`);
+      }
       let wanted;
       if (Array.isArray(codes) && codes.length) {
         if (codes.length > maxCodes) return notFound(`At most ${maxCodes} codes per call (got ${codes.length}).`);
@@ -80,7 +86,7 @@ const tools = [
         if (unknown.length) return notFound(`Not ISO country codes: ${unknown.slice(0, 20).map((code) => JSON.stringify(code.slice(0, 20))).join(", ")}. Use alpha-2 ("AR") or alpha-3 ("ARG"); search_countries finds codes.`);
         wanted = new Set(found.map((country) => country.codes.iso2));
       }
-      const list = api.countries.countries.filter((country) => (!wanted || wanted.has(country.codes.iso2)) && (!continentCode || country.continent === continentCode)
+      const list = api.countries.countries.filter((country) => (!wanted || wanted.has(country.codes.iso2)) && (!inRegion || inRegion.has(country.codes.iso2)) && (!continentCode || country.continent === continentCode)
         && (!currency || country.currencies.some((entry) => entry.code === String(currency).toUpperCase()))
         && (!lang || country.languages.some((tag) => tag.toLowerCase() === lang || tag.toLowerCase().startsWith(`${lang}-`)))
         && (!digits || country.callingCodes.some((code) => code.replace(/\D/g, "") === digits || code.split("-")[0].replace(/\D/g, "") === digits)));
@@ -555,7 +561,7 @@ function invalidArguments(tool, args) {
 // The credit each dataset's terms ask for, in one line (DATA-LICENSES.md): CC BY sources are named with the license and
 // "adapted", ODbL with its name, GDELT with its link. Full licenses, URLs and changes are in list_sources.
 const cites = {
-  "global-countries": "GeoNames, https://www.geonames.org/ (CC BY 4.0); names from the Unicode CLDR Project, © Unicode, Inc. (Unicode License v3); Twemoji graphics © Twitter, Inc. and other contributors (CC BY 4.0); Made with Natural Earth; facts from Wikidata (CC0). Adapted by Panorama.",
+  "global-countries": "GeoNames, https://www.geonames.org/ (CC BY 4.0); names and conventions from the Unicode CLDR Project, © Unicode, Inc. (Unicode License v3); Twemoji graphics © Twitter, Inc. and other contributors (CC BY 4.0); Made with Natural Earth; facts from Wikidata (CC0). Adapted by Panorama.",
   "global-cities": "GeoNames, https://www.geonames.org/ (CC BY 4.0); Wikidata (CC0); Made with Natural Earth. Adapted by Panorama.",
   "bcb-ptax": "Banco Central do Brasil — PTAX, under the Open Database License (ODbL) 1.0. Adapted by Panorama.",
   "weekly-trends": "News event data from the GDELT Project, https://www.gdeltproject.org/; pageview data from the Wikimedia Foundation (CC0); FIPS to ISO country codes from GeoNames (CC BY 4.0). Adapted by Panorama.",
@@ -679,6 +685,7 @@ export async function createToolApi(load, eager = ["countries", "names", "catalo
     trends: once(() => load("src/trends/index.js")),
     areaCodes: once(() => load("src/brazil/area-codes.js")),
     facts: once(() => load("src/global/facts.js")),
+    conventions: once(() => load("src/global/conventions.js")),
     biomes: once(() => load("src/brazil/biomes.js")),
     europe: once(() => load("src/europe/index.js")),
   };

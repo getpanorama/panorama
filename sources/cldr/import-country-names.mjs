@@ -10,6 +10,7 @@ import { englishDisplayName, nameKinds, nameLoaderModule, nameLocales, namesSha2
 import { countryVersionHash } from "../shared/country-version.mjs";
 import { acquireTransactionalResourceLocks, createStagingDirectory, promoteDirectory, recoverDirectoryFor } from "../shared/transactional-directory.mjs";
 import { assertNotShrunk, fetchSource } from "../shared/fetch.mjs";
+import { conventions, regionParents } from "./conventions.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const datasetDir = resolve(root, "datasets/geography/global-countries");
@@ -51,12 +52,14 @@ const languageName = (code) => plainName(code) ?? plainName(code.split("-")[0]) 
 const localeUrl = (locale) => `${base}/cldr-json/cldr-localenames-full/main/${locale}/territories.json`;
 const localeResponses = {};
 const namesByLocale = {};
+let englishTerritories = null;
 const countries = JSON.parse(await readFile(resolve(datasetDir, "countries.json"), "utf8"));
 for (const locale of nameLocales) {
   const bytes = (await fetchSource(localeUrl(locale))).bytes;
   localeResponses[locale] = sha256(bytes);
   const localeTerritories = JSON.parse(bytes.toString("utf8"))?.main?.[locale]?.localeDisplayNames?.territories;
   if (!localeTerritories || typeof localeTerritories !== "object") throw new Error(`CLDR ${locale} territories.json has no territory names.`);
+  if (locale === "en") englishTerritories = localeTerritories;
   const names = {};
   for (const country of countries) {
     const name = localeTerritories[country.codes.iso2];
@@ -99,6 +102,26 @@ for (const locale of nameLocales) {
   if (Object.keys(languageNames).length < languageCodes.length * 0.4) throw new Error(`CLDR ${locale} names fewer than 40% of the languages.`);
   languageNamesByLocale[locale] = languageNames;
 }
+// Country conventions from CLDR supplemental data (cldr-core): week, hour cycle, units, paper size, UN M49 region,
+// most likely locale and currency digits, keyed by ISO alpha-2 code in record order.
+if (!englishTerritories) throw new Error("CLDR en territories are needed for the UN region names.");
+const supplementalUrl = (file) => `${base}/cldr-json/cldr-core/supplemental/${file}.json`;
+const supplementalFiles = ["weekData", "timeData", "measurementData", "likelySubtags", "currencyData", "territoryContainment"];
+const supplementalResponses = {};
+const supplemental = {};
+for (const file of supplementalFiles) {
+  const bytes = (await fetchSource(supplementalUrl(file))).bytes;
+  supplementalResponses[file] = { url: supplementalUrl(file), sha256: sha256(bytes) };
+  const value = JSON.parse(bytes.toString("utf8"))?.supplemental?.[file];
+  if (!value || typeof value !== "object") throw new Error(`CLDR supplemental ${file}.json has no ${file}.`);
+  supplemental[file] = value;
+}
+const conventionTables = { ...supplemental, parents: regionParents(supplemental.territoryContainment), regionNames: englishTerritories };
+const countryConventions = Object.fromEntries(countries.map((country) => [country.codes.iso2,
+  conventions(conventionTables, country.codes.iso2, [...new Set(country.currencies.map((currency) => currency.code))])]));
+const conventionsHash = sha256(JSON.stringify(countryConventions));
+const withoutRegion = Object.entries(countryConventions).filter(([, entry]) => !entry.region).map(([code]) => code);
+
 const namesByKind = { country: namesByLocale, currency: currencyNamesByLocale, language: languageNamesByLocale };
 const nameFilesSha256 = namesSha256(namesByKind);
 const oldManifest = JSON.parse(await readFile(resolve(datasetDir, "manifest.json"), "utf8"));
@@ -118,15 +141,15 @@ for (const country of countries) {
 assertNotShrunk("CLDR Portuguese country names", oldManifest.counts.cldrPortugueseNames ?? 0, named, 0.99);
 
 const contentSha256 = sha256(JSON.stringify(countries));
-const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null, boundariesSha256: oldManifest.boundariesSha256 ?? null, namesSha256: nameFilesSha256, factsSha256: oldManifest.factsSha256 ?? null });
+const versionHash = countryVersionHash({ contentSha256, flagImageAssetsSha256: oldManifest.flagImageAssetsSha256 ?? null, boundariesSha256: oldManifest.boundariesSha256 ?? null, namesSha256: nameFilesSha256, factsSha256: oldManifest.factsSha256 ?? null, conventionsSha256: conventionsHash });
 const oldVersionManifest = { ...oldManifest, contentSha256: oldManifest.versionHash ?? oldManifest.contentSha256 };
 const cldrSource = {
   name: "Unicode CLDR", version: cldrVersion,
   url: `https://github.com/unicode-org/cldr-json/tree/${cldrVersion}/cldr-json/cldr-localenames-full/main`,
   license: "Unicode License v3", licenseUrl: "https://www.unicode.org/license.txt",
   sourceLicenseUrl: `https://github.com/unicode-org/cldr-json/blob/${cldrVersion}/LICENSE`,
-  attribution: "Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3.",
-  responses: { territories: { url: namesUrl, sha256: sha256(namesBytes) }, languages: { url: languagesUrl, sha256: sha256(languagesBytes) }, aliases: { url: aliasesUrl, sha256: sha256(aliasesBytes) }, license: { url: licenseUrl, sha256: sha256(licenseBytes) }, territoriesByLocale: localeResponses, currenciesByLocale: currencyResponses, languagesByLocale: languageResponses },
+  attribution: "Country, currency and language names in many languages, and country conventions, from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3.",
+  responses: { ...supplementalResponses, territories: { url: namesUrl, sha256: sha256(namesBytes) }, languages: { url: languagesUrl, sha256: sha256(languagesBytes) }, aliases: { url: aliasesUrl, sha256: sha256(aliasesBytes) }, license: { url: licenseUrl, sha256: sha256(licenseBytes) }, territoriesByLocale: localeResponses, currenciesByLocale: currencyResponses, languagesByLocale: languageResponses },
 };
 const manifest = {
   ...oldManifest,
@@ -136,11 +159,12 @@ const manifest = {
   sources: (oldManifest.sources ?? []).some((source) => source.name === cldrSource.name)
     ? oldManifest.sources.map((source) => (source.name === cldrSource.name ? cldrSource : source))
     : [...(oldManifest.sources ?? []), cldrSource],
-  transformations: [...new Set([...(oldManifest.transformations ?? []).filter((line) => !line.startsWith("Added languageNamesPortuguese")), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.`])],
-  limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS") && !line.startsWith("Language name files leave out")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", `Language name files leave out rare languages CLDR does not name in that locale (${languageGap}).`])],
-  counts: { ...oldManifest.counts, cldrPortugueseNames: named, nameLocales: nameLocales.length, currencyNameCodes: currencyCodes.length, languageNameCodes: languageCodes.length },
+  transformations: [...new Set([...(oldManifest.transformations ?? []).filter((line) => !line.startsWith("Added languageNamesPortuguese")), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.`, "Wrote conventions.json from CLDR supplemental data, one entry per ISO alpha-2 code in record order, each value the territory's own or else CLDR's world default (001): locale is the likely subtags of und-<code> without the script where it is the language's usual one; week is weekData as Intl.Locale.prototype.getWeekInfo numbers it (1 Monday to 7 Sunday; weekend from weekendStart to weekendEnd); hourCycle is timeData's preferred symbol as an Intl hourCycle (h h12, H h23); measurementSystem and paperSize are measurementData's; temperatureUnit is fahrenheit where the temperature category (or else the measurement system) is US; region and subregion are the UN M49 continental region and subregion from territoryContainment without groupings, named in CLDR English; currencyDigits are currencyData's digits of each currency the record lists."])],
+  limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS") && !line.startsWith("Language name files leave out")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", `Language name files leave out rare languages CLDR does not name in that locale (${languageGap}).`, `conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. ${withoutRegion.length} codes have no UN region (${withoutRegion.join(", ") || "none"}); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.`])],
+  counts: { ...oldManifest.counts, cldrPortugueseNames: named, nameLocales: nameLocales.length, currencyNameCodes: currencyCodes.length, languageNameCodes: languageCodes.length, countriesWithConventions: Object.keys(countryConventions).length },
   namesSha256: nameFilesSha256,
-  packageFiles: [...new Set([...(oldManifest.packageFiles ?? []), ...Object.values(nameKinds).map((folder) => `${folder}/*.json`)])],
+  conventionsSha256: conventionsHash,
+  packageFiles: [...new Set([...(oldManifest.packageFiles ?? []), ...Object.values(nameKinds).map((folder) => `${folder}/*.json`), "conventions.json"])],
   versionHash,
   contentSha256,
 };
@@ -153,7 +177,9 @@ try {
     await mkdir(resolve(staged.stage, folder), { recursive: true });
     for (const [locale, names] of Object.entries(namesByKind[kind])) await writeFile(resolve(staged.stage, folder, `${locale}.json`), `${JSON.stringify(names)}\n`);
   }
+  await writeFile(resolve(staged.stage, "conventions.json"), `${JSON.stringify(countryConventions)}\n`);
   await writeFile(resolve(staged.stage, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  if (sha256((await readFile(resolve(staged.stage, "conventions.json"), "utf8")).trimEnd()) !== conventionsHash) throw new Error("Staged CLDR conventions do not match their hash.");
   const checked = JSON.parse(await readFile(resolve(staged.stage, "countries.json"), "utf8"));
   const checkedManifest = JSON.parse(await readFile(resolve(staged.stage, "manifest.json"), "utf8"));
   if (checkedManifest.contentSha256 !== sha256(JSON.stringify(checked)) || checked.filter((country) => country.names.cldrPortuguese).length !== checkedManifest.counts.cldrPortugueseNames) {

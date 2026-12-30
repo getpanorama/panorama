@@ -22,7 +22,7 @@ under the terms of their sources, listed in DATA-LICENSES.md.
 Data licenses, by dataset:
 - global-countries: Natural Earth (public domain), GeoNames (CC BY 4.0),
   Twemoji graphics (CC BY 4.0; "Twemoji graphics © Twitter, Inc. and other contributors"),
-  Unicode CLDR country, currency and language names (Unicode License v3,
+  Unicode CLDR country, currency and language names and country conventions (Unicode License v3,
   © Unicode, Inc.; notice in LICENSES/Unicode-3.0.txt), IANA tz time zones
   (public domain), Wikidata facts (CC0 1.0), Natural Earth admin-1 states and
   provinces (public domain).

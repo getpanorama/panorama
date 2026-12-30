@@ -1,8 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.13.0
+Country conventions from Unicode CLDR: week, clock, units, paper size and UN regions.
 
+- New `global/conventions`: how each country usually writes dates, times and measures, from Unicode CLDR. `getCountryConventions("BR")` gives the UN M49 region and subregion, the most likely locale (`"pt-BR"`), the first day of the week and the weekend (numbered like `Intl.Locale.prototype.getWeekInfo()`), the 12- or 24-hour clock as an Intl `hourCycle`, the measurement system, temperature unit, paper size and the decimal digits of each currency (`JPY` 0). `getCountryCodesInRegion("005")` lists the countries in a region or subregion. About 5 KB gzipped; no country records loaded.
+- MCP: `get_country` answers with the conventions, and `list_countries` filters by UN region or subregion (`unRegion: "005"`).
 - Docs: a Python example that prints one month of PTAX closing rates and the average selling rate, by [@FGCGDroid](https://github.com/FGCGDroid).
+- Spreadsheet: `paises-e-territorios.csv` gains the UN region and subregion, likely locale, first day of the week, weekend, clock, measurement system, temperature unit, paper size and currency digits, after the existing columns.
 
 ## 1.12.0
 A smaller footprint for AI assistants and Next.js, and shorter docs.

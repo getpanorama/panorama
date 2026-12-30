@@ -130,6 +130,43 @@ export interface CountryFacts {
   readonly population: DatedFigure | null;
 }
 
+/** A UN M49 region or subregion, with its CLDR English name. */
+export interface UnRegion {
+  /** The M49 code, e.g. "019" (Americas) or "005" (South America); CLDR's "QO" (Outlying Oceania) for Antarctica. */
+  readonly code: string;
+  /** The CLDR English name, e.g. "South America". */
+  readonly name: string;
+}
+
+/** A country's conventions from Unicode CLDR, from `@getpanorama/data/global/conventions`: common usage, not law. */
+export interface CountryConventions {
+  /** CLDR's most likely locale for the country, e.g. "pt-BR", "zh-Hant-TW"; one locale, not the list of languages used. */
+  readonly locale: string;
+  /** The calendar week, numbered as `Intl.Locale.prototype.getWeekInfo()` does: 1 is Monday, 7 Sunday. */
+  readonly week: {
+    /** First day of the week (7 in Brazil and the United States, 1 in most of Europe). */
+    readonly firstDay: number;
+    /** Weekend days, ascending ([6, 7] in most countries, [5, 6] in Israel). */
+    readonly weekend: readonly number[];
+    /** Minimal days in the first week of the year (4 is the ISO 8601 rule). */
+    readonly minimalDays: number;
+  };
+  /** The preferred clock, as an Intl `hourCycle`: "h12" (1:00 PM) or "h23" (13:00). */
+  readonly hourCycle: "h11" | "h12" | "h23" | "h24";
+  /** "metric" in most countries, "US" in the United States and Liberia, "UK" in the United Kingdom and Myanmar. */
+  readonly measurementSystem: "metric" | "US" | "UK";
+  /** The usual temperature unit. */
+  readonly temperatureUnit: "celsius" | "fahrenheit";
+  /** The usual paper size. */
+  readonly paperSize: "A4" | "US-Letter";
+  /** The UN M49 continental region (Africa, Americas, Asia, Europe, Oceania); null where CLDR places the code in none. */
+  readonly region: UnRegion | null;
+  /** The UN M49 subregion; null where CLDR places the code directly in a region or in none. */
+  readonly subregion: UnRegion | null;
+  /** Decimal digits of each currency the country uses, by ISO 4217 code ({ BRL: 2 }, { JPY: 0 }); {} where it lists none. */
+  readonly currencyDigits: Readonly<Record<string, number>>;
+}
+
 /** Facts about a first-level division from Wikidata (CC0) and Natural Earth, from `@getpanorama/data/global/facts`. */
 export interface DivisionFacts {
   /** The Wikidata item, e.g. "Q175" for São Paulo; null where none matches the GeoNames ID or ISO 3166-2 code. */

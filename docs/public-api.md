@@ -34,6 +34,7 @@ Install size is about 33 MB, most of it places and the names of states and provi
 - `loadDivisionFacts` alone: about 9 KB without the country facts, plus one country per call (Brazil: about 1 KB)
 - `global/names` facts: `getCountryCapitalNames` or `getHighestPointName`: about 6 KB, plus about 4 KB per language; `getDivisionName` or `getDivisionCapitalName`: about 7 KB, plus about 35 to 45 KB per language (every country's divisions at once); `getDemonym` (countries and divisions): about 11 KB, plus the files of what you ask for
 - `brazil/biomes`: about 4 KB, names in every language included
+- `global/conventions`: about 5 KB
 
 A bundler emits the per-country files of `global/cities/load` and `global/divisions/load` as separate chunks (about 475 files); the browser downloads only the countries you load, and warnings about large chunks refer to those lazy files. esbuild with `--splitting` also emits a chunk for every name file `global/names` can load (about 750 files, every language), even when you import only `getCountryName`; they stay on disk, and the browser downloads only the languages you call.
 
@@ -148,6 +149,10 @@ Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`
 
 `getCountryFacts(iso2)`: official languages, driving side, landlocked, highest point and elevation, population with its year, capital and Wikidata IDs (synchronous); `loadCountryDivisionFacts(iso2)` and `loadDivisionFacts(code)` (`"BR.27"` or `"BR-SP"`): capital, bordering divisions and their source, cross-border neighbours, coastal, area, population with its year (promises, one country per file). Country functions take the ISO alpha-2, alpha-3 or numeric code, like `global/names`. Names are in `global/names`. Data: Wikidata (CC0), Natural Earth admin-1.
 
+#### `@getpanorama/data/global/conventions`
+
+`getCountryConventions(iso2)`: UN M49 region and subregion, most likely locale, first day of the week and weekend, 12- or 24-hour clock, measurement system, temperature unit, paper size and the decimal digits of each currency; `getCountryCodesInRegion(m49)`: the countries in a region or subregion. Both synchronous; codes as in `global/facts`. Data: Unicode CLDR.
+
 #### `@getpanorama/data/brazil/biomes`
 
 `getBiomesByState(state)`, `getBiome(idOrName)`, `getStateBiomes(state)`, `getBiomeName(biome, locale)`, `biomes`, `stateBiomes`, `biomesManifest`: the six biomes and the states each lies in. Data: Panorama (manually compiled, CC0), Wikidata names.
@@ -160,7 +165,7 @@ Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`
 
 ### Types
 
-The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` from `global/cities` or `global/cities/load`, `AdministrativeDivision` from `global/divisions` or `global/divisions/load`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends`, `AreaCode`/`AreaCodeState` from `brazil/area-codes`, `CountryFacts`/`DivisionFacts`/`DatedFigure` from `global/facts` and `Biome`/`BiomeId`/`StateBiomes` from `brazil/biomes`.
+The subpaths export the types of their functions and records: `CountryOrArea`/`GlobalDatasetManifest` from `global/countries`, `CountryBoundary` from `global/boundaries`, `GlobalCity` from `global/cities` or `global/cities/load`, `AdministrativeDivision` from `global/divisions` or `global/divisions/load`, `CurrencyQuote` from `economics/ptax`, `CountryNames` from `global/names`, the regional types from `europe`, `WikipediaTrend`/`NewsAttention` from `trends`, `AreaCode`/`AreaCodeState` from `brazil/area-codes`, `CountryFacts`/`DivisionFacts`/`DatedFigure` from `global/facts`, `CountryConventions`/`UnRegion` from `global/conventions` and `Biome`/`BiomeId`/`StateBiomes` from `brazil/biomes`.
 
 Every subpath that returns records (all but the root, `catalog` and `global/names`) also exports `DeepReadonly`, so you can annotate frozen records: `const city: DeepReadonly<GlobalCity> = …`. Fields that are always present are typed as such: `timeZones` and `languageNamesPortuguese` on countries are arrays (possibly empty), and `timezone` on places is a string. `getDataset` suggests the dataset IDs (`PublicDatasetId`) and still accepts any string.
 
@@ -275,6 +280,29 @@ await getLanguageName("pt-BR", "es"); // "portugués": a tag uses its base langu
 - `getCityAdministrativeDivision(city)` returns the state or province of a place; `getAdministrativeDivision` takes the ISO 3166-2 code (`"BR-SP"`), the abbreviation with the country (`"SP", "BR"`) or the GeoNames code (`"BR.27"`).
 - **Search by name:** `searchAdministrativeDivisions("sao paulo", "BR")` and `await searchCities("BR", "campinas")` ignore case, accents and apostrophes, put a state typed by its abbreviation first ("SP" is São Paulo, not Espírito Santo), and read a hyphen or extra spaces as one space ("saint denis" finds Saint-Denis). Divisions rank like `searchCountries`: the exact name, then names that start with the query, then a word that starts with it, then any match. Places rank the exact name first, then a word that starts with the query ("paulo" finds São Paulo), then any match; within each, larger places first and neighborhoods (`PPLX`) last. Names are GeoNames' English or local names as GeoNames has them: "Munich" finds München, "munchen" does not.
 - `searchCities` takes `{ division }` as the division's GeoNames `code` (`"BR.27"`, or `"27"` within that country), its ISO 3166-2 code (`"BR-SP"`) or the ISO code without the country (`"SP"`). Another country's code, an unknown code, or a short code that is GeoNames' for one division and ISO's for another (in Japan, `"13"` is GeoNames' Hyōgo and ISO's Tokyo) rejects with `RangeError`: pass the full code.
+
+## Conventions from Unicode CLDR
+
+`@getpanorama/data/global/conventions` tells how people in a country usually write dates, times, numbers and measures, from the Unicode CLDR supplemental data, the same data browsers use for `Intl`. Use it to set a date picker's first day, a form's default units or paper size, or to group a country list by UN region, without a locale string.
+
+```ts
+import { getCountryCodesInRegion, getCountryConventions } from "@getpanorama/data/global/conventions";
+
+getCountryConventions("BR");
+// { locale: "pt-BR", week: { firstDay: 7, weekend: [6, 7], minimalDays: 1 }, hourCycle: "h23",
+//   measurementSystem: "metric", temperatureUnit: "celsius", paperSize: "A4",
+//   region: { code: "019", name: "Americas" }, subregion: { code: "005", name: "South America" }, currencyDigits: { BRL: 2 } }
+getCountryConventions("US")?.paperSize; // "US-Letter"
+getCountryConventions("JP")?.currencyDigits; // { JPY: 0 }
+getCountryCodesInRegion("005"); // ["AR", "BO", "BR", ...] (16 codes)
+new Intl.NumberFormat(getCountryConventions("CH")?.locale, { style: "currency", currency: "CHF" }).format(5); // "CHF 5.00"
+```
+
+- **Days** are numbered as `Intl.Locale.prototype.getWeekInfo()` numbers them: 1 is Monday, 7 Sunday. `weekend` is [6, 7] in most countries, [5, 6] in Israel and [7] in India.
+- **`hourCycle`** is an Intl value: "h12" (1:00 PM) or "h23" (13:00). Pass it to `Intl.DateTimeFormat`.
+- **Regions** are the UN M49 continental regions (Africa 002, Americas 019, Asia 142, Europe 150, Oceania 009) and their subregions, named in English. Groupings such as Latin America (419) or the European Union are not used. Antarctica's subregion is CLDR's "QO" (Outlying Oceania), not an M49 code.
+- **`locale`** is CLDR's single most likely locale, not the list of languages spoken (that is `languages` in `global/countries`, and official languages are in `global/facts`). Where CLDR has no entry for the country, it is English with the country's code, as CLDR's own rule does ("en-GB", "en-AQ").
+- These are common usage, not law: many people in the United Kingdom use metric units, and many offices in Brazil use other paper sizes.
 
 ## Facts from Wikidata and Natural Earth
 

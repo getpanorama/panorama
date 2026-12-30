@@ -13,11 +13,17 @@ const columns = [
   // Wikidata and Natural Earth facts (facts.json and fact-names/pt.json), added after the original columns.
   "capital_em_portugues", "gentilico", "idiomas_oficiais", "codigos_idiomas_oficiais", "mao_de_direcao", "sem_saida_para_o_mar",
   "ponto_mais_alto", "altitude_do_ponto_mais_alto_m", "populacao_wikidata", "ano_da_populacao_wikidata", "id_wikidata",
+  // Unicode CLDR conventions (conventions.json), added after the facts. UN region names are CLDR's English ones.
+  "regiao_onu", "sub_regiao_onu", "codigo_regiao_onu", "codigo_sub_regiao_onu", "locale_provavel", "primeiro_dia_da_semana",
+  "fim_de_semana", "relogio", "sistema_de_medidas", "unidade_de_temperatura", "tamanho_do_papel", "casas_decimais_da_moeda",
 ];
 
 // Text cells that start like a formula get a leading apostrophe; the postal format ("@@ ##") is a code that starts
 // with "@" on purpose and stays as it is. No row needs the guard today: it is there for names GeoNames users can edit.
 const codeColumns = new Set(["formato_codigo_postal", "padrao_codigo_postal"]);
+// Region codes keep their zeros only as text: "005" is South America, not 5.
+const weekdayNames = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"];
+const measurementNames = { metric: "métrico", US: "americano", UK: "britânico" };
 
 function quote(value, column) {
   if (value === null || value === undefined) return "";
@@ -48,10 +54,10 @@ const listItem = (name) => (typeof name === "string" ? name.replaceAll(", ", " "
 /**
  * @param countries the countries.json records
  * @param currencyNames Portuguese currency names by ISO 4217 code (currency-names/pt.json); English names when omitted
- * @param facts `{ facts, names, languageNames }`: facts.json, fact-names/pt.json and language-names/pt.json; the fact
- *   columns are empty without them
+ * @param facts `{ facts, names, languageNames, conventions }`: facts.json, fact-names/pt.json, language-names/pt.json and
+ *   conventions.json; the fact and convention columns are empty without them
  */
-export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {} } = {}) {
+export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, conventions = {} } = {}) {
   const position = new Map(countries.map((country, index) => [country.codes.iso2, index]));
   const [capitalNames, demonyms, peaks] = ["capital", "demonym", "highestPoint"].map((kind) => expandSparse(names[kind]));
   const factColumns = (country) => {
@@ -64,6 +70,16 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
       fact.officialLanguages.map((code) => listItem(languageNames[code] ?? code)), fact.officialLanguages,
       fact.drivingSide === "right" ? "direita" : fact.drivingSide === "left" ? "esquerda" : null, yesNo(fact.landlocked),
       fact.highestPoint ? peaks[index] : null, fact.highestPoint?.elevationM, fact.population?.value, fact.population?.year, fact.wikidataId,
+    ];
+  };
+  const conventionColumns = (country) => {
+    const entry = conventions[country.codes.iso2];
+    if (!entry) return Array.from({ length: 12 }, () => null);
+    return [
+      entry.region?.name, entry.subregion?.name, entry.region?.code, entry.subregion?.code, entry.locale, weekdayNames[entry.week.firstDay - 1],
+      entry.week.weekend.map((day) => weekdayNames[day - 1]), entry.hourCycle === "h12" || entry.hourCycle === "h11" ? "12 horas" : "24 horas",
+      measurementNames[entry.measurementSystem], entry.temperatureUnit === "fahrenheit" ? "Fahrenheit" : "Celsius",
+      entry.paperSize === "US-Letter" ? "Carta (US Letter)" : "A4", Object.entries(entry.currencyDigits).map(([code, digits]) => `${code} ${digits}`),
     ];
   };
   // The library's pt-BR rule (getCountry with locale "pt-BR"): CLDR, unless CLDR uses a disambiguation form.
@@ -89,6 +105,7 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
     neighbours(country).length, country.currencies.map((currency) => currency.code), country.languages,
     country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.geoNamesId, country.id,
     ...factColumns(country),
+    ...conventionColumns(country),
   ]);
   return `\ufeff${[columns.map((column) => quote(column)).join(";"), ...rows.map((row) => row.map((value, index) => quote(value, columns[index])).join(";"))].join("\r\n")}\r\n`;
 }

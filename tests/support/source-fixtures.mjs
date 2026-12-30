@@ -108,10 +108,12 @@ export function cldrRoutes(countries, license) {
     { match: ["cldr-localenames-full/main/pt/languages.json"], body: JSON.stringify({ main: { pt: { localeDisplayNames: { languages: ptLanguages } } } }) },
     { match: ["cldr-core/supplemental/aliases.json"], body: JSON.stringify({ supplemental: { metadata: { alias: { languageAlias: cldrLanguageAliases } } } }) },
     { match: ["cldr-json/", "/LICENSE"], body: license },
-    // The other locales' names, as the committed name files hold them.
+    // The other locales' names, as the committed name files hold them; English also names the UN regions.
     ...Object.entries(committedNames("names")).filter(([locale]) => locale !== "pt").map(([locale, names]) => ({
-      match: [`cldr-localenames-full/main/${locale}/territories.json`], body: JSON.stringify({ main: { [locale]: { localeDisplayNames: { territories: names } } } }),
+      match: [`cldr-localenames-full/main/${locale}/territories.json`],
+      body: JSON.stringify({ main: { [locale]: { localeDisplayNames: { territories: locale === "en" ? { ...names, ...cldrRegionNames() } : names } } } }),
     })),
+    ...cldrSupplementalRoutes(),
     ...Object.entries(committedNames("language-names")).filter(([locale]) => locale !== "pt").map(([locale, names]) => ({
       match: [`cldr-localenames-full/main/${locale}/languages.json`], body: JSON.stringify({ main: { [locale]: { localeDisplayNames: { languages: names } } } }),
     })),
@@ -120,6 +122,48 @@ export function cldrRoutes(countries, license) {
       body: JSON.stringify({ main: { [locale]: { numbers: { currencies: Object.fromEntries(Object.entries(names).map(([code, displayName]) => [code, { displayName }])) } } } }),
     })),
   ];
+}
+
+const committedConventions = () => JSON.parse(readFileSync(fileURLToPath(new URL("../../datasets/geography/global-countries/conventions.json", import.meta.url)), "utf8"));
+const cldrRegionNames = () => Object.fromEntries(Object.values(committedConventions()).flatMap((entry) => [entry.region, entry.subregion]).filter(Boolean).map((region) => [region.code, region.name]));
+
+/** CLDR supplemental tables rebuilt from the committed conventions.json, each country stated explicitly. */
+function cldrSupplementalRoutes() {
+  const conventions = committedConventions();
+  const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const hours = { h12: "h", h23: "H", h11: "K", h24: "k" };
+  const weekData = { minDays: { "001": "1" }, firstDay: { "001": "mon" }, weekendStart: { "001": "sat" }, weekendEnd: { "001": "sun" } };
+  const timeData = { "001": { _allowed: "H h", _preferred: "H" } };
+  const measurementData = { measurementSystem: { "001": "metric" }, "measurementSystem-category-temperature": {}, paperSize: { "001": "A4" } };
+  const likelySubtags = { und: "en-Dflt-US", en: "en-Dflt-US" };
+  const fractions = { DEFAULT: { _digits: "2", _rounding: "0" } };
+  const containment = { "001": { _contains: [] } };
+  const contain = (parent, child) => {
+    containment[parent] ??= { _contains: [] };
+    if (!containment[parent]._contains.includes(child)) containment[parent]._contains.push(child);
+  };
+  for (const [iso2, entry] of Object.entries(conventions)) {
+    weekData.minDays[iso2] = String(entry.week.minimalDays);
+    weekData.firstDay[iso2] = days[entry.week.firstDay - 1];
+    weekData.weekendStart[iso2] = days[entry.week.weekend[0] - 1];
+    weekData.weekendEnd[iso2] = days[entry.week.weekend.at(-1) - 1];
+    timeData[iso2] = { _allowed: hours[entry.hourCycle], _preferred: hours[entry.hourCycle] };
+    measurementData.measurementSystem[iso2] = entry.measurementSystem;
+    measurementData["measurementSystem-category-temperature"][iso2] = entry.temperatureUnit === "fahrenheit" ? "US" : "metric";
+    measurementData.paperSize[iso2] = entry.paperSize;
+    const [language, script, region] = entry.locale.split("-");
+    if (region) likelySubtags[`und-${iso2}`] = entry.locale;
+    else if (language !== "en") {
+      likelySubtags[`und-${iso2}`] = `${language}-Dflt-${iso2}`;
+      likelySubtags[language] ??= `${language}-Dflt-${iso2}`;
+    }
+    void script;
+    for (const [code, digits] of Object.entries(entry.currencyDigits)) fractions[code] = { _digits: String(digits), _rounding: "0" };
+    if (entry.region) contain("001", entry.region.code);
+    if (entry.subregion) { contain(entry.region.code, entry.subregion.code); contain(entry.subregion.code, iso2); } else if (entry.region) contain(entry.region.code, iso2);
+  }
+  const tables = { weekData, timeData, measurementData, likelySubtags, currencyData: { fractions }, territoryContainment: containment };
+  return Object.entries(tables).map(([file, value]) => ({ match: [`cldr-core/supplemental/${file}.json`], body: JSON.stringify({ supplemental: { [file]: value } }) }));
 }
 
 /** `{ locale: names }` from one committed name folder of the countries dataset. */

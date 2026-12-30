@@ -20,10 +20,10 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 ## Countries and areas: geographic reference
 
 - **Dataset:** `global-countries`
-- **Dataset version:** 0.6.15
-- **Imported on:** 2026-12-29
+- **Dataset version:** 0.7.0
+- **Imported on:** 2026-12-30
 - **Reference period:** not applicable
-- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104
+- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104, `countriesWithConventions` 250
 - **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
 - **Import:** `@getpanorama/data/global/countries`
 - **Content SHA-256:** `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218`
@@ -54,13 +54,14 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
 - names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.
 - Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.
-- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
 - Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 247 a population.
 - Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.
 - Wikidata and Natural Earth facts: landlocked is null where Wikidata does not class the country as landlocked and Natural Earth can tell neither way (none): Wikidata's class is incomplete, so null is not false.
 - Wikidata and Natural Earth facts: population is Wikidata's latest sourced figure (preferred, or normal with a reference), not always the one Wikidata ranks preferred; its year and method vary by country (census, estimate), so figures are not comparable as one series.
 - Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.
 - Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 3 to 240 countries, demonyms in 0 to 204, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; "ca-ES-valencia" has none of its own and uses Catalan's.
+- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
+- conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. 0 codes have no UN region (none); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.
 
 ## GeoNames populated places: cities1000 extract
 
@@ -103,13 +104,13 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 ## Banco Central do Brasil PTAX: daily closing rates over the last year
 
 - **Dataset:** `bcb-ptax`
-- **Dataset version:** 0.2.3
-- **Imported on:** 2026-12-29
-- **Reference period:** 2025-12-29 – 2026-12-29
+- **Dataset version:** 0.2.4
+- **Imported on:** 2026-12-30
+- **Reference period:** 2025-12-30 – 2026-12-30
 - **Records:** `currencies` 10, `observations` 10, `history` 2,500
 - **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
 - **Import:** `@getpanorama/data/economics/ptax`
-- **Content SHA-256:** `336f15f11fbf0e31a8c64403b2b8a81d91311f3658d44f82c445d45e635e3ca6`
+- **Content SHA-256:** `cf5aca74c3068f9374a264cac4c77ecf0292f9e9469a3c1c48583d6d46b50a8d`
 - **To recompute:** `currencyQuotes` from `@getpanorama/data/economics/ptax`
 
 **Sources**

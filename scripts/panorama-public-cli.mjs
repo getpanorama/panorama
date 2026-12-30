@@ -385,7 +385,8 @@ const lookups = {
     args: ([country], options) => ({ country, language: options["--lang"] }),
     rows: (data) => [data],
     text(data) {
-      const { facts = {} } = data;
+      const { facts = {}, conventions } = data;
+      const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
       const name = data.localName ?? data.name;
       const capital = facts.capitals?.join(", ") || data.capital;
       const population = facts.population ? `${number(facts.population.value)} (${facts.population.year}, Wikidata)` : "";
@@ -400,6 +401,10 @@ const lookups = {
         + line("Driving side", facts.drivingSide) + line("Landlocked", facts.landlocked === undefined ? "" : facts.landlocked ? "yes" : "no")
         + line("Highest point", facts.highestPoint ? `${facts.highestPoint.name ?? "unnamed"}, ${number(facts.highestPoint.elevationM)} m` : "")
         + line("Demonym", facts.demonym)
+        + (conventions ? line("UN region", [conventions.subregion?.name, conventions.region?.name].filter(Boolean).join(", "))
+          + line("Week", `starts ${weekdays[conventions.week.firstDay - 1]}, weekend ${conventions.week.weekend.map((day) => weekdays[day - 1]).join("-")}`)
+          + line("Clock", conventions.hourCycle === "h12" || conventions.hourCycle === "h11" ? "12-hour" : "24-hour")
+          + line("Units", `${conventions.measurementSystem}, ${conventions.temperatureUnit}, ${conventions.paperSize} paper`) : "")
         + line("Neighbors", data.neighbours?.length ? data.neighbours.map((item) => `${item.name} (${item.code})`).join(", ") : "none");
     },
   },

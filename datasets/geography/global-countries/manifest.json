@@ -1,9 +1,9 @@
 {
   "id": "global-countries",
   "name": "Countries and areas: geographic reference",
-  "datasetVersion": "0.6.15",
+  "datasetVersion": "0.7.0",
   "createdAt": "2026-11-18T00:08:01.370Z",
-  "importedAt": "2026-12-29T21:29:14.041Z",
+  "importedAt": "2026-12-30T18:56:29.232Z",
   "sourceUpdatedAt": {
     "naturalEarth": null,
     "geoNames": "Sat, 26 Dec 2026 02:56:44 GMT"
@@ -41,8 +41,32 @@
       "license": "Unicode License v3",
       "licenseUrl": "https://www.unicode.org/license.txt",
       "sourceLicenseUrl": "https://github.com/unicode-org/cldr-json/blob/49.0.0/LICENSE",
-      "attribution": "Country, currency and language names in many languages from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3.",
+      "attribution": "Country, currency and language names in many languages, and country conventions, from the Unicode CLDR Project, © Unicode, Inc., under the Unicode License v3.",
       "responses": {
+        "weekData": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/weekData.json",
+          "sha256": "41f6cf7ae9b1123375f08a074e4a869406ea6b33a51ac51bd3d4b9f9581e1701"
+        },
+        "timeData": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/timeData.json",
+          "sha256": "a186f728a54fda94096574036f47de4493c1681a46d9a3f3d726a915501e6ea2"
+        },
+        "measurementData": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/measurementData.json",
+          "sha256": "63bb5907d0561f3026872a29f12098fb16021b6367ca70dbb5e3081e34cf879f"
+        },
+        "likelySubtags": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/likelySubtags.json",
+          "sha256": "95447c75a7e54f7f9900f696ca96881aa2f6fab26d3c1f897f5f3c2a21e876fb"
+        },
+        "currencyData": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/currencyData.json",
+          "sha256": "c187138fb1a91508056924caa7e11a63d4d579c2f34176949afa817f7ed63715"
+        },
+        "territoryContainment": {
+          "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/territoryContainment.json",
+          "sha256": "9d124223e0005038b3ce0b9c2b80f8f30f221658373768aaa98bc28b3cdd9beb"
+        },
         "territories": {
           "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/pt/territories.json",
           "sha256": "89604c7cd2eecc83c7a7f65129e7e6fe70a04f2d52263345530d714146f99ee8"
@@ -819,7 +843,6 @@
     "Wrote names/<locale>.json for 104 CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.",
     "Wrote currency-names/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and language-names/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.",
     "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).",
-    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).",
     "Wikidata and Natural Earth facts: facts.json holds one record per country, by ISO alpha-2 code in countries.json order; fact-names/<locale>.json holds capital, demonym and highest-point names for the 104 locales of names/.",
     "Wikidata and Natural Earth facts: wikidataId is the item with the country's ISO alpha-2 code (P297), and where two items have it the one whose ISO alpha-3 code (P298) also matches; where the one item with the country's GeoNames ID (P1566) is another, the one of the two with more sitelinks (the Netherlands is Q55, not the Kingdom of the Netherlands, Q29999, which holds the ISO codes).",
     "Wikidata and Natural Earth facts: capitalIds are the current capitals (P36 without an end time, P582), the preferred-rank ones where there are any, in item-number order.",
@@ -830,7 +853,9 @@
     "Wikidata and Natural Earth facts: population is the P1082 figure with the latest point in time (P585) among the preferred and normal statements, where some statement is preferred counting a normal one only when it cites a source; among several for that date the preferred ones; a date after the import year does not count. year is that point in time's year.",
     "Wikidata and Natural Earth facts: Names come from Wikidata labels and demonyms (P1549) in each locale's Wikidata languages: \"pt\" (Brazilian Portuguese) takes pt-br, then pt; \"pt-PT\" takes pt; \"no\" takes nb; \"fil\" takes tl; \"zh\" zh-hans, zh-cn, zh; \"zh-Hant\" zh-hant, zh-tw, zh-hk; \"sr\" sr-ec, sr; \"sr-Latn\" sr-el. Where a locale written in Latin script has no label, Wikidata's default label (mul, a name written the same in many languages, such as Oslo) is used when it is in Latin script (regional locales take their parent's name first); other scripts never take it.",
     "Wikidata and Natural Earth facts: A demonym is one form per language, the dictionary form: of the best-ranked forms, leaving out those with only feminine or plural qualifiers (P5713 or P518; a form tagged masculine and feminine, or singular and plural, stays), the masculine singular, then masculine, then singular, then an unqualified one; none where several remain.",
-    "Wikidata and Natural Earth facts: Each name file is a list per kind aligned with countries.json, where a number skips that many countries without a name; pt-PT, en-GB, es-419, fr-CA, ca-ES-valencia hold only the names that differ from pt, en, es, fr, ca, and readers fill in the rest from those."
+    "Wikidata and Natural Earth facts: Each name file is a list per kind aligned with countries.json, where a number skips that many countries without a name; pt-PT, en-GB, es-419, fr-CA, ca-ES-valencia hold only the names that differ from pt, en, es, fr, ca, and readers fill in the rest from those.",
+    "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).",
+    "Wrote conventions.json from CLDR supplemental data, one entry per ISO alpha-2 code in record order, each value the territory's own or else CLDR's world default (001): locale is the likely subtags of und-<code> without the script where it is the language's usual one; week is weekData as Intl.Locale.prototype.getWeekInfo numbers it (1 Monday to 7 Sunday; weekend from weekendStart to weekendEnd); hourCycle is timeData's preferred symbol as an Intl hourCycle (h h12, H h23); measurementSystem and paperSize are measurementData's; temperatureUnit is fahrenheit where the temperature category (or else the measurement system) is US; region and subregion are the UN M49 continental region and subregion from territoryContainment without groupings, named in CLDR English; currencyDigits are currencyData's digits of each currency the record lists."
   ],
   "limitations": [
     "Natural Earth boundary geometry follows its documented de-facto/disputed-boundary conventions; this is not a legal determination of sovereignty.",
@@ -846,13 +871,14 @@
     "timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.",
     "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.",
     "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.",
-    "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).",
     "Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 247 a population.",
     "Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.",
     "Wikidata and Natural Earth facts: landlocked is null where Wikidata does not class the country as landlocked and Natural Earth can tell neither way (none): Wikidata's class is incomplete, so null is not false.",
     "Wikidata and Natural Earth facts: population is Wikidata's latest sourced figure (preferred, or normal with a reference), not always the one Wikidata ranks preferred; its year and method vary by country (census, estimate), so figures are not comparable as one series.",
     "Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.",
-    "Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 3 to 240 countries, demonyms in 0 to 204, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; \"ca-ES-valencia\" has none of its own and uses Catalan's."
+    "Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 3 to 240 countries, demonyms in 0 to 204, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; \"ca-ES-valencia\" has none of its own and uses Catalan's.",
+    "Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).",
+    "conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. 0 codes have no UN region (none); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code."
   ],
   "counts": {
     "countriesOrAreas": 250,
@@ -870,7 +896,8 @@
     "countriesWithLandlocked": 250,
     "countriesWithHighestPoint": 231,
     "countriesWithPopulation": 247,
-    "factNameLocales": 104
+    "factNameLocales": 104,
+    "countriesWithConventions": 250
   },
   "flagImageAssetsSha256": "f5c01cf084ae482eb77d213d4cee66dc8b280fc352fc6e7cddb143b7b8696547",
   "namesSha256": "15c4c1b715ad2bd2fd8b895850eb45b31055b4cc15b6f515279dba8ca71676b8",
@@ -878,7 +905,7 @@
   "boundariesSha256": "653732b0994a23485bcf779caa7513657a07285708b67188785a86e3452a5160",
   "factsImportedAt": "2026-12-30T01:45:55.520Z",
   "factsSha256": "942363d5728eeb6ed6fab45448ffcc97c71ac015021555feacffb12a770ebcf7",
-  "versionHash": "236958090d250ab2c84bf212114e72ea916c45c3670ee924c00e425bd8a777e2",
+  "versionHash": "c7e31f3bc846e463673185b98734733b139f054564cf09b1d20a2528929e0d58",
   "redistribution": {
     "status": "confirmed-with-conditions",
     "localUse": "allowed",
@@ -915,6 +942,8 @@
     "currency-names/*.json",
     "language-names/*.json",
     "facts.json",
-    "fact-names/*.json"
-  ]
+    "fact-names/*.json",
+    "conventions.json"
+  ],
+  "conventionsSha256": "8978dad517f917a9152a1fec570ecaf4c22d996dce594e3b36e6833b5d6c71aa"
 }

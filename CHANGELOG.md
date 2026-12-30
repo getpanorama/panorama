@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: a Python example that prints one month of PTAX closing rates and the average selling rate, by [@FGCGDroid](https://github.com/FGCGDroid).
+
 ## 1.12.0
 A smaller footprint for AI assistants and Next.js, and shorter docs.
 

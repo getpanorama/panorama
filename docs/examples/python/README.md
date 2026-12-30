@@ -32,6 +32,16 @@ python3 docs/examples/python/ddd_lookup.py --csv ddd-por-estado.csv --ddd 11
 
 Pass another DDD with `--ddd`. An unknown code exits with an error message.
 
+### PTAX closing rates for one month
+
+The PTAX spreadsheet (`cotacoes-ptax-historico.csv`) has one year of closing buy and sell rates for 10 currencies. This script prints one line per business day for a month and the month's average selling rate:
+
+```sh
+python3 docs/examples/python/ptax_month.py --csv cotacoes-ptax-historico.csv --currency USD --month 2026-11
+```
+
+Days without a bulletin are left out. A month outside the file's range exits with a message.
+
 The spreadsheets use `;` as the separator, decimal commas and Portuguese column names. To read one with pandas:
 
 ```python

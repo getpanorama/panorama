@@ -176,7 +176,8 @@ function parseArguments(args, { flags = [], options = [], maxPositionals }) {
       continue;
     }
     const value = args[index + 1];
-    if (!value || value.startsWith("-")) {
+    // A negative number ("--limit -1") is a value, so its range error is shown, not "missing value".
+    if (!value || (value.startsWith("-") && !/^-\d+(?:\.\d+)?$/.test(value))) {
       throw new UsageError(`Missing value for ${argument}.${value && argument === "--output" ? ` Use ./${value} for a file whose name starts with "-".` : ""}`);
     }
     values[argument] = value;

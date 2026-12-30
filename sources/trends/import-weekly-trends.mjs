@@ -142,7 +142,8 @@ const fipsToIso = new Map(countryInfoBytes.toString("utf8").split("\n").filter((
   .map((line) => line.split("\t")).filter((fields) => fields[3]).map((fields) => [fields[3], fields[0]]));
 // GDELT also uses older FIPS codes GeoNames no longer lists: RB for Serbia (GeoNames: RI) and GZ for the Gaza Strip
 // (Palestine, GeoNames: WE). Left unmapped, their events were dropped.
-for (const [fips, iso2] of [["RB", "RS"], ["GZ", "PS"]]) if (!fipsToIso.has(fips)) fipsToIso.set(fips, iso2);
+// Wake (WQ), Palmyra (LQ) and Johnston (JQ) atolls are part of the United States Minor Outlying Islands.
+for (const [fips, iso2] of [["RB", "RS"], ["GZ", "PS"], ["WQ", "UM"], ["LQ", "UM"], ["JQ", "UM"]]) if (!fipsToIso.has(fips)) fipsToIso.set(fips, iso2);
 const attention = new Map();
 const unmapped = new Map();
 const temporary = await mkdtemp(join(tmpdir(), "panorama-gdelt-"));
@@ -226,7 +227,7 @@ const manifest = withDistributionMetadata(oldManifest, {
     "observations.json, scope \"country\": for each country, the daily top lists by country of the seven days are summed per article (views_ceil), keeping Wikipedia editions only; the 20 articles with most views are kept.",
     "Both lists leave out the main page and pages outside the main namespace (special pages, portals, talk and project pages), using each wiki's namespace names and aliases.",
     "observations.json, scope \"language\": weeklyViews holds each article's exact views (all access methods, user traffic, from the per-article pageviews endpoint) in the four weeks before the reference week and in the reference week, oldest first; baselineRatio is the last of them divided by the average of the four before, rounded to two decimals. Country lists have no daily series, so both are null there.",
-    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo, plus RB for Serbia and GZ for the Gaza Strip, older codes GDELT still uses): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals.",
+    "news.json: GDELT 1.0 daily event files of the seven days, grouped by ActionGeo_CountryCode (FIPS 10-4, mapped to ISO alpha-2 with GeoNames countryInfo, plus RB for Serbia, GZ for the Gaza Strip and WQ, LQ, JQ for atolls of the United States Minor Outlying Islands, codes GDELT still uses): events counts event records, articles sums NumArticles, and averageTone is AvgTone weighted by NumArticles, rounded to two decimals. weeklyArticles sums NumArticles for the four weeks before and the reference week, oldest first, and baselineRatio divides the last by the average of the four before, rounded to two decimals.",
   ],
   limitations: [
     "A dated weekly snapshot, not live data; referencePeriod gives the week (Monday to Sunday, UTC).",

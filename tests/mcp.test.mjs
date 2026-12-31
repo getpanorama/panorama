@@ -131,6 +131,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
     call(25, "list_countries", { currency: "  " }),
     call(26, "get_country", { country: "Czech Republic" }),
     call(27, "translate_names", { kind: "language", language: "es", codes: ["pt_BR"] }),
+    call(28, "get_area_codes", { state: "campinas" }),
   ]);
   assert.equal(stderr, "");
   const data = (id) => {
@@ -190,6 +191,10 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.ok(data(16).attribution[0].cite.includes("Anatel"));
   assert.ok(!JSON.stringify(data(16).data).includes("countryId") && !JSON.stringify(data(16).data).includes("divisionCode"), "no UUIDs, no GeoNames code next to an ISO code");
   assert.deepEqual(data(17).data.areaCodes.map((row) => row.areaCode), ["11", "12", "13", "14", "15", "16", "17", "18", "19"]);
+  // A city gives its state's codes, never one code as the city's; the largest town of the name wins and the others are named.
+  assert.equal(data(28).data.state, "SP");
+  assert.equal(data(28).data.areaCodes.length, 9);
+  assert.match(data(28).data.note, /Campinas is in São Paulo .*Santa Catarina.*per state, not per city/);
   assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
   assert.equal(data(18).data.regions[0].regionCode, "PT11A");
   assert.ok(data(18).attribution[0].cite.includes("Eurostat") && data(18).attribution[0].cite.includes("not responsible"));

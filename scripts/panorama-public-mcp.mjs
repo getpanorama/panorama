@@ -212,12 +212,12 @@ const tools = [
   {
     name: "get_area_codes",
     title: "Brazilian area codes (DDD)",
-    description: "Brazilian area codes (DDD, Anatel): the states a code covers, or the codes of a state. Give code or state. It does not map cities to codes: say so rather than guess.",
+    description: "Brazilian area codes (DDD, Anatel): the states a code covers, or the codes of a state. Give code or state. A city name gives its state's codes (no city-to-code mapping): never call one the city's.",
     inputSchema: {
       type: "object",
       properties: {
         code: { ...text, description: "\"61\", \"+55 21\" or a whole phone number; without + or 00 it is read as Brazilian." },
-        state: { ...text, description: "\"SP\", \"BR-SP\" or name." },
+        state: { ...text, description: "\"SP\", \"BR-SP\", a state or city name." },
       },
     },
     async run({ code, state }, api) {
@@ -243,8 +243,30 @@ const tools = [
           label = division.isoCode.replace(/^BR-/, "");
         }
       }
-      if (!rows.length) return notFound(`No Brazilian state matches "${state}". Use an abbreviation such as "SP", an ISO code such as "BR-SP" or a name such as "São Paulo".`);
-      return { data: { countryCode: "BR", state: label, areaCodes: rows.map(compact) }, datasets: ["br-area-codes"] };
+      let note;
+      const datasets = ["br-area-codes"];
+      if (!rows.length) {
+        // A city ("Belo Horizonte"): the data counts municipalities per code but does not list them, so the answer is the
+        // state's codes, said plainly. A name shared by towns in several states ("Campinas") takes the largest and names
+        // the other states.
+        const wanted = normalize(state);
+        const towns = (await (await api.cityLoader()).loadCities("BR"))
+          .filter((place) => place.featureCode !== "PPLX" && normalize(place.name) === wanted)
+          .sort((a, b) => (b.population ?? 0) - (a.population ?? 0));
+        const divisions = (await api.divisions()).getAdministrativeDivisions("BR");
+        const states = [...new Set(towns.map((place) => place.administrativeCodes.level1))]
+          .map((admin1) => divisions.find((item) => item.admin1Code === admin1)).filter((item) => item?.isoCode);
+        if (states.length) {
+          const [home, ...others] = states;
+          rows = areaCodes.getAreaCodesByState(home.isoCode);
+          label = home.isoCode.replace(/^BR-/, "");
+          const elsewhere = others.length ? ` (the largest of that name; others are in ${others.map((item) => item.name).join(", ")})` : "";
+          note = `${towns[0].name} is in ${home.name}${elsewhere}. These are all of the state's codes: the data lists area codes per state, not per city.`;
+          datasets.push("global-cities");
+        }
+      }
+      if (!rows.length) return notFound(`No Brazilian state or city matches "${state}". Use an abbreviation such as "SP", an ISO code such as "BR-SP" or a name such as "São Paulo".`);
+      return { data: { countryCode: "BR", state: label, ...(note ? { note } : {}), areaCodes: rows.map(compact) }, datasets };
     },
   },
   {

@@ -18,7 +18,8 @@ Look things up (text by default; --json or --format csv for programs):
   panorama places <country> [query] [--state X] [--limit N]
                                                 cities and towns, largest first
   panorama ddd <code|phone|state|city>          Brazilian area codes: "61", "(21) 99999-0000", "SP"
-  panorama rate [currency] [--from D] [--to D]  PTAX rates in reais, latest or a history (YYYY-MM-DD)
+  panorama rate [currency] [date] [--from D] [--to D]
+                                                PTAX rates in reais: latest, on a date, or a history
 
   panorama --version
   panorama --help
@@ -43,11 +44,12 @@ a name. Names are GeoNames English names ("Munich", "Rome"). --limit: 1 to 200, 
 Brazilian area codes (DDD), from Anatel. A code ("61") or a phone number ("(21) 99999-0000") gives the states the code
 covers; a state ("SP", "BR-SP", "Minas Gerais") gives its codes. A city ("Campinas") gives its state's codes: the data
 does not map cities to codes.`,
-  rate: `Usage: panorama rate [currency] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json | --format text|json|csv]
+  rate: `Usage: panorama rate [currency] [date] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json | --format text|json|csv]
 Central Bank of Brazil PTAX closing rates, in reais per unit: USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK or SEK.
 Without dates, the latest closing in this version's snapshot (every currency when none is given); with --from or --to,
-the daily history over the last year, with its mean, minimum and maximum. There is no bulletin on weekends or
-Brazilian holidays.`,
+the daily history over the last year, with its mean, minimum and maximum. A date after the currency ("dólar 2026-03-15"
+or "15/03/2026") gives the week up to it: the last line is the closing in force that day. There is no bulletin on
+weekends or Brazilian holidays.`,
 };
 
 const isObject = (value) => typeof value === "object" && value !== null;
@@ -459,6 +461,16 @@ const lookups = {
     args: ([currency], options) => {
       // "franco suíço" is one name; "USD EUR" is two currencies.
       if (/^[A-Za-z]{3}(?: [A-Za-z]{3})+$/.test(currency ?? "")) throw new UsageError(`One currency at a time: "${currency.split(" ")[0]}", then "${currency.split(" ")[1]}".`);
+      // "rate dólar 2026-03-15" (or 15/03/2026): the week up to that day, so the last line is the closing in force on it,
+      // the previous business day's on a weekend or holiday.
+      const date = /(?:^| )(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\/(\d{1,2})\/(\d{4}))$/.exec(currency ?? "");
+      if (date && options["--from"] === undefined && options["--to"] === undefined) {
+        const iso = date[1] ? `${date[1]}-${date[2]}-${date[3]}` : `${date[6]}-${date[5].padStart(2, "0")}-${date[4].padStart(2, "0")}`;
+        const day = new Date(`${iso}T00:00:00Z`);
+        if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== iso) throw new UsageError(`"${date[0].trim()}" is not a date. Use YYYY-MM-DD, such as 2026-03-15.`);
+        const weekBefore = new Date(day.getTime() - 6 * 86_400_000).toISOString().slice(0, 10);
+        return { currency: currency.slice(0, date.index).trim() || undefined, from: weekBefore, to: iso };
+      }
       return { currency, from: options["--from"], to: options["--to"] };
     },
     rows: (data) => (Array.isArray(data) ? data : data.quotes),

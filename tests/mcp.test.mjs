@@ -133,6 +133,9 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
     call(27, "translate_names", { kind: "language", language: "es", codes: ["pt_BR"] }),
     call(28, "get_area_codes", { state: "campinas" }),
     call(29, "find_places", { country: "IT", name: "Roma", limit: 1 }),
+    call(30, "find_places", { country: "US", name: "New York", limit: 1 }),
+    call(31, "list_countries", { landlocked: true, continent: "SA" }),
+    call(32, "list_countries", { drivingSide: "left", codes: ["GB", "BR", "JP"] }),
   ]);
   assert.equal(stderr, "");
   const data = (id) => {
@@ -199,6 +202,11 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   // A capital by its name in another language reads as GeoNames' English name, and says so.
   assert.equal(data(29).data.places[0].name, "Rome");
   assert.match(answer(byId.get(29)).note, /Read "Roma" as "Rome"/);
+  // "New York" is GeoNames' "New York City": an exact match, so no "contains it" warning.
+  assert.equal(data(30).data.places[0].name, "New York City");
+  assert.doesNotMatch(answer(byId.get(30)).note ?? "", /No place is named exactly/);
+  assert.deepEqual(data(31).data.countries.map((row) => row.code), ["BO", "PY"], "South America's landlocked countries");
+  assert.deepEqual(data(32).data.countries.map((row) => row.code).sort(), ["GB", "JP"], "left-hand traffic");
   assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
   assert.equal(data(18).data.regions[0].regionCode, "PT11A");
   assert.ok(data(18).attribution[0].cite.includes("Eurostat") && data(18).attribution[0].cite.includes("not responsible"));

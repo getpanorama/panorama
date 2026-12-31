@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.19.0
+Official languages by name, and countries by driving side.
+
+- `find_places` and `panorama places` treat "New York", "Mexico" or "Kuwait" as GeoNames' "New York City", "Mexico City" and "Kuwait City": an exact match, first and without a "contains it" note.
+- `global-countries`: `getLanguageName` names official languages from `getCountryFacts` that GeoNames does not list, as CLDR names them: China's `cmn` is "Chinese, Mandarin" ("chinês, mandarim"), Afghanistan's `prs` "Dari", Cape Verde's `kea` "Kabuverdianu". In the countries spreadsheet, `idiomas_oficiais` has a bare code in 26 rows instead of 36; the codes CLDR does not name (mostly sign and indigenous languages) are listed in the manifest.
+- MCP: `list_countries` filters by `drivingSide` (`"left"`, `"right"`) and `landlocked`, from the facts in `global/facts`; a country without a value matches neither.
+- Spreadsheets: `idiomas_oficiais` gives the English name where Portuguese has none ("Fiji Hindi", "Krio"), instead of the code.
+- The CLI prints a source two datasets share (GeoNames, Natural Earth) once in its `Source:` line.
+
 ## 1.18.0
 Capitals by their local names.
 

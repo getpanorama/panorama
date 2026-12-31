@@ -69,9 +69,28 @@ for (const locale of nameLocales) {
   namesByLocale[locale] = names;
 }
 // Currency names (cldr-numbers-full, displayName) of the ISO 4217 codes the records use, and language names of the base
-// language codes they use (ISO 639: "pt" for "pt-BR"). Languages CLDR does not name are left out.
+// language codes they use (ISO 639: "pt" for "pt-BR") and of the official languages in facts.json (Wikidata: "kea",
+// "cmn"). Languages CLDR does not name are left out.
 const currencyCodes = [...new Set(countries.flatMap((country) => country.currencies.map((currency) => currency.code)))].sort();
-const languageCodes = [...new Set(countries.flatMap((country) => country.languages.map((tag) => tag.split("-")[0].toLowerCase())))].sort();
+const factsForLanguages = await readFile(resolve(datasetDir, "facts.json"), "utf8").then(JSON.parse).catch((error) => {
+  if (error.code === "ENOENT") return {};
+  throw error;
+});
+const officialCodes = [...new Set(Object.values(factsForLanguages).flatMap((fact) => fact.officialLanguages ?? []))].sort();
+const geoNamesLanguageCodes = [...new Set(countries.flatMap((country) => country.languages.map((tag) => tag.split("-")[0].toLowerCase())))].sort();
+const languageCodes = [...new Set([...geoNamesLanguageCodes, ...officialCodes])].sort();
+// A code a locale does not name but CLDR replaces takes the replacement's name: a macrolanguage member its menu form
+// ("Chinese, Mandarin" for cmn), an overlong code its short tag (prs is fa-AF, "Dari"). Other replacements (legacy ones)
+// name a different language and are not used.
+const localeLanguageName = (localeLanguages, code) => {
+  const plain = (key) => (typeof localeLanguages[key] === "string" && localeLanguages[key].trim() ? localeLanguages[key].trim() : undefined);
+  if (plain(code)) return plain(code);
+  const alias = languageAliases[code];
+  const replacement = typeof alias?._replacement === "string" && /^[a-z]{2,3}(?:_[A-Z]{2}|-[A-Z]{2})?$/.test(alias._replacement) ? alias._replacement.replace("_", "-") : null;
+  if (!replacement) return undefined;
+  if (alias._reason === "macrolanguage") return plain(`${replacement}-alt-menu`) ?? plain(replacement);
+  return alias._reason === "overlong" ? plain(replacement) : undefined;
+};
 const currencyResponses = {};
 const languageResponses = {};
 const currencyNamesByLocale = {};
@@ -95,11 +114,12 @@ for (const locale of nameLocales) {
   if (!localeLanguages || typeof localeLanguages !== "object") throw new Error(`CLDR ${locale} languages.json has no language names.`);
   const languageNames = {};
   for (const code of languageCodes) {
-    const name = localeLanguages[code];
-    if (typeof name === "string" && name.trim()) languageNames[code] = name.trim();
+    const name = localeLanguageName(localeLanguages, code);
+    if (name) languageNames[code] = name;
   }
   // CLDR leaves out rare languages GeoNames lists (about a fifth of the codes in the least covered locales).
-  if (Object.keys(languageNames).length < languageCodes.length * 0.4) throw new Error(`CLDR ${locale} names fewer than 40% of the languages.`);
+  // The share counts GeoNames' codes only: the rarer official ones (sign languages, creoles) would lower it for small locales.
+  if (geoNamesLanguageCodes.filter((code) => languageNames[code]).length < geoNamesLanguageCodes.length * 0.4) throw new Error(`CLDR ${locale} names fewer than 40% of the languages.`);
   languageNamesByLocale[locale] = languageNames;
 }
 // Country conventions from CLDR supplemental data (cldr-core): week, hour cycle, units, paper size, UN M49 region,
@@ -127,7 +147,9 @@ const nameFilesSha256 = namesSha256(namesByKind);
 const oldManifest = JSON.parse(await readFile(resolve(datasetDir, "manifest.json"), "utf8"));
 // How many language codes each locale leaves unnamed, stated from the data rather than written by hand.
 const unnamedLanguages = Object.values(languageNamesByLocale).map((names) => languageCodes.length - Object.keys(names).length);
-const languageGap = `between ${Math.min(...unnamedLanguages)} and ${Math.max(...unnamedLanguages)} of the ${languageCodes.length} base codes GeoNames lists`;
+const languageGap = `between ${Math.min(...unnamedLanguages)} and ${Math.max(...unnamedLanguages)} of the ${languageCodes.length} codes`;
+// Official languages CLDR does not name, by code, in English and Brazilian Portuguese: they stay codes.
+const officialGap = ["en", "pt"].map((locale) => `${locale}: ${officialCodes.filter((code) => !languageNamesByLocale[locale]?.[code]).join(", ") || "none"}`).join("; ");
 let named = 0;
 for (const country of countries) {
   // Only the plain territory key: "-alt-short" and "-alt-variant" forms are not used.
@@ -159,8 +181,8 @@ const manifest = {
   sources: (oldManifest.sources ?? []).some((source) => source.name === cldrSource.name)
     ? oldManifest.sources.map((source) => (source.name === cldrSource.name ? cldrSource : source))
     : [...(oldManifest.sources ?? []), cldrSource],
-  transformations: [...new Set([...(oldManifest.transformations ?? []).filter((line) => !line.startsWith("Added languageNamesPortuguese")), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use) for the same locales.`, "Wrote conventions.json from CLDR supplemental data, one entry per ISO alpha-2 code in record order, each value the territory's own or else CLDR's world default (001): locale is the likely subtags of und-<code> without the script where it is the language's usual one; week is weekData as Intl.Locale.prototype.getWeekInfo numbers it (1 Monday to 7 Sunday; weekend from weekendStart to weekendEnd); hourCycle is timeData's preferred symbol as an Intl hourCycle (h h12, H h23); measurementSystem and paperSize are measurementData's; temperatureUnit is fahrenheit where the temperature category (or else the measurement system) is US; region and subregion are the UN M49 continental region and subregion from territoryContainment without groupings, named in CLDR English; currencyDigits are currencyData's digits of each currency the record lists."])],
-  limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS") && !line.startsWith("Language name files leave out")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", `Language name files leave out rare languages CLDR does not name in that locale (${languageGap}).`, `conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. ${withoutRegion.length} codes have no UN region (${withoutRegion.join(", ") || "none"}); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.`])],
+  transformations: [...new Set([...(oldManifest.transformations ?? []).filter((line) => !line.startsWith("Added languageNamesPortuguese") && !line.startsWith(`Wrote ${nameKinds.currency}/`)), "Added names.cldrPortuguese from the Unicode CLDR \"pt\" (Brazilian Portuguese) territory names, matched by ISO alpha-2 code; alternative short and variant forms are not used.", "Added names.cldrEnglish from the Unicode CLDR \"en\" territory names and set name from it (see the name rule above).", "Added languageNamesPortuguese, aligned with languages: the CLDR \"pt\" name of each language tag, or of its base language, or of the language CLDR's languageAlias replaces it with (the menu form for a macrolanguage member: \"chinês, mandarim\" for cmn).", `Wrote ${nameKinds.country}/<locale>.json for ${nameLocales.length} CLDR locales with modern coverage: the plain territory name of each ISO alpha-2 code the records use; alternative short and variant forms are not used.`, `Wrote ${nameKinds.currency}/<locale>.json (CLDR currency display names of the ISO 4217 codes the records use) and ${nameKinds.language}/<locale>.json (CLDR names of the base ISO 639 language codes the records use and of the official languages in facts.json; a code the locale does not name takes the name of CLDR's replacement for it, the menu form for a macrolanguage member, "Chinese, Mandarin" for cmn, or the short tag of an overlong code, "Dari" for prs) for the same locales.`, "Wrote conventions.json from CLDR supplemental data, one entry per ISO alpha-2 code in record order, each value the territory's own or else CLDR's world default (001): locale is the likely subtags of und-<code> without the script where it is the language's usual one; week is weekData as Intl.Locale.prototype.getWeekInfo numbers it (1 Monday to 7 Sunday; weekend from weekendStart to weekendEnd); hourCycle is timeData's preferred symbol as an Intl hourCycle (h h12, H h23); measurementSystem and paperSize are measurementData's; temperatureUnit is fahrenheit where the temperature category (or else the measurement system) is US; region and subregion are the UN M49 continental region and subregion from territoryContainment without groupings, named in CLDR English; currencyDigits are currencyData's digits of each currency the record lists."])],
+  limitations: [...new Set([...(oldManifest.limitations ?? []).filter((line) => !line.includes("retired AN and CS") && !line.startsWith("Language name files leave out") && !line.startsWith("Official languages CLDR does not name")), "names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.", "languageNamesPortuguese holds null for language codes CLDR does not name.", "Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.", `Language name files leave out rare languages CLDR does not name in that locale (${languageGap}).`, `Official languages CLDR does not name stay codes in the spreadsheets and have no getLanguageName (${officialGap}).`, `conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. ${withoutRegion.length} codes have no UN region (${withoutRegion.join(", ") || "none"}); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.`])],
   counts: { ...oldManifest.counts, cldrPortugueseNames: named, nameLocales: nameLocales.length, currencyNameCodes: currencyCodes.length, languageNameCodes: languageCodes.length, countriesWithConventions: Object.keys(countryConventions).length },
   namesSha256: nameFilesSha256,
   conventionsSha256: conventionsHash,

@@ -62,7 +62,7 @@ Tools (all read-only):
 
 - `get_country`: one country's codes, capital, currencies, languages, time zones, neighbors, population and conventions (week, clock, units, UN region)
 - `search_countries`: countries by part of their name, in English or Portuguese
-- `list_countries`: countries by continent, UN region (`unRegion: "005"`), currency, language or calling code (50 per page, `offset` for more)
+- `list_countries`: countries by continent, UN region (`unRegion: "005"`), currency, language, calling code, driving side or landlocked (50 per page, `offset` for more)
 - `translate_names`: country, currency or language names in 104 languages
 - `get_states`: states and provinces with ISO codes, capital, area and population (60 per page)
 - `find_places`: cities and towns by name, state or minimum population

@@ -138,6 +138,17 @@ function* exportChunks(rows, format, layout, size = 2000) {
   yield csv ? (rows.length ? "" : "\r\n") : "\n]\n";
 }
 
+// Two datasets often credit the same sources ("GeoNames …; Made with Natural Earth"): each credit is printed once. A cite
+// with its own wording after the credits (Eurostat's disclaimer) is kept whole.
+function sources(cites) {
+  const unique = [...new Set(cites)];
+  const adapted = " Adapted by Panorama.";
+  const plain = unique.filter((cite) => cite.endsWith(adapted) && !cite.slice(0, -adapted.length).includes("Adapted"));
+  if (plain.length < 2) return unique.join(" ");
+  const parts = [...new Set(plain.flatMap((cite) => cite.slice(0, -adapted.length).split("; ").map((part) => part.replace(/\.$/, ""))))];
+  return [`${parts.join("; ")}.${adapted}`, ...unique.filter((cite) => !plain.includes(cite))].join(" ");
+}
+
 class UsageError extends Error {
   constructor(message, help = "panorama --help") {
     super(message);
@@ -514,7 +525,7 @@ async function lookup(command, args, { loadLookup, stdout, stderr }) {
   }
   // Some tools put their note inside the data (find_places, get_states); both are shown.
   const notes = [answer.note, answer.data?.note].filter(Boolean).join(" ");
-  const footer = `${notes ? `\nNote: ${notes}\n` : "\n"}Data: ${dates}.\nSource: ${[...new Set(answer.attribution.map((item) => item.cite))].join(" ")}\n`;
+  const footer = `${notes ? `\nNote: ${notes}\n` : "\n"}Data: ${dates}.\nSource: ${sources(answer.attribution.map((item) => item.cite))}\n`;
   await writeOut(stdout, `${spec.text(answer.data)}${footer}`);
   return 0;
 }

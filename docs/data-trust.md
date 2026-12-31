@@ -20,10 +20,10 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 ## Countries and areas: geographic reference
 
 - **Dataset:** `global-countries`
-- **Dataset version:** 0.7.1
-- **Imported on:** 2026-12-30
+- **Dataset version:** 0.7.2
+- **Imported on:** 2026-12-31
 - **Reference period:** not applicable
-- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 280, `countriesWithConventions` 250, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104
+- **Records:** `countriesOrAreas` 250, `withBoundary` 175, `flagImages` 250, `cldrPortugueseNames` 250, `countriesWithTimeZones` 247, `nameLocales` 104, `currencyNameCodes` 153, `languageNameCodes` 333, `countriesWithConventions` 250, `countriesWithWikidataId` 250, `countriesWithCapitalIds` 240, `countriesWithOfficialLanguages` 242, `countriesWithDrivingSide` 247, `countriesWithLandlocked` 250, `countriesWithHighestPoint` 231, `countriesWithPopulation` 247, `factNameLocales` 104
 - **Rights review:** approved with conditions: attribution and each source's terms (reviewed on 2026-12-12)
 - **Import:** `@getpanorama/data/global/countries`
 - **Content SHA-256:** `3b7b3504e494df076738fd453d9e9d92f6ec3a682c270d0a1e48dc3728e06218`
@@ -54,7 +54,6 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - timeZones lists zone.tab entries; some are IANA links to a zone in another country, and it is empty for codes zone.tab does not list.
 - names.cldrPortuguese and names.cldrEnglish are null for codes CLDR does not name.
 - Name files leave out codes the locale does not name; names are CLDR's, not official short or long forms.
-- Language name files leave out rare languages CLDR does not name in that locale (between 51 and 152 of the 280 base codes GeoNames lists).
 - conventions.json gives CLDR's conventions for each territory, which describe common usage, not law. locale is CLDR's single most likely locale, not a list of the languages used. 0 codes have no UN region (none); Antarctica's subregion is CLDR's QO (Outlying Oceania), which is not a UN M49 code.
 - Wikidata and Natural Earth facts: Wikidata coverage: 250 of 250 countries and areas have an item, 240 a capital, 242 official languages, 247 a driving side, 231 a highest point and 247 a population.
 - Wikidata and Natural Earth facts: Wikidata is edited by volunteers: a fact can be missing, out of date or contested, and capitals follow Wikidata's statements, which are not a position on disputed status.
@@ -63,6 +62,8 @@ Before every version, CI and the release gate run `npm run data:validate` (hashe
 - Wikidata and Natural Earth facts: officialLanguages are codes only; names come from global/names (getLanguageName). Countries without an official language on Wikidata have an empty list.
 - Wikidata and Natural Earth facts: officialLanguages include languages official in part of a country only, because Wikidata uses the same qualifier (P518) for regions (Belgium's three languages) and for single territories (Spanish in Puerto Rico): the United States lists Spanish, Hawaiian, Samoan, Chamorro and Carolinian, and not English, which Wikidata ranks deprecated at the federal level.
 - Wikidata and Natural Earth facts: Name coverage varies by locale: capitals named in 3 to 240 countries, demonyms in 0 to 204, highest points in 0 to 231 per locale. yue-Hans has no labels on Wikidata, so no names; "ca-ES-valencia" has none of its own and uses Catalan's.
+- Language name files leave out rare languages CLDR does not name in that locale (between 87 and 200 of the 333 codes).
+- Official languages CLDR does not name stay codes in the spreadsheets and have no getLanguageName (en: ami, asq, bib, bjs, bnn, buc, bwg, cal, ckv, cnr, dru, fud, gcl, gcr, jiv, kao, kck, kvk, mey, myk, myq, ndc, nmq, nzs, pbp, pgz, pih, pwn, pyu, sfs, sxr, szy, tao, taq, tay, toi, tss, tsu, vsl, wls, xnb, xsy, ymm, yua, zib; pt: ami, asq, bib, bjs, bnn, buc, bwg, cal, ckv, cnr, dru, fud, gcl, gcr, hif, jam, jiv, kao, kck, kri, kvk, mey, myk, myq, ndc, nmq, nzs, pbp, pgz, pih, pwn, pyu, sfs, sxr, szy, tao, taq, tay, toi, tss, tsu, vsl, wls, xnb, xsy, ymm, yua, zib).
 
 ## GeoNames populated places: cities1000 extract
 

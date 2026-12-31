@@ -234,6 +234,8 @@ test("lookups answer in text with the data's date, and in JSON with the same att
   assert.match(country.stdout, /^Capital: Brasília$/m);
   assert.match(country.stdout, /^Data: global-countries \d+\.\d+\.\d+, imported \d{4}-\d{2}-\d{2}\.$/m);
   assert.match(country.stdout, /^Source: GeoNames/m);
+  const source = country.stdout.match(/^Source: (.*)$/m)[1];
+  assert.equal(source.split("GeoNames, https://www.geonames.org/").length, 2, "a credit two datasets share is printed once");
   assert.equal(country.stderr, "");
   // Codes, numeric codes and common names resolve as in the MCP server; --lang names the answer in another language.
   for (const value of ["BR", "bra", "76", "076", "Brazil"]) assert.match(invoke(["country", value]).stdout, /^Brazil · BR/, value);

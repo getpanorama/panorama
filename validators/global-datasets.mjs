@@ -127,12 +127,15 @@ for (const boundary of boundaries) {
 if (countryManifest.boundariesSha256 !== createHash("sha256").update(JSON.stringify(boundaries)).digest("hex")) fail("boundary hash does not match manifest");
 // Names in other languages: one file per kind and listed locale, keyed by codes the records use, covered by the hash and the version.
 const namesByKind = await readNameFiles(resolve(root, geography));
+const geoNamesLanguageCodes = new Set(countries.flatMap((country) => country.languages.map((tag) => tag.split("-")[0].toLowerCase())));
+// The official languages of facts.json (Wikidata) are named in the language files too.
+const officialLanguageCodes = new Set(Object.values((await readCountryFacts(resolve(root, geography)))?.facts ?? {}).flatMap((facts) => facts.officialLanguages ?? []));
 if (Object.keys(namesByKind).length) {
   const sortedLocales = JSON.stringify([...nameLocales].sort());
   const knownCodes = {
     country: new Set(countries.map((country) => country.codes.iso2)),
     currency: new Set(countries.flatMap((country) => country.currencies.map((currency) => currency.code))),
-    language: new Set(countries.flatMap((country) => country.languages.map((tag) => tag.split("-")[0].toLowerCase()))),
+    language: new Set([...countries.flatMap((country) => country.languages.map((tag) => tag.split("-")[0].toLowerCase())), ...officialLanguageCodes]),
   };
   const minimumShare = { country: 0.98, currency: 0.98, language: 0.4 };
   for (const kind of Object.keys(nameKinds)) {
@@ -140,7 +143,9 @@ if (Object.keys(namesByKind).length) {
     if (!byLocale || JSON.stringify(Object.keys(byLocale)) !== sortedLocales) fail(`${kind} name files do not match the locale list`);
     for (const [locale, names] of Object.entries(byLocale)) {
       for (const [code, name] of Object.entries(names)) if (!knownCodes[kind].has(code) || typeof name !== "string" || !name.trim()) fail(`${kind} names ${locale}: invalid name for ${code}`);
-      if (Object.keys(names).length < knownCodes[kind].size * minimumShare[kind]) fail(`${kind} names ${locale}: too few names`);
+      // Language coverage counts GeoNames' codes only, as the importer does; the rarer official ones would lower it.
+      const shareCodes = kind === "language" ? geoNamesLanguageCodes : knownCodes[kind];
+      if ([...shareCodes].filter((code) => Object.hasOwn(names, code)).length < shareCodes.size * minimumShare[kind]) fail(`${kind} names ${locale}: too few names`);
     }
   }
   if (countryManifest.counts.nameLocales !== nameLocales.length) fail("name locale count does not match manifest");

@@ -51,7 +51,7 @@ const tools = [
   {
     name: "list_countries",
     title: "List countries",
-    description: "Lists countries with their capital, filtered by ISO codes, continent, UN M49 region or subregion, currency, language or calling code (\"which countries use the euro\", \"capitals of these neighbours\"), named in namesLanguage. Pages of 50: use offset.",
+    description: "Lists countries with their capital, filtered by ISO codes, continent, UN M49 region or subregion, currency, language, calling code, driving side or landlocked, named in namesLanguage. Pages of 50: use offset.",
     inputSchema: {
       type: "object",
       properties: {
@@ -61,12 +61,14 @@ const tools = [
         currency: { ...text, description: "ISO 4217 code." },
         language: { ...text, description: "ISO 639 code; spoken, not only official." },
         callingCode: { ...text, description: "\"+1\", \"351\"." },
+        drivingSide: { type: "string", enum: ["left", "right"] },
+        landlocked: { type: "boolean" },
         namesLanguage: languageProperty,
         limit: { type: "integer", minimum: 1, maximum: 250, default: 50 },
         offset: { type: "integer", minimum: 0, default: 0 },
       },
     },
-    async run({ codes, continent, unRegion, currency, language, callingCode, namesLanguage, limit, offset }, api) {
+    async run({ codes, continent, unRegion, currency, language, callingCode, drivingSide, landlocked, namesLanguage, limit, offset }, api) {
       const digits = callingCode ? String(callingCode).replace(/\D/g, "").replace(/^00(?=\d)/, "") : "";
       // "+" or "abc" has no digits: without this it would filter nothing and list all 250 countries.
       if (callingCode !== undefined && String(callingCode).trim() && !digits) return notFound(`callingCode must contain digits, such as "+351" or "55" (got ${JSON.stringify(String(callingCode).slice(0, 40))}).`);
@@ -86,7 +88,14 @@ const tools = [
         if (unknown.length) return notFound(`Not ISO country codes: ${unknown.slice(0, 20).map((code) => JSON.stringify(code.slice(0, 20))).join(", ")}. Use alpha-2 ("AR") or alpha-3 ("ARG"); search_countries finds codes.`);
         wanted = new Set(found.map((country) => country.codes.iso2));
       }
-      const list = api.countries.countries.filter((country) => (!wanted || wanted.has(country.codes.iso2)) && (!inRegion || inRegion.has(country.codes.iso2)) && (!continentCode || country.continent === continentCode)
+      // Wikidata facts (Natural Earth for landlocked): a country with no value (null) matches neither true nor false.
+      const facts = drivingSide !== undefined || landlocked !== undefined ? await api.facts() : undefined;
+      const factsMatch = (iso2) => {
+        if (!facts) return true;
+        const fact = facts.getCountryFacts(iso2);
+        return (drivingSide === undefined || fact?.drivingSide === drivingSide) && (landlocked === undefined || fact?.landlocked === landlocked);
+      };
+      const list = api.countries.countries.filter((country) => factsMatch(country.codes.iso2) && (!wanted || wanted.has(country.codes.iso2)) && (!inRegion || inRegion.has(country.codes.iso2)) && (!continentCode || country.continent === continentCode)
         && (!currency || country.currencies.some((entry) => entry.code === String(currency).toUpperCase()))
         && (!lang || country.languages.some((tag) => tag.toLowerCase() === lang || tag.toLowerCase().startsWith(`${lang}-`)))
         && (!digits || country.callingCodes.some((code) => code.replace(/\D/g, "") === digits || code.split("-")[0].replace(/\D/g, "") === digits)));
@@ -566,7 +575,8 @@ function brazilianPortugueseName(country) {
 }
 // A real calendar day written as YYYY-MM-DD: "2026-13-45" and "25/12/2025" are refused before any comparison.
 const isCalendarDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && (() => { const time = Date.parse(`${value}T00:00:00Z`); return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value; })();
-const exactPlace = (place, query) => normalize(place.name) === query || normalize(place.asciiName ?? "") === query;
+// "New York" is GeoNames' "New York City", as are Mexico City, Kuwait City and Panama City: the name plus "City" counts as exact.
+const exactPlace = (place, query) => [place.name, place.asciiName ?? ""].some((name) => { const plain = normalize(name); return plain === query || plain === `${query} city`; });
 /** Resolves a code or a name to one country; an ambiguous or unknown name gets an error that says what to pass. */
 async function findCountry(api, value) {
   const query = String(value ?? "").trim();

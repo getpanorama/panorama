@@ -83,10 +83,11 @@ const listItem = (name) => (typeof name === "string" ? name.replaceAll(", ", " "
 /**
  * @param countries the countries.json records
  * @param currencyNames Portuguese currency names by ISO 4217 code (currency-names/pt.json); English names when omitted
- * @param facts `{ facts, names, languageNames, conventions }`: facts.json, fact-names/pt.json, language-names/pt.json and
+ * @param facts `{ facts, names, languageNames, languageNamesEnglish, conventions }`: facts.json, fact-names/pt.json,
+ *   language-names/pt.json, language-names/en.json (the English name where Portuguese has none: "Fiji Hindi") and
  *   conventions.json; the fact and convention columns are empty without them
  */
-export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, conventions = {} } = {}) {
+export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, languageNamesEnglish = {}, conventions = {} } = {}) {
   const utcOffsets = (country) => {
     const table = loadZoneOffsets();
     const offsets = [...new Set((country.timeZones ?? []).map((zone) => table[zone]).filter((value) => typeof value === "number"))].sort((a, b) => a - b);
@@ -101,7 +102,7 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
     const capital = capitalNames[index];
     return [
       Array.isArray(capital) ? capital.filter(Boolean).map(listItem) : listItem(capital), demonyms[index],
-      fact.officialLanguages.map((code) => listItem(languageNames[code] ?? code)), fact.officialLanguages,
+      fact.officialLanguages.map((code) => listItem(languageNames[code] ?? languageNamesEnglish[code] ?? code)), fact.officialLanguages,
       fact.drivingSide === "right" ? "direita" : fact.drivingSide === "left" ? "esquerda" : null, yesNo(fact.landlocked),
       fact.highestPoint ? peaks[index] : null, fact.highestPoint?.elevationM, fact.population?.value, fact.population?.year, fact.wikidataId,
     ];

@@ -310,7 +310,7 @@ test("lookup errors exit 2 with a message for the shell, and help is per command
     [["places", "BR", "--limit", "0"], /--limit must be an integer from 1 to 200/, "places"],
     [["places", "BR", "--limit", "abc"], /--limit must be an integer/, "places"],
     [["ddd", "10"], /No Brazilian area code found in "10"/, "ddd"],
-    [["ddd", "Texas"], /No Brazilian state matches "Texas"/, "ddd"],
+    [["ddd", "Texas"], /No Brazilian state or city matches "Texas"/, "ddd"],
     [["ddd", "61", "--lang", "pt-BR"], /Unknown option: "--lang"/, "ddd"],
     [["rate", "BTC"], /"BTC" is not one of them/, "rate"],
     [["rate", "USD", "--from", "2026-13-01"], /--from must be a date in YYYY-MM-DD format/, "rate"],

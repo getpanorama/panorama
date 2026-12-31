@@ -17,7 +17,7 @@ Look things up (text by default; --json or --format csv for programs):
   panorama states <country> [--lang tag]        states and provinces, with ISO codes and capitals
   panorama places <country> [query] [--state X] [--limit N]
                                                 cities and towns, largest first
-  panorama ddd <code|phone|state>               Brazilian area codes: "61", "(21) 99999-0000", "SP"
+  panorama ddd <code|phone|state|city>          Brazilian area codes: "61", "(21) 99999-0000", "SP"
   panorama rate [currency] [--from D] [--to D]  PTAX rates in reais, latest or a history (YYYY-MM-DD)
 
   panorama --version
@@ -41,7 +41,8 @@ coordinates. query keeps the places whose name contains it; --state takes an ISO
 a name. Names are GeoNames English names ("Munich", "Rome"). --limit: 1 to 200, default 20.`,
   ddd: `Usage: panorama ddd <code|phone|state> [--json | --format text|json|csv]
 Brazilian area codes (DDD), from Anatel. A code ("61") or a phone number ("(21) 99999-0000") gives the states the code
-covers; a state ("SP", "BR-SP", "Minas Gerais") gives its codes. It does not map cities to codes.`,
+covers; a state ("SP", "BR-SP", "Minas Gerais") gives its codes. A city ("Campinas") gives its state's codes: the data
+does not map cities to codes.`,
   rate: `Usage: panorama rate [currency] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--json | --format text|json|csv]
 Central Bank of Brazil PTAX closing rates, in reais per unit: USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK or SEK.
 Without dates, the latest closing in this version's snapshot (every currency when none is given); with --from or --to,

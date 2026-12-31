@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0
+Area codes by city name.
+
+- `panorama ddd Campinas` and the MCP `get_area_codes` take a Brazilian city name: the answer is its state's area codes, with a note that the data lists codes per state, not per city.
+
 ## 1.16.0
 The countries spreadsheet counts real time zones.
 

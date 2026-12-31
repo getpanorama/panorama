@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.0
+Exchange rates on a date, at the shell.
+
+- `panorama rate dólar 2026-03-15` (or `15/03/2026`) gives the week up to that day; the last line is the closing in force on it, the previous business day's on a weekend or holiday.
+
 ## 1.19.0
 Official languages by name, and countries by driving side.
 

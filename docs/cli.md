@@ -16,7 +16,7 @@ panorama rate USD --from 2026-12-01 --to 2026-12-31
 - `states <country>`: states, provinces or regions, with ISO 3166-2 codes and capitals (and biomes for Brazil).
 - `places <country> [query] [--state X] [--limit N]`: cities and towns over 1,000 inhabitants, largest first, with population, time zone and coordinates. `query` keeps names that contain it. `--state` takes `BR-SP`, `SP` or a name. Names are GeoNames English names ("Munich", "Rome"); the capital also answers to its Portuguese, Spanish, French, German or Italian name ("Roma"). `--limit` is 1 to 200, default 20.
 - `ddd <code|phone|state|city>`: Brazilian area codes. A code (`61`) or phone number (`"(21) 99999-0000"`) gives its states; a state (`SP`, `Minas Gerais`) gives its codes. A Brazilian city (`Campinas`) gives its state's codes, with a note: the data does not map cities to codes.
-- `rate [currency] [--from YYYY-MM-DD] [--to YYYY-MM-DD]`: Central Bank of Brazil PTAX rates, in reais per unit, for USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK and SEK. Without dates: the latest closing in the snapshot (all currencies if none is given). With dates: the daily history over the last year, with mean, minimum and maximum.
+- `rate [currency] [date] [--from YYYY-MM-DD] [--to YYYY-MM-DD]`: Central Bank of Brazil PTAX rates, in reais per unit, for USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK and SEK. Without dates: the latest closing in the snapshot (all currencies if none is given). With dates: the daily history over the last year, with mean, minimum and maximum. A date after the currency (`rate dólar 2026-03-15`, or `15/03/2026`) gives the week up to that day; its last line is the closing in force then.
 
 ```text
 $ panorama ddd 61

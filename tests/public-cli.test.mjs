@@ -236,6 +236,11 @@ test("lookups answer in text with the data's date, and in JSON with the same att
   assert.match(country.stdout, /^Source: GeoNames/m);
   const source = country.stdout.match(/^Source: (.*)$/m)[1];
   assert.equal(source.split("GeoNames, https://www.geonames.org/").length, 2, "a credit two datasets share is printed once");
+  // A date after the currency: the week up to it, last line the closing in force (here the snapshot's latest).
+  const latest = JSON.parse(invoke(["rate", "USD", "--json"]).stdout).data[0].referenceDate;
+  const onDate = invoke(["rate", "dólar", latest]);
+  assert.equal(onDate.status, 0, onDate.stderr);
+  assert.match(onDate.stdout.split("\n").filter((line) => /^\d{4}-/.test(line)).at(-1), new RegExp(`^${latest} `));
   assert.equal(country.stderr, "");
   // Codes, numeric codes and common names resolve as in the MCP server; --lang names the answer in another language.
   for (const value of ["BR", "bra", "76", "076", "Brazil"]) assert.match(invoke(["country", value]).stdout, /^Brazil · BR/, value);
@@ -319,6 +324,7 @@ test("lookup errors exit 2 with a message for the shell, and help is per command
     [["rate", "USD", "--from", "2026-13-01"], /--from must be a date in YYYY-MM-DD format/, "rate"],
     [["rate", "USD", "--from", "2026-12-05", "--to", "2026-12-01"], /--from \(2026-12-05\) is after --to \(2026-12-01\)/, "rate"],
     [["rate", "USD", "EUR"], /One currency at a time: "USD", then "EUR"/, "rate"],
+    [["rate", "USD", "2026-02-31"], /"2026-02-31" is not a date/, "rate"],
     [["country", "BR", "--format", "xml"], /Unsupported format: xml\. Choose text, json or csv/, "country"],
     [["country", "BR", "--json", "--format", "csv"], /Give --json or --format, not both/, "country"],
     [["country", "BR", "--lang", "xx-nope"], /No names for the language "xx-nope"/, "country"],

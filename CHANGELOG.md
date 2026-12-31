@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.0
+Capitals by their local names.
+
+- A capital given as a country (`panorama country Londres`, MCP `get_country`) now names its country in the error instead of "No country matches".
+- `panorama places` and the MCP `find_places` find a capital by its Portuguese, Spanish, French, German or Italian name (`Londres`, `Roma`, `Pequim`), read as its GeoNames English name, with a note.
+- `panorama rate franco suíço` works without quotes, like the other lookups.
+
 ## 1.17.0
 Area codes by city name.
 

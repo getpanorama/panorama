@@ -299,7 +299,21 @@ const tools = [
           ?? divisions.searchAdministrativeDivisions(state, record.codes.iso2)[0];
         if (!division) return notFound(`No state or province of ${record.name} matches "${state}". Try get_states.`);
       }
-      const query = name ? normalize(name) : "";
+      let query = name ? normalize(name) : "";
+      // Names are GeoNames English names; the capital also answers to its name in a few common languages ("Londres",
+      // "Roma", "Pequim"), read as the English one, said in a note.
+      if (query) {
+        const english = record.capital ?? (await api.names.getCountryCapitalNames(record.codes.iso2, "en"))[0];
+        if (english && normalize(english) !== query) {
+          for (const locale of ["pt-BR", "es", "fr", "de", "it"]) {
+            if ((await api.names.getCountryCapitalNames(record.codes.iso2, locale)).some((local) => normalize(local) === query)) {
+              api.notes?.push(`Read "${name}" as "${english}", the capital's name in GeoNames.`);
+              query = normalize(english);
+              break;
+            }
+          }
+        }
+      }
       const places = placesOfCountry
         .filter((place) => place.featureCode !== "PPLX"
           && (!division || place.administrativeCodes.level1 === division.admin1Code)
@@ -574,6 +588,14 @@ async function findCountry(api, value) {
   if (exact.length === 1) return { record: exact[0] };
   if (matches.length === 1) return { record: matches[0] };
   if (matches.length > 1) return { error: `"${query}" matches ${matches.slice(0, 8).map((country) => `${country.codes.iso2} (${country.name})`).join(", ")}${matches.length > 8 ? ", …" : ""}. Pass the code.` };
+  // A capital typed as a country ("Londres", "Tokyo"): name the country rather than answer for it.
+  const wanted = normalize(query);
+  for (const country of api.countries.countries) {
+    const capitals = [country.capital, ...(await api.names.getCountryCapitalNames(country.codes.iso2, "en")), ...(await api.names.getCountryCapitalNames(country.codes.iso2, "pt-BR"))];
+    if (capitals.some((name) => name && normalize(name) === wanted)) {
+      return { error: `"${query}" is the capital of ${country.name} (${country.codes.iso2}), not a country. Pass "${country.codes.iso2}" for the country, or ask find_places for the city.` };
+    }
+  }
   return { error: `No country or territory matches "${query}". Try search_countries with part of the name.` };
 }
 /** Checks arguments against the tool's input schema, so a wrong type or name gets a clear error instead of a silent default. */

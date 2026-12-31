@@ -132,6 +132,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
     call(26, "get_country", { country: "Czech Republic" }),
     call(27, "translate_names", { kind: "language", language: "es", codes: ["pt_BR"] }),
     call(28, "get_area_codes", { state: "campinas" }),
+    call(29, "find_places", { country: "IT", name: "Roma", limit: 1 }),
   ]);
   assert.equal(stderr, "");
   const data = (id) => {
@@ -195,6 +196,9 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.equal(data(28).data.state, "SP");
   assert.equal(data(28).data.areaCodes.length, 9);
   assert.match(data(28).data.note, /Campinas is in São Paulo .*Santa Catarina.*per state, not per city/);
+  // A capital by its name in another language reads as GeoNames' English name, and says so.
+  assert.equal(data(29).data.places[0].name, "Rome");
+  assert.match(answer(byId.get(29)).note, /Read "Roma" as "Rome"/);
   assert.ok(portuguese.data.articles.some((row) => row.weeklyViews?.length === 5), "language lists carry five weeks of views");
   assert.equal(data(18).data.regions[0].regionCode, "PT11A");
   assert.ok(data(18).attribution[0].cite.includes("Eurostat") && data(18).attribution[0].cite.includes("not responsible"));
@@ -252,7 +256,7 @@ test("MCP refuses malformed dates, says when a range is clipped, and flags names
     call(3, "get_exchange_rates", { currency: "USD", from: "25/12/2025", to: rangeTo }),
     call(4, "get_exchange_rates", { currency: "USD", from: "2000-01-01", to: rangeTo }),
     call(5, "get_exchange_rates", { currency: "USD", from: "2000-01-01", to: "2000-02-01" }),
-    call(6, "find_places", { country: "IT", name: "Roma", limit: 1 }),
+    call(6, "find_places", { country: "IT", name: "Firenze", limit: 1 }),
     call(7, "find_places", { country: "IT", name: "Rome", limit: 1 }),
     call(8, "list_countries", { callingCode: "+" }),
     call(9, "get_region_population", { region: "Berlin", country: "Germany" }),

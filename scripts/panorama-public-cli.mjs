@@ -444,8 +444,12 @@ const lookups = {
     },
   },
   rate: {
-    tool: "get_exchange_rates", eager: ["catalog"], options: ["--from", "--to"], positionals: "optional",
-    args: ([currency], options) => ({ currency, from: options["--from"], to: options["--to"] }),
+    tool: "get_exchange_rates", eager: ["catalog"], options: ["--from", "--to"], positionals: "all",
+    args: ([currency], options) => {
+      // "franco suíço" is one name; "USD EUR" is two currencies.
+      if (/^[A-Za-z]{3}(?: [A-Za-z]{3})+$/.test(currency ?? "")) throw new UsageError(`One currency at a time: "${currency.split(" ")[0]}", then "${currency.split(" ")[1]}".`);
+      return { currency, from: options["--from"], to: options["--to"] };
+    },
     rows: (data) => (Array.isArray(data) ? data : data.quotes),
     text(data) {
       if (Array.isArray(data)) {
@@ -464,6 +468,7 @@ const lookups = {
 const inCliWords = (message) => message
   .replace(/; search_countries finds codes\./, ".")
   .replace(/Try search_countries with part of the name\./, "Try the English name or the ISO code.")
+  .replace(/or ask find_places for the city\./, "or run \"panorama places\" for the city.")
   .replace(/Try get_states\./, 'Run "panorama states <country>" for the list.')
   .replace(/use get_states or find_places with country "US" and state "Georgia"/, 'run "panorama places US --state Georgia"')
   .replace(/^(limit|from|to) must/, "--$1 must").replace(/^"(from|to)" must/, "--$1 must")
@@ -475,12 +480,13 @@ const dropNulls = (value) => JSON.parse(JSON.stringify(value, function (key, inn
 
 async function lookup(command, args, { loadLookup, stdout, stderr }) {
   const spec = lookups[command];
-  const { values: options, positionals } = parseArguments(args, { flags: ["--json"], options: ["--format", ...spec.options], maxPositionals: spec.positionals === "optional" ? 1 : Infinity });
+  const { values: options, positionals } = parseArguments(args, { flags: ["--json"], options: ["--format", ...spec.options], maxPositionals: Infinity });
   if (options["--json"] && options["--format"]) throw new UsageError("Give --json or --format, not both.");
   const format = options["--json"] ? "json" : options["--format"]?.toLowerCase() ?? "text";
   if (!["text", "json", "csv"].includes(format)) throw new UsageError(`Unsupported format: ${format}. Choose text, json or csv.`);
   if (spec.required && !positionals.length) throw new UsageError(`Missing argument for ${command}: ${spec.required}.`);
-  // Words typed without quotes are one value: "panorama country united kingdom", "panorama ddd 21 99999-0000".
+  // Words typed without quotes are one value: "panorama country united kingdom", "panorama ddd 21 99999-0000",
+  // "panorama rate franco suíço".
   // places takes the country first and the rest as the name to find.
   const values = spec.positionals === "first" ? [positionals[0], positionals.slice(1).join(" ") || undefined] : [positionals.join(" ") || undefined];
   const toolArgs = spec.args(values, { ...options, "--limit": options["--limit"] === undefined ? undefined : Number(options["--limit"]) });

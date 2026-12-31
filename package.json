@@ -1,6 +1,6 @@
 {
   "name": "@getpanorama/data",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "private": false,
   "description": "Countries, states, cities, time zones and exchange rates for JavaScript and TypeScript. Offline, typed, with sources.",
   "mcpName": "io.github.getpanorama/data",
@@ -257,7 +257,7 @@
     "data:update:facts": "node sources/wikidata/import-facts.mjs && node scripts/generate-city-modules.mjs",
     "data:update:flags": "node sources/twemoji/import-flags.mjs && node scripts/generate-city-modules.mjs",
     "data:update:names": "node sources/cldr/import-country-names.mjs && node scripts/generate-city-modules.mjs",
-    "data:update:timezones": "node sources/iana/import-time-zones.mjs && node scripts/generate-city-modules.mjs",
+    "data:update:timezones": "node sources/iana/import-time-zones.mjs && node scripts/write-time-zone-offsets.mjs && node scripts/generate-city-modules.mjs",
     "data:update:ptax": "node sources/bcb/import-ptax.mjs",
     "data:update:europe": "node sources/eurostat/import-nuts3-population.mjs",
     "data:update:trends": "node sources/trends/import-weekly-trends.mjs",

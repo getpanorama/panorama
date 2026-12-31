@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { readFileSync } from "node:fs";
 // The public countries spreadsheet. It takes only the geography snapshot, so no other dataset can reach it.
 // It is meant for people opening it by double-click in Excel or Google Sheets set to Brazilian Portuguese:
 // Portuguese names first, the most wanted columns on the left, technical ones on the right, and no cell that a
@@ -16,7 +17,35 @@ const columns = [
   // Unicode CLDR conventions (conventions.json), added after the facts. UN region names are CLDR's English ones.
   "regiao_onu", "sub_regiao_onu", "codigo_regiao_onu", "codigo_sub_regiao_onu", "locale_provavel", "primeiro_dia_da_semana",
   "fim_de_semana", "relogio", "sistema_de_medidas", "unidade_de_temperatura", "tamanho_do_papel", "casas_decimais_da_moeda",
+  // The distinct standard-time UTC offsets of the country's IANA zones, added last: fusos_horarios lists zone names
+  // (Brazil has 16), not the offsets people mean by time zones (Brazil has 4).
+  "fusos_utc", "quantidade_de_fusos_utc",
 ];
+
+/**
+ * A zone's standard-time offset in minutes in a given year: the smaller of its offsets on January 15 and July 15
+ * (daylight saving time only ever adds), from the IANA database the runtime carries.
+ */
+export function standardOffsetMinutes(zone, year) {
+  // An older runtime may not know a new zone (Node.js 22.12 lacks America/Coyhaique, 2025): it is left out.
+  let format;
+  try { format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" }); } catch { return undefined; }
+  const offsetOn = (month) => {
+    const name = format.formatToParts(new Date(Date.UTC(year, month, 15, 12)))
+      .find((part) => part.type === "timeZoneName")?.value ?? "GMT";
+    const match = /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec(name);
+    if (!match) return undefined;
+    return match[1] ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
+  };
+  const values = [offsetOn(0), offsetOn(6)].filter((value) => value !== undefined);
+  return values.length ? Math.min(...values) : undefined;
+}
+// Standard offsets of every zone the snapshot uses, written by the IANA importer (scripts/write-time-zone-offsets.mjs) so
+// that the spreadsheet is the same on every runtime: a runtime's own tzdata may be older (Paraguay moved to UTC-03:00 in
+// 2024) or lack a zone (America/Coyhaique, 2025).
+let zoneOffsets;
+const loadZoneOffsets = () => (zoneOffsets ??= JSON.parse(readFileSync(new URL("./time-zone-offsets.json", import.meta.url), "utf8")).offsets);
+const formatOffset = (minutes) => `UTC${minutes < 0 ? "-" : "+"}${String(Math.floor(Math.abs(minutes) / 60)).padStart(2, "0")}:${String(Math.abs(minutes) % 60).padStart(2, "0")}`;
 
 // Text cells that start like a formula get a leading apostrophe; the postal format ("@@ ##") is a code that starts
 // with "@" on purpose and stays as it is. No row needs the guard today: it is there for names GeoNames users can edit.
@@ -58,6 +87,11 @@ const listItem = (name) => (typeof name === "string" ? name.replaceAll(", ", " "
  *   conventions.json; the fact and convention columns are empty without them
  */
 export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, conventions = {} } = {}) {
+  const utcOffsets = (country) => {
+    const table = loadZoneOffsets();
+    const offsets = [...new Set((country.timeZones ?? []).map((zone) => table[zone]).filter((value) => typeof value === "number"))].sort((a, b) => a - b);
+    return offsets.length ? [offsets.map(formatOffset), offsets.length] : [null, null];
+  };
   const position = new Map(countries.map((country, index) => [country.codes.iso2, index]));
   const [capitalNames, demonyms, peaks] = ["capital", "demonym", "highestPoint"].map((kind) => expandSparse(names[kind]));
   const factColumns = (country) => {
@@ -106,6 +140,7 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
     country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.geoNamesId, country.id,
     ...factColumns(country),
     ...conventionColumns(country),
+    ...utcOffsets(country),
   ]);
   return `\ufeff${[columns.map((column) => quote(column)).join(";"), ...rows.map((row) => row.map((value, index) => quote(value, columns[index])).join(";"))].join("\r\n")}\r\n`;
 }

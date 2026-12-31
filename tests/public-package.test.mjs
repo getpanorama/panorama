@@ -692,6 +692,14 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
   assert.equal(factBrazil.fim_de_semana, "sábado, domingo");
   assert.equal(factBrazil.relogio, "24 horas");
   assert.equal(factBrazil.casas_decimais_da_moeda, "BRL 2");
+  // Zone names are not time zones: Brazil has 16 IANA zones and 4 UTC offsets.
+  assert.equal(factBrazil.quantidade_de_fusos_horarios, "16");
+  assert.equal(factBrazil.fusos_utc, "UTC-05:00, UTC-04:00, UTC-03:00, UTC-02:00");
+  assert.equal(factBrazil.quantidade_de_fusos_utc, "4");
+  assert.equal(factHeader.at(-1), "quantidade_de_fusos_utc", "new columns go last, so existing spreadsheets keep their layout");
+  // The offsets come from a committed table, so every runtime writes the same file; it must cover every zone.
+  const table = JSON.parse(await readFile(new URL("../scripts/time-zone-offsets.json", import.meta.url), "utf8")).offsets;
+  assert.deepEqual(countries.flatMap((country) => country.timeZones ?? []).filter((zone) => typeof table[zone] !== "number"), [], "run node scripts/write-time-zone-offsets.mjs");
   const factUnitedStates = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "US").map((cell, index) => [factHeader[index], cell]));
   assert.deepEqual([factUnitedStates.sistema_de_medidas, factUnitedStates.unidade_de_temperatura, factUnitedStates.tamanho_do_papel, factUnitedStates.relogio], ["americano", "Fahrenheit", "Carta (US Letter)", "12 horas"]);
 });

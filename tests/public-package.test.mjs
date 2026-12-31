@@ -679,6 +679,7 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
     names: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/fact-names/pt.json", import.meta.url), "utf8")),
     languageNames: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/language-names/pt.json", import.meta.url), "utf8")),
     conventions: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/conventions.json", import.meta.url), "utf8")),
+    offsetYear: 2026,
   }).replace(/^\ufeff/, "").trimEnd().split("\r\n");
   const factHeader = facts[0].split(";").map((cell) => cell.slice(1, -1));
   const factBrazil = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "BR").map((cell, index) => [factHeader[index], cell]));
@@ -692,6 +693,11 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
   assert.equal(factBrazil.fim_de_semana, "sábado, domingo");
   assert.equal(factBrazil.relogio, "24 horas");
   assert.equal(factBrazil.casas_decimais_da_moeda, "BRL 2");
+  // Zone names are not time zones: Brazil has 16 IANA zones and 4 UTC offsets.
+  assert.equal(factBrazil.quantidade_de_fusos_horarios, "16");
+  assert.equal(factBrazil.fusos_utc, "UTC-05:00, UTC-04:00, UTC-03:00, UTC-02:00");
+  assert.equal(factBrazil.quantidade_de_fusos_utc, "4");
+  assert.equal(factHeader.at(-1), "quantidade_de_fusos_utc", "new columns go last, so existing spreadsheets keep their layout");
   const factUnitedStates = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "US").map((cell, index) => [factHeader[index], cell]));
   assert.deepEqual([factUnitedStates.sistema_de_medidas, factUnitedStates.unidade_de_temperatura, factUnitedStates.tamanho_do_papel, factUnitedStates.relogio], ["americano", "Fahrenheit", "Carta (US Letter)", "12 horas"]);
 });

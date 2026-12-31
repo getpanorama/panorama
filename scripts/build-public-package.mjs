@@ -111,7 +111,7 @@ await buildPublicArtifacts(output, {
   const countries = JSON.parse(await readFile(resolve(stage, "datasets/geography/global-countries/countries.json"), "utf8"));
   geographyCount = countries.length;
   const countryFile = (path) => readFile(resolve(stage, "datasets/geography/global-countries", path), "utf8").then(JSON.parse);
-  const countryFacts = { facts: await countryFile("facts.json"), names: await countryFile("fact-names/pt.json"), languageNames: await countryFile("language-names/pt.json"), conventions: await countryFile("conventions.json") };
+  const countryFacts = { facts: await countryFile("facts.json"), names: await countryFile("fact-names/pt.json"), languageNames: await countryFile("language-names/pt.json"), conventions: await countryFile("conventions.json"), offsetYear: Number((await countryFile("manifest.json")).importedAt.slice(0, 4)) };
   await writeFile(resolve(stage, "downloads/paises-e-territorios.csv"), publicCountriesCsv(countries, await countryFile("currency-names/pt.json"), countryFacts), "utf8");
   await writeFile(resolve(stage, "downloads/LICENCAS.md"), await downloadsNotice(stage), "utf8");
   execFileSync(process.execPath, [resolve(root, "scripts/copy-flag-assets.mjs"), stage], { cwd: root, stdio: "inherit" });

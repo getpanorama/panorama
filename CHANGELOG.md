@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.0
+The countries spreadsheet counts real time zones.
+
+- Spreadsheets: `paises-e-territorios.csv` has two new last columns, `fusos_utc` and `quantidade_de_fusos_utc`: the country's distinct standard-time UTC offsets (Brazil: 4), next to `fusos_horarios`, which lists IANA zone names (Brazil: 16). Existing columns are unchanged.
+
 ## 1.15.0
 Shorter PTAX answers for agents, apostrophe search, documented source limits.
 

@@ -16,7 +16,27 @@ const columns = [
   // Unicode CLDR conventions (conventions.json), added after the facts. UN region names are CLDR's English ones.
   "regiao_onu", "sub_regiao_onu", "codigo_regiao_onu", "codigo_sub_regiao_onu", "locale_provavel", "primeiro_dia_da_semana",
   "fim_de_semana", "relogio", "sistema_de_medidas", "unidade_de_temperatura", "tamanho_do_papel", "casas_decimais_da_moeda",
+  // The distinct standard-time UTC offsets of the country's IANA zones, added last: fusos_horarios lists zone names
+  // (Brazil has 16), not the offsets people mean by time zones (Brazil has 4).
+  "fusos_utc", "quantidade_de_fusos_utc",
 ];
+
+/**
+ * A zone's standard-time offset in minutes in a given year: the smaller of its offsets on January 15 and July 15
+ * (daylight saving time only ever adds), from the IANA database the runtime carries.
+ */
+export function standardOffsetMinutes(zone, year) {
+  const offsetOn = (month) => {
+    const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(new Date(Date.UTC(year, month, 15, 12)))
+      .find((part) => part.type === "timeZoneName")?.value ?? "GMT";
+    const match = /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec(name);
+    if (!match) return undefined;
+    return match[1] ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
+  };
+  const values = [offsetOn(0), offsetOn(6)].filter((value) => value !== undefined);
+  return values.length ? Math.min(...values) : undefined;
+}
+const formatOffset = (minutes) => `UTC${minutes < 0 ? "-" : "+"}${String(Math.floor(Math.abs(minutes) / 60)).padStart(2, "0")}:${String(Math.abs(minutes) % 60).padStart(2, "0")}`;
 
 // Text cells that start like a formula get a leading apostrophe; the postal format ("@@ ##") is a code that starts
 // with "@" on purpose and stays as it is. No row needs the guard today: it is there for names GeoNames users can edit.
@@ -57,7 +77,13 @@ const listItem = (name) => (typeof name === "string" ? name.replaceAll(", ", " "
  * @param facts `{ facts, names, languageNames, conventions }`: facts.json, fact-names/pt.json, language-names/pt.json and
  *   conventions.json; the fact and convention columns are empty without them
  */
-export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, conventions = {} } = {}) {
+export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, conventions = {}, offsetYear } = {}) {
+  // Offsets need a year (rules change): the snapshot's, passed by the callers, so a rebuild gives the same file.
+  const utcOffsets = (country) => {
+    if (!offsetYear) return [null, null];
+    const offsets = [...new Set((country.timeZones ?? []).map((zone) => standardOffsetMinutes(zone, offsetYear)).filter((value) => value !== undefined))].sort((a, b) => a - b);
+    return [offsets.map(formatOffset), offsets.length];
+  };
   const position = new Map(countries.map((country, index) => [country.codes.iso2, index]));
   const [capitalNames, demonyms, peaks] = ["capital", "demonym", "highestPoint"].map((kind) => expandSparse(names[kind]));
   const factColumns = (country) => {
@@ -106,6 +132,7 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
     country.codes.isoNumeric, country.postalCode?.format, country.postalCode?.pattern, country.flagImage, country.geoNamesId, country.id,
     ...factColumns(country),
     ...conventionColumns(country),
+    ...utcOffsets(country),
   ]);
   return `\ufeff${[columns.map((column) => quote(column)).join(";"), ...rows.map((row) => row.map((value, index) => quote(value, columns[index])).join(";"))].join("\r\n")}\r\n`;
 }

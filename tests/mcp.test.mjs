@@ -261,7 +261,7 @@ test("MCP refuses malformed dates, says when a range is clipped, and flags names
   const data = (response) => JSON.parse(text(response)).data;
   const { status, byId } = await session([initialize,
     call(2, "get_exchange_rates", { currency: "USD", from: "2026-13-45", to: "2026-14-01" }),
-    call(3, "get_exchange_rates", { currency: "USD", from: "25/12/2025", to: rangeTo }),
+    call(3, "get_exchange_rates", { currency: "USD", from: "12/25/2025", to: rangeTo }),
     call(4, "get_exchange_rates", { currency: "USD", from: "2000-01-01", to: rangeTo }),
     call(5, "get_exchange_rates", { currency: "USD", from: "2000-01-01", to: "2000-02-01" }),
     call(6, "find_places", { country: "IT", name: "Firenze", limit: 1 }),
@@ -467,4 +467,8 @@ test("forgiving input: a typo is read as meant, a state or city typed as a count
   assert.match(rate.data.note, new RegExp(`No bulletin on ${sunday}`));
   assert.match(byId.get(6).result.content[0].text, /works within one country/);
   assert.equal(answer(byId.get(7)).data.capital, "Brasília");
+  const more = await session([initialize, call(2, "get_country", { country: "Deutschland" }), call(3, "get_exchange_rates", { currency: "USD", from: sunday.split("-").reverse().join("/"), to: sunday.split("-").reverse().join("/") }), call(4, "get_trends", { source: "Wikipedia", country: "BR" })]);
+  assert.equal(answer(more.byId.get(2)).data.codes.iso2, "DE");
+  assert.equal(answer(more.byId.get(3)).data.quotes.at(-1).referenceDate, friday);
+  assert.ok(answer(more.byId.get(4)).data.articles.length);
 });

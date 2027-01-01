@@ -183,7 +183,11 @@ function parseArguments(args, { flags = [], options = [], maxPositionals }) {
       positionals.push(argument);
       continue;
     }
-    if (!flags.includes(argument) && !options.includes(argument)) throw new UsageError(`Unknown option: ${JSON.stringify(argument)}`);
+    if (!flags.includes(argument) && !options.includes(argument)) {
+      const hint = /^--(?:last|days)$/.test(argument) && options.includes("--from") ? '. For a period, use --from YYYY-MM-DD (and --to)'
+        : /^--(?:region|continent)$/.test(argument) ? '. The command line looks up one country; for lists by region, use the MCP tool list_countries or "panorama export global-countries"' : "";
+      throw new UsageError(`Unknown option: ${JSON.stringify(argument)}${hint}`);
+    }
     if (Object.hasOwn(values, argument)) throw new UsageError(`Option given more than once: ${argument}`);
     if (flags.includes(argument)) {
       values[argument] = true;
@@ -259,7 +263,38 @@ const commandHints = {
   lookup: 'Search by what you want: "panorama country Brasil", "panorama places BR Campinas", "panorama states US", "panorama ddd 21".',
   info: 'Search by what you want: "panorama country Brasil", "panorama places BR Campinas", "panorama states US", "panorama ddd 21".',
   list: 'Lists: "panorama datasets", "panorama states US", "panorama places BR", "panorama rate" (every currency).',
+  trends: 'Wikipedia trends are a dataset: "panorama export weekly-trends" (or the MCP tool get_trends).',
+  wiki: 'Wikipedia trends are a dataset: "panorama export weekly-trends" (or the MCP tool get_trends).',
+  news: 'News attention is a dataset: "panorama export weekly-trends" (or the MCP tool get_trends with source "news").',
+  biome: 'Biomes are per state: "panorama states BR" lists each state\'s biomes; "panorama export br-biomes" has them all.',
+  biomes: 'Biomes are per state: "panorama states BR" lists each state\'s biomes; "panorama export br-biomes" has them all.',
+  nuts: 'European regional population is a dataset: "panorama export eurostat-nuts3-population".',
+  europe: 'European regional population is a dataset: "panorama export eurostat-nuts3-population".',
 };
+// Questions typed as they are said, in Portuguese or English: "populacao do japao", "capital da franca", "cotacao do
+// dolar ontem", "estados do brasil". The first word picks the command; the connecting words after it are dropped. A
+// currency name is kept, as the currency.
+const questionWords = {
+  country: ["pais", "populacao", "habitantes", "capital", "moeda", "idioma", "idiomas", "lingua", "fuso", "fusos", "bandeira", "vizinhos", "area", "population", "capital", "language", "languages", "neighbors", "neighbours", "flag"],
+  states: ["estados", "estado", "provincias", "regioes", "divisoes"],
+  places: ["cidades", "cidade", "municipios", "municipio", "lugares"],
+  rate: ["cotacao", "cambio", "taxa"],
+};
+const currencyWords = ["dolar", "dolares", "euro", "euros", "libra", "libras", "iene", "franco", "coroa", "dollar", "pound", "yen"];
+const foldWord = (word) => word.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const connectors = new Set(["de", "do", "da", "dos", "das", "no", "na", "em", "of", "the", "in", "o", "a", "os", "as"]);
+// Lowercase only, and only before another word: "DE" and "DO" are country codes (Germany, the Dominican Republic).
+const isConnector = (word, next) => connectors.has(word) && next !== undefined && !next.startsWith("-");
+function fromQuestion(typed) {
+  if (!typed.length) return typed;
+  const first = foldWord(typed[0]);
+  const command = currencyWords.includes(first) ? "rate" : Object.keys(questionWords).find((name) => questionWords[name].includes(first));
+  if (!command) return typed;
+  const rest = currencyWords.includes(first) ? typed : typed.slice(1);
+  let start = 0;
+  while (start < rest.length - 1 && isConnector(rest[start], rest[start + 1])) start += 1;
+  return [command, ...rest.slice(start)];
+}
 const commandNames = ["country", "states", "places", "ddd", "rate", "datasets", "export", "mcp", "help"];
 
 /** Levenshtein distance, for "Did you mean" on a mistyped command. */
@@ -278,7 +313,11 @@ function distance(a, b) {
 
 async function run({ args: typed, api, loadDataset, readManifest = async () => undefined, loadLookup, version, cwd, stdout, stderr }) {
   // "panorama help country" is "panorama country --help"; "city" is "places"; "--csv" is "--format csv".
-  const renamed = typed.length && Object.hasOwn(commandAliases, typed[0].toLowerCase()) ? [commandAliases[typed[0].toLowerCase()], ...typed.slice(1)] : typed;
+  const aliased = typed.length && Object.hasOwn(commandAliases, typed[0].toLowerCase()) ? [commandAliases[typed[0].toLowerCase()], ...typed.slice(1)] : fromQuestion(typed);
+  // "ddd de campinas", "states of brazil": the words joining the command to what it is about.
+  let skip = 1;
+  while (commandNames.includes(aliased[0]) && isConnector(aliased[skip], aliased[skip + 1])) skip += 1;
+  const renamed = skip > 1 ? [aliased[0], ...aliased.slice(skip)] : aliased;
   const given = (renamed[0] === "help" && renamed.length > 1 ? [commandAliases[renamed[1].toLowerCase()] ?? renamed[1], "--help", ...renamed.slice(2)] : renamed)
     .flatMap((arg) => arg === "--csv" ? ["--format", "csv"] : [arg]);
   // "--format=csv" means "--format csv".
@@ -495,7 +534,8 @@ const lookups = {
   },
   rate: {
     tool: "get_exchange_rates", eager: ["catalog"], options: ["--from", "--to"], positionals: "all",
-    args: ([currency], options) => {
+    args: ([typedCurrency], options) => {
+      let currency = typedCurrency;
       // "franco suíço" is one name; "USD EUR" is two currencies.
       if (/^[A-Za-z]{3}(?: [A-Za-z]{3})+$/.test(currency ?? "")) throw new UsageError(`One currency at a time: "${currency.split(" ")[0]}", then "${currency.split(" ")[1]}".`);
       // "rate dólar 2026-03-15" (or 15/03/2026): the week up to that day, so the last line is the closing in force on it,
@@ -503,6 +543,13 @@ const lookups = {
       // "today", "hoje", "latest": the newest closing, which is what no date means.
       const latest = /(?:^| )(?:today|hoje|latest|now|agora)$/i.exec(currency ?? "");
       if (latest) return { currency: currency.slice(0, latest.index).trim() || undefined, from: options["--from"], to: options["--to"] };
+      // "ontem", "yesterday": the day before today on this computer's calendar, as a date.
+      const yesterday = /(?:^| )(?:yesterday|ontem)$/i.exec(currency ?? "");
+      if (yesterday) {
+        const day = new Date(Date.now() - 86_400_000);
+        const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+        currency = `${currency.slice(0, yesterday.index).trim()} ${iso}`.trim();
+      }
       const date = /(?:^| )(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}))$/.exec(currency ?? "");
       if (!date && /(?:^| )[\d/.-]*\d[\d/.-]*$/.test(currency ?? "")) throw new UsageError(`"${/[\d/.-]+$/.exec(currency)[0]}" is not a date. Use YYYY-MM-DD or DD/MM/YYYY, such as 2026-03-15.`);
       if (date && (options["--from"] !== undefined || options["--to"] !== undefined)) throw new UsageError(`Give a date after the currency or --from/--to, not both: "rate ${currency}" is the week up to that day.`);
@@ -526,7 +573,7 @@ const lookups = {
       // A date asked: its answer first, the closing in force that day (the previous business day's on a weekend).
       const inForce = requestedDay && data.quotes.at(-1);
       const weekday = requestedDay && new Date(`${requestedDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-      return (inForce ? `${data.currency} on ${requestedDay} (${weekday}): ${inForce.rateSell} BRL (sell) · ${inForce.rateBuy} BRL (buy), PTAX closing of ${inForce.referenceDate}${inForce.referenceDate !== requestedDay ? " (no bulletin that day)" : ""}\n\nThe week up to it:\n` : "")
+      return (inForce ? `${data.currency} on ${requestedDay} (${weekday}): ${inForce.rateSell} BRL (sell) · ${inForce.rateBuy} BRL (buy), PTAX closing of ${inForce.referenceDate}${inForce.referenceDate === requestedDay ? "" : requestedDay > data.coverage.to ? ` (the newest in this snapshot; a later bulletin may exist that it does not have)` : " (no bulletin that day)"}\n\nThe week up to it:\n` : "")
         + `${data.currency} in BRL, PTAX closings from ${data.quotes[0].referenceDate} to ${data.quotes.at(-1).referenceDate} (${plural(data.count, "day")})\n`
         + `Sell rate: mean ${rateSell.mean}, min ${rateSell.min}, max ${rateSell.max}, first ${rateSell.first}, last ${rateSell.last}\n`
         + data.quotes.map((quote) => `${quote.referenceDate}  ${quote.rateSell} (sell) · ${quote.rateBuy} (buy)\n`).join("");

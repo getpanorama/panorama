@@ -5,6 +5,8 @@ import areaCodesJson from "../../datasets/geography/br-area-codes/area-codes.jso
 import manifestJson from "../../datasets/geography/br-area-codes/manifest.json" with { type: "json" };
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
+
+const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 export type { DeepReadonly } from "../shared/immutable.js";
 
 /** A state an area code covers. */
@@ -100,8 +102,8 @@ export function getStatesByAreaCode(code: string): DeepReadonly<AreaCodeState[]>
 
 /**
  * The area codes used in a state, in numeric order.
- * @param state ISO 3166-2 code (`"BR-SP"`), the two-letter state abbreviation (`"SP"`) or the GeoNames division
- * code the state records carry (`"BR.27"`).
+ * @param state ISO 3166-2 code (`"BR-SP"`), the two-letter state abbreviation (`"SP"`), the GeoNames division
+ * code the state records carry (`"BR.27"`) or the state's name (`"São Paulo"`, `"sao paulo"`; case and accents ignored).
  * @returns Frozen records; `[]` for an unknown state.
  * @throws {TypeError} When `state` is not a string.
  * @example getAreaCodesByState("SP").map((row) => row.areaCode) // ["11", "12", …, "19"]
@@ -109,5 +111,6 @@ export function getStatesByAreaCode(code: string): DeepReadonly<AreaCodeState[]>
 export function getAreaCodesByState(state: string): DeepReadonly<AreaCode[]> {
   const value = requireText(state, "state").trim().toUpperCase();
   const isoCode = value.startsWith("BR-") ? value : `BR-${value}`;
-  return freezeSnapshot(areaCodes.filter((row) => row.states.some((candidate) => candidate.isoCode === isoCode || candidate.divisionCode.toUpperCase() === value)));
+  const name = fold(value);
+  return freezeSnapshot(areaCodes.filter((row) => row.states.some((candidate) => candidate.isoCode === isoCode || candidate.divisionCode.toUpperCase() === value || fold(candidate.name) === name)));
 }

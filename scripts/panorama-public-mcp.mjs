@@ -247,6 +247,9 @@ const tools = [
       if (state === undefined) return notFound("Pass code (e.g. \"61\" or a phone number) or state (e.g. \"SP\").");
       let rows = areaCodes.getAreaCodesByState(String(state));
       let label = String(state).toUpperCase();
+      // Found by its name ("Minas Gerais"): labelled by its letters, as a code would be.
+      const byName = rows[0]?.states.find((item) => normalize(item.name) === normalize(state));
+      if (byName) label = byName.isoCode.replace(/^BR-/, "");
       if (!rows.length) {
         // A name, as find_places takes it: "São Paulo", "distrito federal", "Minas".
         const divisions = await api.divisions();
@@ -365,14 +368,21 @@ const tools = [
         quotes: { type: "boolean", description: "false: the summary only, without each day's quote (for averages over long ranges)." },
       },
     },
-    async run({ currency, from, to, quotes: withQuotes }, api) {
+    async run({ currency, from: typedFrom, to: typedTo, quotes: withQuotes }, api) {
       const ptax = await api.ptax();
+      // "15/03/2026" and "15-03-2026" (day first, as in Brazil) are read as 2026-03-15, like the command line does.
+      const dayFirst = (value) => {
+        const match = typeof value === "string" ? /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(value.trim()) : null;
+        return match ? `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}` : value;
+      };
+      const from = dayFirst(typedFrom);
+      const to = dayFirst(typedTo);
       const code = currency ? (currencyWords[normalize(currency)] ?? String(currency).trim().toUpperCase()) : undefined;
       const known = [...new Set(ptax.getCurrencyQuotes().map((quote) => quote.baseCurrency))];
       if (code && !known.includes(code)) return notFound(`PTAX covers ${known.join(", ")}; "${currency}" is not one of them.`);
       if ((from || to) && !code) return notFound("Give a currency for a history between dates; without one, the answer is the latest closing of every currency.");
-      for (const [label, value] of [["from", from], ["to", to]]) {
-        if (value && !isCalendarDate(String(value).trim())) return notFound(`"${label}" must be a date in YYYY-MM-DD format, such as 2026-01-31 (got ${JSON.stringify(String(value).slice(0, 40))}).`);
+      for (const [label, value, typed] of [["from", from, typedFrom], ["to", to, typedTo]]) {
+        if (value && !isCalendarDate(String(value).trim())) return notFound(`"${label}" must be a date in YYYY-MM-DD format (or DD/MM/YYYY), such as 2026-01-31 (got ${JSON.stringify(String(typed).slice(0, 40))}).`);
       }
       if (code && from && to && from > to) return notFound(`"from" (${from}) is after "to" (${to}); swap them.`);
       if (code && (from || to)) {
@@ -616,6 +626,13 @@ async function findCountry(api, value) {
   const exact = matches.filter((country) => [country.name, ...Object.values(country.names ?? {})].some((name) => typeof name === "string" && normalize(name) === normalize(query)));
   if (exact.length === 1) return { record: exact[0] };
   if (matches.length === 1) return { record: matches[0] };
+  // "Deutschland", "Alemania", "Allemagne": an exact name in another common language, before guessing at typos.
+  if (!matches.length) {
+    for (const locale of ["es", "fr", "de", "it"]) {
+      const code = await api.names.findCountryCodeByName(query, locale);
+      if (code) return { record: api.countries.getCountry(code) };
+    }
+  }
   if (matches.length > 1) return { error: `"${query}" matches ${matches.slice(0, 8).map((country) => `${country.codes.iso2} (${country.name})`).join(", ")}${matches.length > 8 ? ", …" : ""}. Pass the code.` };
   // A capital typed as a country ("Londres", "Tokyo"): name the country rather than answer for it.
   const wanted = normalize(query);
@@ -675,7 +692,12 @@ function invalidArguments(tool, args) {
     }
     if (schema.type === "boolean" && typeof value !== "boolean") return `${name} must be true or false.`;
     if (schema.type === "array" && (!Array.isArray(value) || value.some((item) => typeof item !== "string"))) return `${name} must be a list of strings.`;
-    if (schema.enum && !schema.enum.includes(value)) return `${name} must be one of ${schema.enum.join(", ")}.`;
+    // "Wikipedia" is "wikipedia": the case of a fixed value says nothing.
+    if (schema.enum && typeof value === "string" && !schema.enum.includes(value)) {
+      const same = schema.enum.find((item) => item.toLowerCase() === value.trim().toLowerCase());
+      if (same) args[name] = same;
+    }
+    if (schema.enum && !schema.enum.includes(args[name])) return `${name} must be one of ${schema.enum.join(", ")}.`;
   }
   return undefined;
 }

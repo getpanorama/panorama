@@ -380,6 +380,16 @@ test("guesses lead somewhere: aliases, help per command, did you mean, and hints
   assert.match(invoke(["country", "Bavaria"]).stderr, /state or province of Germany \(DE-BY\)/);
   assert.match(invoke(["places", "Tokyo"]).stderr, /run "panorama places JP Tokyo"/);
   assert.match(invoke(["country", "Campinas"]).stderr, /Run "panorama places BR Campinas"/);
+  // Questions as they are said.
+  assert.match(invoke(["populacao", "do", "japao"]).stdout, /^Japan · JP/);
+  assert.match(invoke(["estados", "do", "brasil"]).stdout, /^Brazil: 27 states/);
+  assert.match(invoke(["dolar", "hoje"]).stdout, /^USD  /);
+  assert.match(invoke(["ddd", "de", "campinas"]).stdout, /^SP: 9 area codes/);
+  assert.match(invoke(["trends"]).stderr, /panorama export weekly-trends/);
+  assert.match(invoke(["rate", "USD", "--last", "7"]).stderr, /use --from YYYY-MM-DD/);
+  const newest = JSON.parse(invoke(["rate", "USD", "--json"]).stdout).data[0].referenceDate;
+  const after = new Date(Date.parse(`${newest}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  assert.match(invoke(["rate", "USD", after]).stdout, /the newest in this snapshot; a later bulletin may exist/);
 });
 
 test("rate on a date answers first, reads today and day-month-year, and names a bad date as a date", () => {

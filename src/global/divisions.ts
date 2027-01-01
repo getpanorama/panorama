@@ -25,6 +25,8 @@ let divisionIndex: Map<string, DeepReadonly<AdministrativeDivision>> | undefined
  * With a country, the code may leave the country out: `getAdministrativeDivision("SP", "BR")`. A short code is read as
  * ISO 3166-2 first, then as GeoNames: in 34 countries they differ (in Japan, ISO "13" is Tokyo and GeoNames "13" is
  * Hyōgo). For a place's division, use `getCityAdministrativeDivision`; otherwise pass a full code (`"JP-13"`, `"JP.13"`).
+ * With a country, it also takes the division's name as the data writes it, accents and case ignored:
+ * `getAdministrativeDivision("sao paulo", "BR")`.
  * @returns The division; `undefined` when none matches.
  * @throws {TypeError} When `code` (or `country`, if given) is not a string.
  */
@@ -36,7 +38,13 @@ export function getAdministrativeDivision(code: string, country?: string): DeepR
   const iso2 = findCountry(country)?.codes.iso2;
   // "BR-SP" with country "US" is not a US state: a qualified code must belong to the country given.
   if (direct) return iso2 && direct.countryCode === iso2 ? direct : undefined;
-  return iso2 ? divisionIndex.get(`${iso2}-${key}`) ?? divisionIndex.get(`${iso2}.${key}`) : undefined;
+  if (!iso2) return undefined;
+  const coded = divisionIndex.get(`${iso2}-${key}`) ?? divisionIndex.get(`${iso2}.${key}`);
+  if (coded) return coded;
+  const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s'’-]+/g, " ").trim();
+  const wanted = fold(code);
+  const named = administrativeDivisions.filter((division) => division.countryCode === iso2 && (fold(division.name) === wanted || fold(division.asciiName) === wanted));
+  return named.length === 1 ? named[0] : undefined;
 }
 
 /**

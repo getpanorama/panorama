@@ -32,7 +32,7 @@ export interface CurrencyQuoteHistoryOptions {
 
 const isoDate = (value: unknown, parameter: string): string | undefined => {
   if (value === undefined) return undefined;
-  if (value instanceof Date) throw new TypeError(`${parameter} must be a YYYY-MM-DD string, such as "2026-01-31"; for a Date, pass date.toISOString().slice(0, 10).`);
+  if (value instanceof Date) throw new TypeError(`${parameter} must be a YYYY-MM-DD string, such as "2026-01-31"; for a Date, pass date.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }), the day in Brasília (toISOString() gives the UTC day, already tomorrow after 21:00 there).`);
   const text = requireText(value, parameter);
   // The round trip rejects dates that do not exist, such as 2026-02-30.
   const time = Date.parse(`${text}T00:00:00Z`);
@@ -70,17 +70,17 @@ export function getCurrencyQuoteHistory(baseCurrency: string, options: CurrencyQ
  * Returns the PTAX closing in force on a date: that day's, or on a weekend or Brazilian holiday the previous business
  * day's (compare `referenceDate` with the date asked). Covers the history in this snapshot, about the last year.
  * @param baseCurrency ISO 4217 code such as `"USD"` (case-insensitive).
- * @param date `YYYY-MM-DD`.
+ * @param date `YYYY-MM-DD`. Left out, the newest closing in this snapshot (not necessarily today's).
  * @returns The frozen quote; `undefined` for an unknown currency, or a date before the history starts or after the
- * snapshot's import date.
+ * snapshot's import date (a later bulletin may exist that it does not have: call without a date for its newest).
  * @throws {TypeError} When `baseCurrency` or `date` is not a string.
  * @throws {RangeError} When `date` is not a real `YYYY-MM-DD` date.
  * @example getCurrencyQuote("USD", "2026-03-15")?.referenceDate // "2026-03-13", the Friday before that Sunday
+ * @example getCurrencyQuote("USD")?.rateSell // the newest closing's selling rate
  */
-export function getCurrencyQuote(baseCurrency: string, date: string): DeepReadonly<CurrencyQuote> | undefined {
+export function getCurrencyQuote(baseCurrency: string, date?: string): DeepReadonly<CurrencyQuote> | undefined {
   const code = requireText(baseCurrency, "baseCurrency").toUpperCase();
-  const day = isoDate(date, "date");
-  if (day === undefined) throw new TypeError("date must be a YYYY-MM-DD string, such as \"2026-01-31\"; received undefined.");
+  const day = isoDate(date, "date") ?? currencyQuotesManifest.importedAt.slice(0, 10);
   // After the import, a later bulletin may exist that this snapshot does not have.
   if (day > currencyQuotesManifest.importedAt.slice(0, 10)) return undefined;
   let found: DeepReadonly<CurrencyQuote> | undefined;

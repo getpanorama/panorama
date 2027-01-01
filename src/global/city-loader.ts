@@ -65,14 +65,15 @@ export interface CitySearchOptions {
  * within each, neighborhoods (`featureCode` `PPLX`) go last and larger places first. Names are GeoNames' (English
  * where there is one): "Munich" finds München, "munchen" does not.
  * @param identifier Panorama ID, ISO alpha-2, alpha-3 or numeric code of the country.
- * @param query What the user typed: `"campinas"`, `"sao jose"`.
+ * @param query What the user typed: `"campinas"`, `"sao jose"`. Empty with a `division`, every place of that division.
  * @param options `division` limits the search to one state or province: its GeoNames code (`"BR.27"`), ISO 3166-2
- *   code (`"BR-SP"`) or ISO code without the country (`"SP"`).
- * @returns A promise of frozen matches; `[]` when none match, the query is empty or the country is unknown.
+ *   code (`"BR-SP"`), ISO code without the country (`"SP"`) or name (`"São Paulo"`).
+ * @returns A promise of frozen matches; `[]` when none match, the query is empty without a division, or the country is unknown.
  * @throws {TypeError} When an argument has the wrong type (the promise is rejected).
  * @throws {RangeError} When `division` is not a division of the country (another country's code such as "AR.01"),
  *   or a short code that is GeoNames' for one division and ISO's for another ("13" in Japan): pass the full code.
  * @example (await searchCities("BR", "campinas"))[0]?.name // "Campinas"
+ * @example (await searchCities("BR", "", { division: "SP" })).slice(0, 3) // São Paulo state's largest places
  */
 export async function searchCities(identifier: string, query: string, options: CitySearchOptions = {}): Promise<DeepReadonly<GlobalCity[]>> {
   requireText(identifier, "identifier");
@@ -82,7 +83,7 @@ export async function searchCities(identifier: string, query: string, options: C
   if (options === null || typeof options !== "object") throw new TypeError(`options must be an object; received ${options === null ? "null" : typeof options}.`);
   const division = options.division === undefined ? undefined : requireText(options.division, "options.division").trim().toUpperCase();
   const places = await loadCities(identifier);
-  if (!wanted) return freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
+  if (!wanted && division === undefined) return freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
   let level1: string | undefined;
   if (division !== undefined && places.length) {
     // The division may be GeoNames' code ("BR.27", or "27"), ISO 3166-2 ("BR-SP") or the ISO code without the country
@@ -113,7 +114,7 @@ export async function searchCities(identifier: string, query: string, options: C
   return freezeSnapshot(places
     .filter((place) => level1 === undefined || place.administrativeCodes.level1 === level1)
     // Starting the name and starting a word rank the same, so the larger place decides: "paulo" puts São Paulo first.
-    .map((place) => ({ place, score: Math.min(cityMatchRank(place.name, wanted), cityMatchRank(place.asciiName, wanted)) }))
+    .map((place) => ({ place, score: wanted ? Math.min(cityMatchRank(place.name, wanted), cityMatchRank(place.asciiName, wanted)) : 0 }))
     .filter(({ score }) => score < 4)
     .sort((a, b) => a.score - b.score || Number(a.place.featureCode === "PPLX") - Number(b.place.featureCode === "PPLX") || (b.place.population ?? 0) - (a.place.population ?? 0))
     .map(({ place }) => place)) as DeepReadonly<GlobalCity[]>;

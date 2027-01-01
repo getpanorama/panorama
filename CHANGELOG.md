@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.22.0
+Questions as people type them.
+
+- `getCurrencyQuote(code)` without a date gives the newest closing in the snapshot. The error for a `Date` now suggests the day in Brasília, not the UTC day.
+- `getAreaCodesByState` takes a state's name (`"Minas Gerais"`, `"sao paulo"`). `getAdministrativeDivision(name, country)` takes a division's name along with a country. `searchCities(country, "", { division })` lists every place of that division.
+- CLI: questions typed as they are said work (`panorama populacao do japao`, `estados do brasil`, `cotacao do dolar ontem`, `ddd de campinas`). `rate` takes `ontem` and `yesterday`. A date after the snapshot's newest closing says so, instead of "no bulletin that day". `trends`, `biomes` and `--last` point to what does exist.
+- MCP: `get_exchange_rates` reads `15/03/2026` as a date. Fixed values ignore case (`"Wikipedia"`). A country's exact name in Spanish, French, German or Italian is found (`"Deutschland"`).
+
 ## 1.21.0
 Use it by intuition: names, typos and the words people guess.
 

@@ -20,6 +20,8 @@ const columns = [
   // The distinct standard-time UTC offsets of the country's IANA zones, added last: fusos_horarios lists zone names
   // (Brazil has 16), not the offsets people mean by time zones (Brazil has 4).
   "fusos_utc", "quantidade_de_fusos_utc",
+  // Where each part comes from and when it was imported, as in the other spreadsheets.
+  "fonte", "snapshot_importado_em",
 ];
 
 /**
@@ -87,7 +89,8 @@ const listItem = (name) => (typeof name === "string" ? name.replaceAll(", ", " "
  *   language-names/pt.json, language-names/en.json (the English name where Portuguese has none: "Fiji Hindi") and
  *   conventions.json; the fact and convention columns are empty without them
  */
-export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, languageNamesEnglish = {}, conventions = {} } = {}) {
+export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, names = {}, languageNames = {}, languageNamesEnglish = {}, conventions = {}, importedAt = null } = {}) {
+  const source = ["GeoNames (CC BY 4.0)", "Natural Earth", Object.keys(facts).length ? "fatos: Wikidata" : null, Object.keys(conventions).length ? "nomes e convenções: Unicode CLDR" : "nomes: Unicode CLDR"].filter(Boolean).join(", ");
   const utcOffsets = (country) => {
     const table = loadZoneOffsets();
     const offsets = [...new Set((country.timeZones ?? []).map((zone) => table[zone]).filter((value) => typeof value === "number"))].sort((a, b) => a - b);
@@ -142,6 +145,7 @@ export function publicCountriesCsv(countries, currencyNames = {}, { facts = {}, 
     ...factColumns(country),
     ...conventionColumns(country),
     ...utcOffsets(country),
+    source, importedAt,
   ]);
   return `\ufeff${[columns.map((column) => quote(column)).join(";"), ...rows.map((row) => row.map((value, index) => quote(value, columns[index])).join(";"))].join("\r\n")}\r\n`;
 }

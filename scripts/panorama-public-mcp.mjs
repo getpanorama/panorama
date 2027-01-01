@@ -21,7 +21,7 @@ const tools = [
   {
     name: "get_country",
     title: "Country facts",
-    description: "Facts about one country or territory: ISO codes, capital (GeoNames English name), area, continent, currencies, languages, calling codes, domain, postal format, time zones, flag, land neighbours {code, name}; under \"facts\" (Wikidata): population {value, year}, official languages, driving side, landlocked, highest point, demonym, capitals in the requested language; under \"conventions\" (CLDR): UN region, likely locale, week (1 Mon to 7 Sun), hourCycle, units, paper size, currency digits. For neighbours' capitals, pass their codes to list_countries.",
+    description: "Facts about one country or territory: ISO codes, capital (in the requested language), area, continent, currencies, languages, calling codes, domain, postal format, time zones, flag, land neighbours {code, name}; under \"facts\" (Wikidata): population {value, year}, official languages, driving side, landlocked, highest point, demonym, other capitals where there are several; under \"conventions\" (CLDR): UN region, likely locale, week (1 Mon to 7 Sun), hourCycle, units, paper size, currency digits. For neighbours' capitals, pass their codes to list_countries.",
     inputSchema: { type: "object", properties: { country: countryProperty, language: languageProperty }, required: ["country"] },
     async run({ country, language }, api) {
       const { record, error } = await findCountry(api, country);
@@ -33,7 +33,12 @@ const tools = [
       // neighbourIds repeat neighbourCodes as UUIDs; neighbours carry the code and a name the model can say.
       const { neighbourCodes, neighbourIds, ...rest } = record;
       const neighbours = await Promise.all((neighbourCodes ?? []).map(async (code) => ({ code, name: (language ? await api.names.getCountryName(code, language) : undefined) ?? api.countries.getCountry(code)?.name ?? code })));
-      return { data: { ...rest, neighbours, ...(language ? { localName, localNameLanguage: api.names.resolveCountryNameLocale(language) } : {}), facts: await countryFacts(api, record.codes.iso2, language ?? "en"), conventions: (await api.conventions()).getCountryConventions(record.codes.iso2) ?? null }, datasets: ["global-countries"] };
+      // One capital, accented and in the asked language (Wikidata: "Brasília", "Berlim"); GeoNames' ASCII name only
+      // where Wikidata has none. A country with several capitals keeps the list under facts.
+      const facts = await countryFacts(api, record.codes.iso2, language ?? "en");
+      const capital = facts?.capitals?.[0] ?? rest.capital;
+      if (facts?.capitals?.length === 1) delete facts.capitals;
+      return { data: { ...rest, capital, neighbours, ...(language ? { localName, localNameLanguage: api.names.resolveCountryNameLocale(language) } : {}), facts, conventions: (await api.conventions()).getCountryConventions(record.codes.iso2) ?? null }, datasets: ["global-countries"] };
     },
   },
   {
@@ -111,9 +116,9 @@ const tools = [
       const countries = await Promise.all(page.map(async (country) => {
         const row = summary(country);
         const localName = names?.[country.codes.iso2];
-        const localCapital = namesLanguage ? (await api.names.getCountryCapitalNames(country.codes.iso2, namesLanguage))[0] : undefined;
         // localName equal to portugueseName (namesLanguage "pt-BR") says nothing new.
-        return { ...row, capital: country.capital || undefined, ...(localName && localName !== row.portugueseName ? { localName } : {}), ...(localCapital && localCapital !== country.capital ? { localCapital } : {}) };
+        const capital = (await api.names.getCountryCapitalNames(country.codes.iso2, namesLanguage ?? "en"))[0] ?? (country.capital || undefined);
+        return { ...row, capital, ...(localName && localName !== row.portugueseName ? { localName } : {}) };
       }));
       return { data: { count: list.length, ...(notes.length ? { note: notes.join(" ") } : {}), countries }, datasets: ["global-countries"] };
     },
@@ -373,13 +378,22 @@ const tools = [
       if (code && (from || to)) {
         const all = ptax.getCurrencyQuoteHistory(code);
         const coverage = { from: all[0]?.referenceDate, to: all.at(-1)?.referenceDate };
-        const history = ptax.getCurrencyQuoteHistory(code, { from, to });
+        let history = ptax.getCurrencyQuoteHistory(code, { from, to });
+        // One day with no bulletin (a weekend, a holiday): the closing in force that day is the previous business day's.
+        let dayNote;
+        if (!history.length && from && from === to && from >= coverage.from && from <= coverage.to) {
+          const before = all.filter((quote) => quote.referenceDate < from).at(-1);
+          if (before) {
+            history = [before];
+            dayNote = `No bulletin on ${from} (weekend or Brazilian holiday); this is the closing in force that day, from ${before.referenceDate}.`;
+          }
+        }
         if (!history.length) {
           if ((to && to < coverage.from) || (from && from > coverage.to)) return notFound(`That range is outside the history, which covers ${coverage.from} to ${coverage.to}.`);
           return notFound(`No PTAX closing for ${code} in that range. There is no bulletin on weekends or Brazilian holidays, so widen the range to reach the previous business day. History covers ${coverage.from} to ${coverage.to}.`);
         }
         const clipped = (from && from < coverage.from) || (to && to > coverage.to);
-        const note = clipped ? `Only ${coverage.from} to ${coverage.to} is covered; the rest of the range has no data here.` : undefined;
+        const note = dayNote ?? (clipped ? `Only ${coverage.from} to ${coverage.to} is covered; the rest of the range has no data here.` : undefined);
         // A year of full records is about 45 KB of an agent's context; the fields every row shares go once, on top.
         const bulletins = [...new Set(history.map((quote) => quote.bulletinType))];
         const quotes = history.map(({ referenceDate, rateBuy, rateSell, bulletinType }) => ({ referenceDate, rateBuy, rateSell, ...(bulletins.length > 1 ? { bulletinType } : {}) }));
@@ -476,7 +490,7 @@ const tools = [
           const inCountry = new Set(europe.getEuropeanRegionalPopulation(countryCode).map((row) => row.regionCode));
           rows = rows.filter((row) => inCountry.has(row.regionCode));
         }
-        if (!rows.length) return notFound(`No NUTS 3 region matches "${region}"${country !== undefined ? ` in "${country}"` : ""}. Eurostat names are in the national language ("Lisboa", "München"); try that, or pass only a country to list its regions.`);
+        if (!rows.length) return notFound(`No NUTS 3 region matches "${region}"${country !== undefined ? ` in "${country}"` : ""}. Eurostat names are in the national language ("Lisboa", "München"); try that, or pass only a country to list its regions. NUTS 3 regions are districts: for a whole state or province ("Bavaria"), use get_states.`);
       } else if (country !== undefined) {
         rows = europe.getEuropeanRegionalPopulation(String(country).trim());
         if (!rows.length) {
@@ -588,7 +602,12 @@ async function findCountry(api, value) {
     if (Object.hasOwn(ukNations, key)) api.notes?.push(`${ukNations[key]} is part of the United Kingdom (GB); this answer is for the whole United Kingdom.`);
     return { record: direct };
   }
-  if (/^[A-Za-z]{2,3}$/.test(query)) return { error: `"${query}" is not an ISO 3166 country code. Use alpha-2 ("GB") or alpha-3 ("GBR"), or a name; search_countries finds codes.` };
+  if (/^[A-Za-z]{2,3}$/.test(query)) {
+    // "SP", "MG": a Brazilian state's letters, the usual mix-up.
+    const state = (await api.divisions()).getAdministrativeDivisions("BR").find((item) => item.isoCode === `BR-${query.toUpperCase()}`);
+    if (state) return { error: `"${query}" is not a country code; ${state.isoCode} is ${state.name}, a state of Brazil. Pass "BR" for the country.` };
+    return { error: `"${query}" is not an ISO 3166 country code. Use alpha-2 ("GB") or alpha-3 ("GBR"), or a name; search_countries finds codes.` };
+  }
   for (const locale of ["en", "pt-BR"]) {
     const code = await api.names.findCountryCodeByName(query, locale) ?? await api.names.findCountryCodeByName(query.replace(/'/g, "’"), locale);
     if (code) return { record: api.countries.getCountry(code) };
@@ -603,10 +622,44 @@ async function findCountry(api, value) {
   for (const country of api.countries.countries) {
     const capitals = [country.capital, ...(await api.names.getCountryCapitalNames(country.codes.iso2, "en")), ...(await api.names.getCountryCapitalNames(country.codes.iso2, "pt-BR"))];
     if (capitals.some((name) => name && normalize(name) === wanted)) {
-      return { error: `"${query}" is the capital of ${country.name} (${country.codes.iso2}), not a country. Pass "${country.codes.iso2}" for the country, or ask find_places for the city.` };
+      return { error: `"${query}" is the capital of ${country.name} (${country.codes.iso2}), not a country. Pass "${country.codes.iso2}" for the country, or ask find_places with country "${country.codes.iso2}" and name "${country.capital ?? query}" for the city.` };
     }
   }
-  return { error: `No country or territory matches "${query}". Try search_countries with part of the name.` };
+  // A state typed as a country ("SP", "Bavaria", "California"): name it and its country.
+  const division = (await api.divisions()).searchAdministrativeDivisions(query).find((item) => normalize(item.name) === wanted || normalize(item.asciiName) === wanted);
+  if (division) return { error: `"${query}" is a state or province of ${api.countries.getCountry(division.countryCode)?.name ?? division.countryCode} (${division.isoCode ?? division.code}), not a country. Pass "${division.countryCode}" for the country.` };
+  // A Brazilian city typed as a country ("Campinas"): the usual question from Brazil.
+  const town = (await (await api.cityLoader()).loadCities("BR")).find((place) => normalize(place.name) === wanted);
+  if (town) return { error: `"${query}" is a place in Brazil, not a country. Ask find_places with country "BR" and name "${query}".` };
+  // A typo ("Brazl", "Germnay"): the nearest English or Portuguese names.
+  const near = [];
+  for (const country of api.countries.countries) {
+    for (const name of [country.name, (await api.names.getCountryName?.(country.codes.iso2, "pt-BR"))]) {
+      if (!name) continue;
+      const gap = editDistance(normalize(name), wanted);
+      if (gap <= Math.max(1, Math.floor(wanted.length / 4))) near.push({ gap, label: `${name} (${country.codes.iso2})`, code: country.codes.iso2 });
+    }
+  }
+  near.sort((a, b) => a.gap - b.gap);
+  // One clear nearest name is read as meant, and said ("Read "Brazl" as Brazil"); several stay a question.
+  const best = near.filter((item) => item.gap === near[0]?.gap);
+  if (best.length && new Set(best.map((item) => item.code)).size === 1) {
+    api.notes?.push(`Read "${query}" as ${best[0].label}.`);
+    return { record: api.countries.getCountry(best[0].code) };
+  }
+  const suggestions = [...new Map(near.map((item) => [item.code, item.label])).values()].slice(0, 3);
+  return { error: `No country or territory matches "${query}".${suggestions.length ? ` Did you mean ${suggestions.join(" or ")}?` : " Try search_countries with part of the name."}` };
+}
+/** Edit distance between two folded names, a swap of two letters counting as one ("Germnay"), for "Did you mean". */
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
 }
 /** Checks arguments against the tool's input schema, so a wrong type or name gets a clear error instead of a silent default. */
 function invalidArguments(tool, args) {
@@ -672,7 +725,8 @@ export async function callTool(toolOrName, given, api) {
   const empty = Object.keys(args).find((name) => args[name] === "");
   if (empty) return { error: `${empty} is empty: give a value or leave it out.` };
   for (const field of tool.inputSchema.required ?? []) {
-    if (args[field] === undefined || args[field] === "") return { error: `Missing argument: ${field}` };
+    // "country" is the one an agent leaves out: places and states are searched one country at a time.
+    if (args[field] === undefined || args[field] === "") return { error: `Missing argument: ${field}${field === "country" ? `. ${tool.name} works within one country: pass its ISO code or name, such as "FR" or "France".` : ""}` };
   }
   // Notes the lookups raise along the way ("England is part of the United Kingdom") belong to this call only.
   const notes = [];

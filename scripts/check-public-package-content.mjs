@@ -152,10 +152,14 @@ for (const [file, dataset, count] of [
   ["em-alta-na-wikipedia.csv", "trends/weekly-trends", "observations"],
   ["atencao-do-noticiario-por-pais.csv", "trends/weekly-trends", "newsCountries"],
   ["ddd-por-estado.csv", "geography/br-area-codes", "areaCodes"],
+  ["ddd-por-estado-longo.csv", "geography/br-area-codes", "areaCodeStates"],
 ]) {
   const { counts, importedAt } = JSON.parse(await readFile(resolve(datasetRoot, dataset, "manifest.json"), "utf8"));
   const [header, ...rows] = (await readFile(resolve(output, "downloads", file), "utf8")).trimEnd().split("\r\n");
-  const expectedRows = counts[count];
+  // One row per code and state: counted from the records, which the manifest does not total.
+  const expectedRows = count === "areaCodeStates"
+    ? JSON.parse(await readFile(resolve(datasetRoot, dataset, "area-codes.json"), "utf8")).reduce((sum, row) => sum + row.states.length, 0)
+    : counts[count];
   if (!header.endsWith('"snapshot_importado_em"')) problems.push(`${file}: the last column must be snapshot_importado_em`);
   else if (rows.length !== expectedRows || rows.some((row) => !row.endsWith(`"${importedAt}"`))) {
     problems.push(`${file} does not match the ${dataset} snapshot (${expectedRows} rows imported at ${importedAt}); regenerate the downloads`);

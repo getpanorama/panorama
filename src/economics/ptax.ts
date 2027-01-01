@@ -32,6 +32,7 @@ export interface CurrencyQuoteHistoryOptions {
 
 const isoDate = (value: unknown, parameter: string): string | undefined => {
   if (value === undefined) return undefined;
+  if (value instanceof Date) throw new TypeError(`${parameter} must be a YYYY-MM-DD string, such as "2026-01-31"; for a Date, pass date.toISOString().slice(0, 10).`);
   const text = requireText(value, parameter);
   // The round trip rejects dates that do not exist, such as 2026-02-30.
   const time = Date.parse(`${text}T00:00:00Z`);
@@ -56,9 +57,36 @@ export function getCurrencyQuoteHistory(baseCurrency: string, options: CurrencyQ
   if (options !== null && options !== undefined && (typeof options !== "object" || Array.isArray(options))) {
     throw new TypeError("options must be an object such as { from: \"2026-12-01\" }");
   }
+  // { date } is the usual guess for one day: that is getCurrencyQuote, which also covers weekends and holidays.
+  if (options && Object.hasOwn(options, "date")) throw new TypeError(`getCurrencyQuoteHistory takes { from, to }; for one day, use getCurrencyQuote("${code}", date).`);
   const { from: fromOption, to: toOption } = options ?? {};
   const from = isoDate(fromOption, "from");
   const to = isoDate(toOption, "to");
   return freezeSnapshot(currencyQuoteHistory.filter((quote) => quote.baseCurrency === code
     && (from === undefined || quote.referenceDate >= from) && (to === undefined || quote.referenceDate <= to)));
+}
+
+/**
+ * Returns the PTAX closing in force on a date: that day's, or on a weekend or Brazilian holiday the previous business
+ * day's (compare `referenceDate` with the date asked). Covers the history in this snapshot, about the last year.
+ * @param baseCurrency ISO 4217 code such as `"USD"` (case-insensitive).
+ * @param date `YYYY-MM-DD`.
+ * @returns The frozen quote; `undefined` for an unknown currency, or a date before the history starts or after the
+ * snapshot's import date.
+ * @throws {TypeError} When `baseCurrency` or `date` is not a string.
+ * @throws {RangeError} When `date` is not a real `YYYY-MM-DD` date.
+ * @example getCurrencyQuote("USD", "2026-03-15")?.referenceDate // "2026-03-13", the Friday before that Sunday
+ */
+export function getCurrencyQuote(baseCurrency: string, date: string): DeepReadonly<CurrencyQuote> | undefined {
+  const code = requireText(baseCurrency, "baseCurrency").toUpperCase();
+  const day = isoDate(date, "date");
+  if (day === undefined) throw new TypeError("date must be a YYYY-MM-DD string, such as \"2026-01-31\"; received undefined.");
+  // After the import, a later bulletin may exist that this snapshot does not have.
+  if (day > currencyQuotesManifest.importedAt.slice(0, 10)) return undefined;
+  let found: DeepReadonly<CurrencyQuote> | undefined;
+  for (const quote of currencyQuoteHistory) {
+    if (quote.baseCurrency !== code || quote.referenceDate > day) continue;
+    if (!found || quote.referenceDate > found.referenceDate) found = quote;
+  }
+  return found;
 }

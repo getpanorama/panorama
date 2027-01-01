@@ -248,7 +248,39 @@ export async function runPublicCli(context) {
   }
 }
 
-async function run({ args: given, api, loadDataset, readManifest = async () => undefined, loadLookup, version, cwd, stdout, stderr }) {
+// Words people guess first: the command they mean, or a pointer to where the answer is.
+const commandAliases = { city: "places", cities: "places", town: "places", towns: "places", place: "places", state: "states", province: "states", provinces: "states", countries: "country", currency: "rate", rates: "rate", exchange: "rate", dataset: "datasets", "area-code": "ddd" };
+const commandHints = {
+  time: 'Time zones are in "panorama country JP" (the country\'s zones) and "panorama places JP Tokyo" (a city\'s zone).',
+  timezone: 'Time zones are in "panorama country JP" (the country\'s zones) and "panorama places JP Tokyo" (a city\'s zone).',
+  timezones: 'Time zones are in "panorama country JP" (the country\'s zones) and "panorama places JP Tokyo" (a city\'s zone).',
+  search: 'Search by what you want: "panorama country Brasil", "panorama places BR Campinas", "panorama states US", "panorama ddd 21".',
+  find: 'Search by what you want: "panorama country Brasil", "panorama places BR Campinas", "panorama states US", "panorama ddd 21".',
+  lookup: 'Search by what you want: "panorama country Brasil", "panorama places BR Campinas", "panorama states US", "panorama ddd 21".',
+  info: 'Search by what you want: "panorama country Brasil", "panorama places BR Campinas", "panorama states US", "panorama ddd 21".',
+  list: 'Lists: "panorama datasets", "panorama states US", "panorama places BR", "panorama rate" (every currency).',
+};
+const commandNames = ["country", "states", "places", "ddd", "rate", "datasets", "export", "mcp", "help"];
+
+/** Levenshtein distance, for "Did you mean" on a mistyped command. */
+function distance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = row[0]++;
+    for (let j = 1; j <= b.length; j++) {
+      const current = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = current;
+    }
+  }
+  return row[b.length];
+}
+
+async function run({ args: typed, api, loadDataset, readManifest = async () => undefined, loadLookup, version, cwd, stdout, stderr }) {
+  // "panorama help country" is "panorama country --help"; "city" is "places"; "--csv" is "--format csv".
+  const renamed = typed.length && Object.hasOwn(commandAliases, typed[0].toLowerCase()) ? [commandAliases[typed[0].toLowerCase()], ...typed.slice(1)] : typed;
+  const given = (renamed[0] === "help" && renamed.length > 1 ? [commandAliases[renamed[1].toLowerCase()] ?? renamed[1], "--help", ...renamed.slice(2)] : renamed)
+    .flatMap((arg) => arg === "--csv" ? ["--format", "csv"] : [arg]);
   // "--format=csv" means "--format csv".
   const args = given.flatMap((arg) => /^--(format|output|lang|state|limit|from|to)=/.test(arg) ? [arg.slice(0, arg.indexOf("=")), arg.slice(arg.indexOf("=") + 1)] : [arg]);
   // Asked on the arguments as typed, so "--output=-h" is not a request for help (it is refused as a missing value; use ./-h).
@@ -276,7 +308,7 @@ async function run({ args: given, api, loadDataset, readManifest = async () => u
     if (values["--json"]) stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     else if (Array.isArray(result)) {
       const manifests = await Promise.all(result.map((row) => readManifest(row.id)));
-      stdout.write(`${result.map((row, index) => `${row.id} — ${row.name} · ${recordCount(row)} · ${rightsLabel(row, manifests[index])}`).join("\n")}\n`);
+      stdout.write(`${result.map((row, index) => `${row.id} — ${row.name} · ${plural(recordCount(row), "record")} · ${rightsLabel(row, manifests[index])}`).join("\n")}\n`);
     } else stdout.write(`${result.name} (${result.id})\nVersion: ${result.version}\nRecords: ${recordCount(result)}\nImported: ${result.importedAt}\nRights: ${rightsLabel(result, await readManifest(result.id))} · reviewed ${result.rightsReview.reviewedAt}\nSources: ${[...new Set(result.sources.map(sourceLabel))].join(", ")}\nLimitations: ${result.limitations.join(" ")}\n${extraCounts(result)}${result.downloads?.length ? `Spreadsheets: ${result.downloads.join(", ")} (attached to each GitHub release)\n` : ""}`);
     return 0;
   }
@@ -384,7 +416,11 @@ async function run({ args: given, api, loadDataset, readManifest = async () => u
     try { return await lookup(args[0], args.slice(1), { loadLookup, stdout, stderr }); }
     catch (error) { throw error instanceof UsageError ? new UsageError(error.message, `panorama ${args[0]} --help`) : error; }
   }
-  throw new UsageError(`Unknown ${args[0].startsWith("-") ? "option" : "command"}: ${JSON.stringify(args[0])}`);
+  if (args[0].startsWith("-")) throw new UsageError(`Unknown option: ${JSON.stringify(args[0])}`);
+  const word = args[0].toLowerCase();
+  if (Object.hasOwn(commandHints, word)) throw new UsageError(`Unknown command: ${JSON.stringify(args[0])}. ${commandHints[word]}`);
+  const near = commandNames.filter((name) => distance(word, name) <= (name.length > 4 ? 2 : 1));
+  throw new UsageError(`Unknown command: ${JSON.stringify(args[0])}${near.length ? `. Did you mean "panorama ${near[0]}"?` : ""}`);
 }
 
 // Lookups. Each command calls the MCP server's tool of the same question (scripts/panorama-public-mcp.mjs), so the
@@ -396,6 +432,7 @@ const plural = (count, word, many = `${word}s`) => `${number(count)} ${count ===
 const continents = { AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America", OC: "Oceania", SA: "South America" };
 const line = (label, value) => (value === undefined || value === null || value === "" ? "" : `${label}: ${value}\n`);
 
+let requestedDay; // set by "rate <currency> <date>", for the line that answers it
 const lookups = {
   country: {
     tool: "get_country", eager: ["countries", "names", "catalog"], options: ["--lang"], positionals: "all", required: "a country code or name, such as BR or Brasil",
@@ -463,12 +500,18 @@ const lookups = {
       if (/^[A-Za-z]{3}(?: [A-Za-z]{3})+$/.test(currency ?? "")) throw new UsageError(`One currency at a time: "${currency.split(" ")[0]}", then "${currency.split(" ")[1]}".`);
       // "rate dólar 2026-03-15" (or 15/03/2026): the week up to that day, so the last line is the closing in force on it,
       // the previous business day's on a weekend or holiday.
-      const date = /(?:^| )(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\/(\d{1,2})\/(\d{4}))$/.exec(currency ?? "");
-      if (date && options["--from"] === undefined && options["--to"] === undefined) {
+      // "today", "hoje", "latest": the newest closing, which is what no date means.
+      const latest = /(?:^| )(?:today|hoje|latest|now|agora)$/i.exec(currency ?? "");
+      if (latest) return { currency: currency.slice(0, latest.index).trim() || undefined, from: options["--from"], to: options["--to"] };
+      const date = /(?:^| )(?:(\d{4})-(\d{2})-(\d{2})|(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}))$/.exec(currency ?? "");
+      if (!date && /(?:^| )[\d/.-]*\d[\d/.-]*$/.test(currency ?? "")) throw new UsageError(`"${/[\d/.-]+$/.exec(currency)[0]}" is not a date. Use YYYY-MM-DD or DD/MM/YYYY, such as 2026-03-15.`);
+      if (date && (options["--from"] !== undefined || options["--to"] !== undefined)) throw new UsageError(`Give a date after the currency or --from/--to, not both: "rate ${currency}" is the week up to that day.`);
+      if (date) {
         const iso = date[1] ? `${date[1]}-${date[2]}-${date[3]}` : `${date[6]}-${date[5].padStart(2, "0")}-${date[4].padStart(2, "0")}`;
         const day = new Date(`${iso}T00:00:00Z`);
         if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== iso) throw new UsageError(`"${date[0].trim()}" is not a date. Use YYYY-MM-DD, such as 2026-03-15.`);
         const weekBefore = new Date(day.getTime() - 6 * 86_400_000).toISOString().slice(0, 10);
+        requestedDay = iso;
         return { currency: currency.slice(0, date.index).trim() || undefined, from: weekBefore, to: iso };
       }
       return { currency, from: options["--from"], to: options["--to"] };
@@ -480,7 +523,11 @@ const lookups = {
           + "Rates are reais per 1 unit of the currency, from the newest bulletin in this snapshot, not necessarily today's.\n";
       }
       const { rateSell } = data.summary;
-      return `${data.currency} in BRL, PTAX closings from ${data.quotes[0].referenceDate} to ${data.quotes.at(-1).referenceDate} (${plural(data.count, "day")})\n`
+      // A date asked: its answer first, the closing in force that day (the previous business day's on a weekend).
+      const inForce = requestedDay && data.quotes.at(-1);
+      const weekday = requestedDay && new Date(`${requestedDay}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+      return (inForce ? `${data.currency} on ${requestedDay} (${weekday}): ${inForce.rateSell} BRL (sell) · ${inForce.rateBuy} BRL (buy), PTAX closing of ${inForce.referenceDate}${inForce.referenceDate !== requestedDay ? " (no bulletin that day)" : ""}\n\nThe week up to it:\n` : "")
+        + `${data.currency} in BRL, PTAX closings from ${data.quotes[0].referenceDate} to ${data.quotes.at(-1).referenceDate} (${plural(data.count, "day")})\n`
         + `Sell rate: mean ${rateSell.mean}, min ${rateSell.min}, max ${rateSell.max}, first ${rateSell.first}, last ${rateSell.last}\n`
         + data.quotes.map((quote) => `${quote.referenceDate}  ${quote.rateSell} (sell) · ${quote.rateBuy} (buy)\n`).join("");
     },
@@ -491,7 +538,8 @@ const lookups = {
 const inCliWords = (message) => message
   .replace(/; search_countries finds codes\./, ".")
   .replace(/Try search_countries with part of the name\./, "Try the English name or the ISO code.")
-  .replace(/or ask find_places for the city\./, "or run \"panorama places\" for the city.")
+  .replace(/or ask find_places with country "([A-Z]{2})" and name "([^"]+)" for the city\./, 'or run "panorama places $1 $2" for the city.')
+  .replace(/Ask find_places with country "([A-Z]{2})" and name "([^"]+)"\./, 'Run "panorama places $1 $2".')
   .replace(/Try get_states\./, 'Run "panorama states <country>" for the list.')
   .replace(/use get_states or find_places with country "US" and state "Georgia"/, 'run "panorama places US --state Georgia"')
   .replace(/^(limit|from|to) must/, "--$1 must").replace(/^"(from|to)" must/, "--$1 must")

@@ -14,7 +14,7 @@ export type { CountryNames, CurrencyNames, LanguageNames } from "./global/countr
 export type { CountryBoundary } from "./global/types.js";
 export { getCitiesByCountry, cities, citiesManifest, administrativeDivisions, getAdministrativeDivision, getAdministrativeDivisions, getCityAdministrativeDivision, searchAdministrativeDivisions } from "./global/cities.js";
 export type { AdministrativeDivision, GlobalCity } from "./global/types.js";
-export { getCurrencyQuotes, getCurrencyQuoteHistory, currencyQuotes, currencyQuoteHistory, currencyQuotesManifest } from "./economics/ptax.js";
+export { getCurrencyQuote, getCurrencyQuotes, getCurrencyQuoteHistory, currencyQuotes, currencyQuoteHistory, currencyQuotesManifest } from "./economics/ptax.js";
 export type { CurrencyQuote } from "./global/types.js";
 export type { CurrencyQuoteHistoryOptions } from "./economics/ptax.js";
 export { getEuropeanRegionalPopulation, europeanRegionalPopulation, europeanRegionalPopulationManifest } from "./europe/index.js";

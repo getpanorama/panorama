@@ -2,7 +2,7 @@
 // Loads one country's places on demand. Importing this module loads no place file: each country's file is its own chunk.
 // An ISO alpha-2 code needs nothing else; the country table (about 270 KB) loads only for other identifiers.
 import { cityLoaders } from "./city-loaders.js";
-import { aliasedCode } from "./country-aliases.js";
+import { aliasedCode, findCountryRecord } from "./country-aliases.js";
 import { expandPlaces } from "./place-format.js";
 import type { GlobalCity } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -28,7 +28,7 @@ export function loadCities(identifier: string): Promise<DeepReadonly<GlobalCity[
   const code = aliasedCode(value) ?? value.toUpperCase();
   if (/^[A-Z]{2}$/.test(code)) return loadIso2(code);
   return import("./country-data.js").then(({ countries }) => {
-    const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
+    const country = findCountryRecord(countries, value);
     return country ? loadIso2(country.codes.iso2) : freezeSnapshot([]) as DeepReadonly<GlobalCity[]>;
   });
 }
@@ -55,7 +55,7 @@ function cityMatchRank(name: string, query: string): number {
 
 /** Options of `searchCities`. */
 export interface CitySearchOptions {
-  /** Only places in this first-level division: its GeoNames code, as in `AdministrativeDivision.code` (`"BR.27"`), or the part after the dot (`"27"`). */
+  /** Only places in this first-level division: its GeoNames code (`"BR.27"`, or `"27"`), its ISO 3166-2 code (`"BR-SP"`, or `"SP"`) or its name as the data writes it (`"São Paulo"`, `"Île-de-France"`; accents and case ignored). */
   division?: string | undefined;
 }
 
@@ -76,6 +76,8 @@ export interface CitySearchOptions {
  */
 export async function searchCities(identifier: string, query: string, options: CitySearchOptions = {}): Promise<DeepReadonly<GlobalCity[]>> {
   requireText(identifier, "identifier");
+  // searchCities("Campinas") is the usual first try: say which argument is which.
+  if (query === undefined) throw new TypeError(`searchCities(country, query): query is missing. The first argument is the country ("BR"), the second the place name ("${identifier}").`);
   const wanted = normalizeName(requireText(query, "query"));
   if (options === null || typeof options !== "object") throw new TypeError(`options must be an object; received ${options === null ? "null" : typeof options}.`);
   const division = options.division === undefined ? undefined : requireText(options.division, "options.division").trim().toUpperCase();
@@ -88,7 +90,8 @@ export async function searchCities(identifier: string, query: string, options: C
     // and ISO's Tokyo) is refused rather than guessed. Only this country's divisions, and only here: the division
     // loader is its own chunk, so `global/cities/load` stays small.
     const country = places[0].countryCode;
-    const separator = /[.-]/.exec(division)?.[0];
+    // A code has a two-letter country before its separator ("BR-SP", "FR.11"); "Île-de-France" is a name.
+    const separator = /^[A-Z]{2}[.-]/.test(division) || /^[A-Z0-9]{1,3}$/.test(division) ? /[.-]/.exec(division)?.[0] : undefined;
     const prefix = separator ? division.slice(0, division.indexOf(separator)) : undefined;
     if (prefix && prefix !== country) {
       throw new RangeError(`options.division "${division}" is a division of ${prefix}, not of ${country}.`);
@@ -101,8 +104,10 @@ export async function searchCities(identifier: string, query: string, options: C
     if (geoNames && iso && geoNames !== iso) {
       throw new RangeError(`options.division "${division}" is ambiguous: GeoNames' ${geoNames.name} ("${geoNames.code}") or ISO's ${iso.name} ("${iso.isoCode}"). Pass the full code.`);
     }
-    const match = geoNames ?? iso;
-    if (!match && divisions.length) throw new RangeError(`options.division "${division}" is not a division of ${country}.`);
+    // Or its name, as the data writes it ("Île-de-France", "Bavaria", "São Paulo"), accents and case ignored.
+    const named = geoNames ?? iso ? undefined : divisions.find((item) => normalizeName(item.name) === normalizeName(options.division!) || normalizeName(item.asciiName) === normalizeName(options.division!));
+    const match = geoNames ?? iso ?? named;
+    if (!match && divisions.length) throw new RangeError(`options.division "${options.division}" is not a division of ${country}: pass a code ("${divisions[0].isoCode ?? divisions[0].code}") or a name ("${divisions[0].name}").`);
     level1 = match?.admin1Code ?? bare;
   }
   return freezeSnapshot(places

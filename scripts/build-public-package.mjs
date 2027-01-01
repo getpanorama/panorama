@@ -42,6 +42,7 @@ async function downloadsNotice(stage) {
     ["em-alta-na-wikipedia.csv", "trends/weekly-trends"],
     ["atencao-do-noticiario-por-pais.csv", "trends/weekly-trends"],
     ["ddd-por-estado.csv", "geography/br-area-codes"],
+    ["ddd-por-estado-longo.csv", "geography/br-area-codes"],
   ];
   const sections = await Promise.all(files.map(async ([file, dataset]) => {
     const manifest = JSON.parse(await readFile(resolve(stage, "datasets", dataset, "manifest.json"), "utf8"));
@@ -50,7 +51,8 @@ async function downloadsNotice(stage) {
       `  - License: ${source.license}${source.licenseUrl ? ` — ${source.licenseUrl}` : ""}`,
       ...(source.datasetUrl ? [`  - Source data: ${source.datasetUrl}`] : []),
     ].join("\n"));
-    return `## ${file}\n\nDataset \`${manifest.id}\` ${manifest.datasetVersion}, imported on ${manifest.importedAt}.\n\n${sources.join("\n")}`;
+    const credit = creditLines[file.split(" ")[0]];
+    return `## ${file}\n\nDataset \`${manifest.id}\` ${manifest.datasetVersion}, imported on ${manifest.importedAt}.\n\n${credit && !file.includes("(columns") ? `Credit line for a chart or article: "${credit}"\n\n` : ""}${sources.join("\n")}`;
   }));
   // The Unicode License requires its notice with the data or in associated documentation; the CSVs travel with this file.
   const usesCldr = await Promise.all([...new Set(files.map(([, dataset]) => dataset))].map(async (dataset) =>
@@ -67,6 +69,21 @@ The PTAX database (\`cotacoes-ptax-banco-central.csv\`, \`cotacoes-ptax-historic
 ${sections.join("\n\n")}
 ${unicodeNotice}`;
 }
+
+// A line to copy under a chart or article, in Portuguese like the files (the sources listed with each file say what
+// each license requires; GDELT asks for its name and address).
+const creditLines = {
+  "paises-e-territorios.csv": "Fonte: GeoNames (CC BY 4.0), Natural Earth, Wikidata e Unicode CLDR, via Panorama.",
+  "estados-e-provincias.csv": "Fonte: GeoNames (CC BY 4.0), Natural Earth e Wikidata, via Panorama.",
+  "lugares-povoados-do-mundo.csv": "Fonte: GeoNames (CC BY 4.0), via Panorama.",
+  "cotacoes-ptax-banco-central.csv": "Fonte: Banco Central do Brasil, PTAX (fechamento).",
+  "cotacoes-ptax-historico.csv": "Fonte: Banco Central do Brasil, PTAX (fechamento).",
+  "populacao-regional-europeia.csv": "Fonte: Eurostat, via Panorama.",
+  "em-alta-na-wikipedia.csv": "Fonte: Wikimedia Foundation (visualizações de páginas), via Panorama.",
+  "atencao-do-noticiario-por-pais.csv": "Fonte: GDELT Project (https://www.gdeltproject.org/), via Panorama.",
+  "ddd-por-estado.csv": "Fonte: Anatel, Códigos Nacionais.",
+  "ddd-por-estado-longo.csv": "Fonte: Anatel, Códigos Nacionais.",
+};
 
 async function restoreSnapshotBytes(base, directory = base) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -106,12 +123,13 @@ await buildPublicArtifacts(output, {
     "em-alta-na-wikipedia.csv",
     "atencao-do-noticiario-por-pais.csv",
     "ddd-por-estado.csv",
+    "ddd-por-estado-longo.csv",
   ]) await cp(resolve(root, "downloads", file), resolve(stage, "downloads", file));
 
   const countries = JSON.parse(await readFile(resolve(stage, "datasets/geography/global-countries/countries.json"), "utf8"));
   geographyCount = countries.length;
   const countryFile = (path) => readFile(resolve(stage, "datasets/geography/global-countries", path), "utf8").then(JSON.parse);
-  const countryFacts = { facts: await countryFile("facts.json"), names: await countryFile("fact-names/pt.json"), languageNames: await countryFile("language-names/pt.json"), languageNamesEnglish: await countryFile("language-names/en.json"), conventions: await countryFile("conventions.json") };
+  const countryFacts = { importedAt: (await countryFile("manifest.json")).importedAt, facts: await countryFile("facts.json"), names: await countryFile("fact-names/pt.json"), languageNames: await countryFile("language-names/pt.json"), languageNamesEnglish: await countryFile("language-names/en.json"), conventions: await countryFile("conventions.json") };
   await writeFile(resolve(stage, "downloads/paises-e-territorios.csv"), publicCountriesCsv(countries, await countryFile("currency-names/pt.json"), countryFacts), "utf8");
   await writeFile(resolve(stage, "downloads/LICENCAS.md"), await downloadsNotice(stage), "utf8");
   execFileSync(process.execPath, [resolve(root, "scripts/copy-flag-assets.mjs"), stage], { cwd: root, stdio: "inherit" });

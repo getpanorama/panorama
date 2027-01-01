@@ -16,7 +16,7 @@ panorama rate USD --from 2026-12-01 --to 2026-12-31
 - `states <country>`: states, provinces or regions, with ISO 3166-2 codes and capitals (and biomes for Brazil).
 - `places <country> [query] [--state X] [--limit N]`: cities and towns over 1,000 inhabitants, largest first, with population, time zone and coordinates. `query` keeps names that contain it. `--state` takes `BR-SP`, `SP` or a name. Names are GeoNames English names ("Munich", "Rome"); the capital also answers to its Portuguese, Spanish, French, German or Italian name ("Roma"). `--limit` is 1 to 200, default 20.
 - `ddd <code|phone|state|city>`: Brazilian area codes. A code (`61`) or phone number (`"(21) 99999-0000"`) gives its states; a state (`SP`, `Minas Gerais`) gives its codes. A Brazilian city (`Campinas`) gives its state's codes, with a note: the data does not map cities to codes.
-- `rate [currency] [date] [--from YYYY-MM-DD] [--to YYYY-MM-DD]`: Central Bank of Brazil PTAX rates, in reais per unit, for USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK and SEK. Without dates: the latest closing in the snapshot (all currencies if none is given). With dates: the daily history over the last year, with mean, minimum and maximum. A date after the currency (`rate dólar 2026-03-15`, or `15/03/2026`) gives the week up to that day; its last line is the closing in force then.
+- `rate [currency] [date] [--from YYYY-MM-DD] [--to YYYY-MM-DD]`: Central Bank of Brazil PTAX rates, in reais per unit, for USD, EUR, GBP, JPY, CHF, CAD, AUD, DKK, NOK and SEK. Without dates: the latest closing in the snapshot (all currencies if none is given). With dates: the daily history over the last year, with mean, minimum and maximum. A date after the currency (`rate dólar 2026-03-15`, `15/03/2026` or `15-03-2026`) answers on the first line with the closing in force that day (the previous business day's on a weekend or holiday), then the week up to it. `today` or `hoje` is the latest closing.
 
 ```text
 $ panorama ddd 61
@@ -29,8 +29,9 @@ Source: Area codes from Anatel (Agência Nacional de Telecomunicações), Códig
 Good to know:
 
 - Every answer ends with the dataset version, import date and line to cite. A rate is the newest in the snapshot, not necessarily today's.
+- Guesses lead somewhere: `city` and `state` are `places` and `states`, `help rate` is `rate --help`, a mistyped command gets "Did you mean", and a misspelled country is read as the nearest name when only one is close (with a note saying so).
 - `--json` (or `--format json`) gives the same object as the matching MCP tool: `data`, an optional `note` and `attribution`. Empty fields are left out.
-- `--format csv` writes the rows (states, places, area codes, rates), flattened as in `export`. Provenance goes to stderr: one line at a terminal, a JSON object with `"type": "panorama-lookup-provenance"` when redirected.
+- `--format csv` (or `--csv`) writes the rows (states, places, area codes, rates), flattened as in `export`. Provenance goes to stderr: one line at a terminal, a JSON object with `"type": "panorama-lookup-provenance"` when redirected.
 - Names are in English. `--lang pt-BR` (or any of the 104 languages) translates the country, capital and neighbors in `country`, and states and capitals in `states`.
 - No quotes needed: `panorama country united kingdom`, `panorama ddd 21 99999-0000`. In `places`, the first word is the country, the rest is the name to find.
 - No match exits with code `2` and says what to pass. `panorama <command> --help` explains one command.

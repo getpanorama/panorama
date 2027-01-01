@@ -95,7 +95,7 @@ Gathers the public exports kept from before the light root. Data: every public d
 
 #### `@getpanorama/data/global/countries`
 
-`getCountry(id, options?)` by Panorama ID, ISO-2, ISO-3 or numeric code (`"076"` or `"76"`), or a common alias (`"UK"`, `"EUA"`); `searchCountries(name, options?)`; `getCountriesByCallingCode("+351")`; `getCountriesByCurrency("EUR")`; `countries`, `countriesManifest`. Data: Natural Earth + GeoNames.
+`getCountry(id, options?)` by Panorama ID, ISO-2, ISO-3 or numeric code (`"076"` or `"76"`), a common alias (`"UK"`, `"EUA"`) or an exact English or Portuguese name (`"Germany"`, `"Alemanha"`, from 1.21.0; every function that takes a country takes the same); `searchCountries(name, options?)`; `getCountriesByCallingCode("+351")`; `getCountriesByCurrency("EUR")`; `countries`, `countriesManifest`. Data: Natural Earth + GeoNames.
 
 #### `@getpanorama/data/global`
 
@@ -131,7 +131,7 @@ Countries: `getCountryName(iso2, locale)`, `findCountryCodeByName(name, locale)`
 
 #### `@getpanorama/data/economics/ptax`
 
-`getCurrencyQuotes(code?)`, `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest`. Data: Central Bank of Brazil PTAX.
+`getCurrencyQuotes(code?)`, `getCurrencyQuote(code, date)` (the closing in force on a date: that day's, or the previous business day's on a weekend or holiday), `getCurrencyQuoteHistory(code, { from?, to? })`, `currencyQuotes`, `currencyQuoteHistory`, `currencyQuotesManifest`. Data: Central Bank of Brazil PTAX.
 
 #### `@getpanorama/data/europe`
 

@@ -3,7 +3,7 @@ import { countries } from "./country-data.js";
 import type { CountryOrArea } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
-import { aliasedCode } from "./country-aliases.js";
+import { aliasedCode, findCountryRecord } from "./country-aliases.js";
 
 export type PanoramaLocale = "pt-BR" | "en";
 /** `"pt-BR"` (or `"pt-br"`, `"pt_BR"`, `"pt"`) for Brazilian Portuguese names; any other string gives the English name. */
@@ -32,20 +32,22 @@ function localizedCountry(country: DeepReadonly<CountryOrArea>, locale?: string)
 /**
  * Finds a country or area by Panorama ID, ISO alpha-2 or ISO alpha-3 code (codes are case-insensitive), or by one of a
  * short list of common abbreviations and alternative names that are not ISO codes: `"UK"`, `"EUA"`, `"UAE"`, `"England"`
- * (constituent countries give the United Kingdom), `"Holland"`, `"Burma"`, `"Ivory Coast"`. Codes always win.
- * @param identifier `"BR"`, `"bra"`, the numeric code `"076"` (or `"76"`) or a Panorama ID such as `"panorama:global:country:…"`.
+ * (constituent countries give the United Kingdom), `"Holland"`, `"Burma"`, `"Ivory Coast"`, or by its exact name in English
+ * or Portuguese (`"Germany"`, `"Alemanha"`, `"Estados Unidos"`; case and accents ignored) when only one country has it.
+ * Codes always win. For part of a name, use `searchCountries`.
+ * @param identifier `"BR"`, `"bra"`, the numeric code `"076"` (or `"76"`), a name (`"Brazil"`, `"Brasil"`) or a Panorama ID
+ * such as `"panorama:global:country:…"`.
  * @param options `locale: "pt-BR"` (also `"pt-br"`, `"pt_BR"`, `"pt"`) puts the Portuguese name in `name` where the
  * sources have one. Any other value, such as `"fr"`, gives the English name without an error: for other languages,
  * use `getCountryName` from `@getpanorama/data/global/names`.
  * @returns The frozen record, or `undefined` when nothing matches.
  * @throws {TypeError} When `identifier` is not a string.
  * @example getCountry("BR", { locale: "pt-BR" })?.name // "Brasil"
+ * @example getCountry("Alemanha")?.codes.iso2 // "DE"
  */
 export function getCountry(identifier: string, options: CountryQueryOptions = {}): DeepReadonly<CountryOrArea> | undefined {
   const value = requireText(identifier, "identifier");
-  const code = value.toUpperCase();
-  const alias = () => { const iso2 = aliasedCode(value); return iso2 ? countries.find((candidate) => candidate.codes.iso2 === iso2) : undefined; };
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0"))) ?? alias();
+  const country = findCountryRecord(countries, value);
   return country ? localizedCountry(country, (options ?? {}).locale) : undefined;
 }
 /**

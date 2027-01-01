@@ -16,3 +16,20 @@ export function aliasedCode(value: string): string | undefined {
   const key = aliasKey(value);
   return Object.hasOwn(countryAliases, key) ? countryAliases[key] : undefined;
 }
+
+type CountryLike = { readonly id: string; readonly name: string; readonly codes: { readonly iso2: string; readonly iso3: string; readonly isoNumeric: string | null }; readonly names: { readonly [name: string]: string | null | undefined } };
+/**
+ * The country a caller means, as getCountry reads it: Panorama ID, ISO alpha-2, alpha-3 or numeric code, a common name
+ * or abbreviation, or an exact English or Portuguese name that only one country has ("Germany", "Alemanha").
+ */
+export function findCountryRecord<T extends CountryLike>(countries: readonly T[], value: string): T | undefined {
+  const code = aliasedCode(value) ?? value.toUpperCase();
+  const numeric = /^\d{1,3}$/.test(value) ? value.padStart(3, "0") : undefined;
+  const coded = countries.find((country) => country.id === value || country.codes.iso2 === code || country.codes.iso3 === code || (numeric !== undefined && country.codes.isoNumeric === numeric));
+  if (coded) return coded;
+  const wanted = normalize(value);
+  if (!wanted) return undefined;
+  const named = countries.filter((country) => [country.name, country.names.geoNames, country.names.naturalEarthEnglish, country.names.cldrEnglish, country.names.naturalEarthPortuguese, country.names.cldrPortuguese]
+    .some((name) => typeof name === "string" && normalize(name) === wanted));
+  return named.length === 1 ? named[0] : undefined;
+}

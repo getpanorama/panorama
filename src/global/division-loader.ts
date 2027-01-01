@@ -3,6 +3,7 @@
 // file is its own chunk, so a form that lists Brazil's states does not carry every country's (about 830 KB of JSON).
 // An ISO alpha-2 code needs nothing else; the country table (about 270 KB) loads only for other identifiers.
 import { divisionLoaders } from "./division-loaders.js";
+import { aliasedCode, findCountryRecord } from "./country-aliases.js";
 import type { AdministrativeDivision } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
 import { requireText } from "../shared/input.js";
@@ -25,10 +26,10 @@ export function loadAdministrativeDivisions(identifier: string): Promise<DeepRea
   let value: string;
   // A bad argument rejects the promise instead of throwing before it exists, so loadAdministrativeDivisions(x).catch(...) sees it.
   try { value = requireText(identifier, "identifier"); } catch (error) { return Promise.reject(error); }
-  const code = value.toUpperCase();
+  const code = aliasedCode(value) ?? value.toUpperCase();
   if (/^[A-Z]{2}$/.test(code)) return loadIso2(code);
   return import("./country-data.js").then(({ countries }) => {
-    const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
+    const country = findCountryRecord(countries, value);
     return country ? loadIso2(country.codes.iso2) : empty();
   });
 }

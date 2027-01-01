@@ -52,7 +52,7 @@ const rows: Array<[PublicDatasetId, string, string[]]> = [
   ["bcb-ptax", "@getpanorama/data/economics/ptax", ["cotacoes-ptax-banco-central.csv", "cotacoes-ptax-historico.csv"]],
   ["eurostat-nuts3-population", "@getpanorama/data/europe", ["populacao-regional-europeia.csv"]],
   ["weekly-trends", "@getpanorama/data/trends", ["em-alta-na-wikipedia.csv", "atencao-do-noticiario-por-pais.csv"]],
-  ["br-area-codes", "@getpanorama/data/brazil/area-codes", ["ddd-por-estado.csv"]],
+  ["br-area-codes", "@getpanorama/data/brazil/area-codes", ["ddd-por-estado.csv", "ddd-por-estado-longo.csv"]],
   ["br-biomes", "@getpanorama/data/brazil/biomes", ["estados-e-provincias.csv"]],
 ];
 function toEntry([id, packageSubpath, downloads]: typeof rows[number]): PublicDataset {

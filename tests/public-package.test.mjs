@@ -228,7 +228,8 @@ test("loadCities loads only the requested country's places, the same places getC
   assert.equal(await loadCities("620"), portugal);
   assert.equal(await loadCities(all.getCountry("PT").id), portugal);
   assert.deepEqual(await loadCities("XX"), []);
-  for (const unknown of ["xx", "toString", "__proto__", "", "PORTUGAL"]) assert.deepEqual(await loadCities(unknown), [], unknown);
+  for (const unknown of ["xx", "toString", "__proto__", "", "Narnia"]) assert.deepEqual(await loadCities(unknown), [], unknown);
+  assert.equal((await loadCities("Portugal")).length, (await loadCities("PT")).length, "a country name is the country (1.21.0)");
   for (const country of cityCountryCodes) assert.equal((await loadCities(country)).length, cities.getCitiesByCountry(country).length, country);
   assert.ok(cityCountryCodes.includes("BR") && cityCountryCodes.length === new Set(cities.cities.map((city) => city.countryCode)).size);
   await assert.rejects(async () => loadCities(1), TypeError);
@@ -248,7 +249,9 @@ test("loadAdministrativeDivisions loads only the requested country's divisions, 
   assert.equal(await loadAdministrativeDivisions("076"), brazil);
   assert.equal(await loadAdministrativeDivisions("BRA"), brazil);
   assert.equal(await loadAdministrativeDivisions(divisions.getAdministrativeDivision("BR-SP").countryId), brazil);
-  for (const unknown of ["XX", "xx", "toString", "__proto__", "", "BRAZIL"]) assert.deepEqual(await loadAdministrativeDivisions(unknown), [], unknown);
+  for (const unknown of ["XX", "xx", "toString", "__proto__", "", "Narnia"]) assert.deepEqual(await loadAdministrativeDivisions(unknown), [], unknown);
+  // A country name, in English or Portuguese and in any case, is the country (1.21.0).
+  for (const name of ["BRAZIL", "Brasil", "brazil"]) assert.equal((await loadAdministrativeDivisions(name)).length, (await loadAdministrativeDivisions("BR")).length, name);
   for (const country of new Set(divisions.administrativeDivisions.map((division) => division.countryCode))) {
     assert.deepEqual(await loadAdministrativeDivisions(country), divisions.getAdministrativeDivisions(country), country);
   }
@@ -466,7 +469,7 @@ test("/all retains the complete pre-1.0 root export names, plus the country name
   const expected = [
     "countries", "countriesManifest", "cities", "citiesManifest", "currencyQuotes", "currencyQuotesManifest",
     "europeanRegionalPopulation", "europeanRegionalPopulationManifest", "getCountry", "searchCountries",
-    "getCitiesByCountry", "loadCities", "cityCountryCodes", "countryBoundaries", "getCountryBoundary", "administrativeDivisions", "getAdministrativeDivision", "getAdministrativeDivisions", "getCityAdministrativeDivision", "getCurrencyQuotes", "getCurrencyQuoteHistory", "currencyQuoteHistory",
+    "getCitiesByCountry", "loadCities", "cityCountryCodes", "countryBoundaries", "getCountryBoundary", "administrativeDivisions", "getAdministrativeDivision", "getAdministrativeDivisions", "getCityAdministrativeDivision", "getCurrencyQuotes", "getCurrencyQuoteHistory", "currencyQuoteHistory", "getCurrencyQuote",
     "getEuropeanRegionalPopulation", "getDataset", "getSchemaCatalog", "listDatasets",
     "countryNameLocales", "resolveCountryNameLocale", "loadCountryNames", "getCountryName", "findCountryCodeByName",
     "loadCurrencyNames", "getCurrencyName", "loadLanguageNames", "getLanguageName", "getCountriesByCallingCode", "getCountriesByCurrency",
@@ -679,6 +682,7 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
     names: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/fact-names/pt.json", import.meta.url), "utf8")),
     languageNames: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/language-names/pt.json", import.meta.url), "utf8")),
     conventions: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/conventions.json", import.meta.url), "utf8")),
+    importedAt: JSON.parse(await readFile(new URL("../datasets/geography/global-countries/manifest.json", import.meta.url), "utf8")).importedAt,
   }).replace(/^\ufeff/, "").trimEnd().split("\r\n");
   const factHeader = facts[0].split(";").map((cell) => cell.slice(1, -1));
   const factBrazil = Object.fromEntries(facts.slice(1).map((line) => line.split(";").map((cell) => cell.slice(1, -1))).find((cells) => cells[2] === "BR").map((cell, index) => [factHeader[index], cell]));
@@ -696,7 +700,9 @@ test("the public countries spreadsheet is in Portuguese and safe to open in a sp
   assert.equal(factBrazil.quantidade_de_fusos_horarios, "16");
   assert.equal(factBrazil.fusos_utc, "UTC-05:00, UTC-04:00, UTC-03:00, UTC-02:00");
   assert.equal(factBrazil.quantidade_de_fusos_utc, "4");
-  assert.equal(factHeader.at(-1), "quantidade_de_fusos_utc", "new columns go last, so existing spreadsheets keep their layout");
+  assert.deepEqual(factHeader.slice(-3), ["quantidade_de_fusos_utc", "fonte", "snapshot_importado_em"], "new columns go last, so existing spreadsheets keep their layout");
+  assert.match(factBrazil.fonte, /^GeoNames \(CC BY 4\.0\), Natural Earth, fatos: Wikidata/);
+  assert.match(factBrazil.snapshot_importado_em, /^\d{4}-\d{2}-\d{2}T/);
   // The offsets come from a committed table, so every runtime writes the same file; it must cover every zone.
   const table = JSON.parse(await readFile(new URL("../scripts/time-zone-offsets.json", import.meta.url), "utf8")).offsets;
   assert.deepEqual(countries.flatMap((country) => country.timeZones ?? []).filter((zone) => typeof table[zone] !== "number"), [], "run node scripts/write-time-zone-offsets.mjs");
@@ -714,5 +720,5 @@ test("the state and place spreadsheets carry the Brazilian state abbreviation an
   assert.ok(states.some((row) => row.startsWith('"FR.') && row.includes('";;;;"')), "outside Brazil the Brazilian columns are empty");
   assert.ok(states.some((row) => row.startsWith('"BR.14";') && row.includes(';"Amazônia, Cerrado, Pantanal";"3";')), "Mato Grosso lists its three biomes");
   const [placesHeader] = rows("lugares-povoados-do-mundo.csv");
-  assert.match(placesHeader, /"sigla_uf";"codigo_uf";"fonte";"snapshot_importado_em"$/);
+  assert.match(placesHeader, /"sigla_uf";"codigo_uf";"parte_de_outro_lugar";"fonte";"snapshot_importado_em"$/);
 });

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.21.0
+Use it by intuition: names, typos and the words people guess.
+
+- `getCountry` also takes a country's exact English or Portuguese name (`"Germany"`, `"Alemanha"`, `"estados unidos"`; case and accents ignored) when only one country has it, so `getCountry("Alemanha")` is Germany instead of `undefined`. Codes still win; part of a name is still for `searchCountries`.
+- Functions that take a country (`loadCities`, `searchCities`, `getCitiesByCountry`, `getAdministrativeDivisions`, `loadAdministrativeDivisions`, `searchAdministrativeDivisions`, `getCountryBoundary`) take the same names. An unknown country still gives `[]` (or `undefined`); 2.0 will make it an error. `loadAdministrativeDivisions` now also takes the aliases the others took (`"UK"`, `"EUA"`).
+- New `getCurrencyQuote(code, date)` in `economics/ptax`: the PTAX closing in force on a date, that day's or, on a weekend or holiday, the previous business day's.
+- `searchCities`' `division` option takes a division's name (`"Île-de-France"`, `"São Paulo"`) as well as its codes. `searchCities("Campinas")` says the country comes first.
+- Spreadsheets: `lugares-povoados-do-mundo.csv` gains `parte_de_outro_lugar` (`sim` for a neighborhood or district already counted in its city); `paises-e-territorios.csv` gains `fonte` and `snapshot_importado_em`, like the others; new `ddd-por-estado-longo.csv`, one row per area code and state; `LICENCAS.md` gives a credit line to copy for each file.
+- CLI: `city`, `state` and other natural words work as commands; `help <command>` shows that command; a mistyped command gets "Did you mean"; `--csv` is `--format csv`. `rate` takes `today` and `15-03-2026`, says when a date is not one, and answers a date on its first line.
+- CLI and MCP: a misspelled country is read as the nearest name when only one is close ("Brazl" as Brazil, with a note), or suggested; a state, a capital or a Brazilian city given as a country is named, with the command or call that finds it. `get_exchange_rates` for a day without a bulletin returns the closing in force that day. `get_country` and `list_countries` give the capital accented and in the requested language ("Brasília", "Berlim").
+
 ## 1.20.0
 Exchange rates on a date, at the shell.
 

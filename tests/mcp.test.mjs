@@ -159,7 +159,7 @@ test("MCP tools answer with Panorama data and the attribution to keep", async ()
   assert.ok(!JSON.stringify(saoPaulo).includes("null"), "null fields are left out");
   assert.equal(saoPaulo.attribution[0].dataset, "global-cities");
   const euro = data(4);
-  assert.ok(euro.data.count >= 20 && euro.data.countries.some((country) => country.code === "DE" && country.portugueseName === "Alemanha" && country.localName === undefined && country.capital === "Berlin"), "localName equal to portugueseName is left out");
+  assert.ok(euro.data.count >= 20 && euro.data.countries.some((country) => country.code === "DE" && country.portugueseName === "Alemanha" && country.localName === undefined && country.capital === "Berlim"), "localName equal to portugueseName is left out");
   assert.equal(data(5).data.names.BRL, "ブラジル レアル");
   const mexico = data(6);
   assert.ok(mexico.data.count >= 30 && mexico.data.divisions.some((division) => division.isoCode === "MX-JAL"));
@@ -387,7 +387,7 @@ test("paging, filters and notes that save an agent a call", async () => {
   assert.ok(data(3).countries.length > 0 && data(3).countries.length <= 10);
   const neighbours = data(4).countries;
   assert.deepEqual(neighbours.map((country) => country.code), ["AR", "PY", "UY"]);
-  assert.equal(neighbours.find((country) => country.code === "PY").localCapital, "Assunção");
+  assert.equal(neighbours.find((country) => country.code === "PY").capital, "Assunção");
   assert.equal(neighbours.find((country) => country.code === "AR").capital, "Buenos Aires");
   assert.ok(data(5).countries.some((country) => country.code === "BR") && data(5).countries.every((country) => country.code !== "PT"));
   assert.equal(data(6).countries.length, 3);
@@ -451,4 +451,20 @@ test("place and state lookups load one country's places, never the whole global/
   assert.equal(answer(byId.get(5)).data.state, "Tokyo");
   assert.ok(loaded.includes("src/global/city-loader.js"), loaded.join(", "));
   assert.ok(!loaded.includes("src/global/cities.js"), `global/cities loaded: ${loaded.join(", ")}`);
+});
+
+test("forgiving input: a typo is read as meant, a state or city typed as a country is named, a day without a bulletin gets the one in force", async () => {
+  const friday = usdHistory.find((quote, index) => new Date(`${quote.referenceDate}T00:00:00Z`).getUTCDay() === 5 && usdHistory[index + 1]).referenceDate;
+  const sunday = new Date(Date.parse(`${friday}T00:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
+  const { byId } = await session([initialize, call(2, "get_country", { country: "Brazl" }), call(3, "get_country", { country: "Bavaria" }), call(4, "get_country", { country: "Campinas" }), call(5, "get_exchange_rates", { currency: "EUR", from: sunday, to: sunday }), call(6, "find_places", { name: "Paris" }), call(7, "get_country", { country: "BR" })]);
+  const typo = answer(byId.get(2));
+  assert.equal(typo.data.codes.iso2, "BR");
+  assert.match(typo.note, /Read "Brazl" as Brazil \(BR\)/);
+  assert.match(byId.get(3).result.content[0].text, /state or province of Germany \(DE-BY\)/);
+  assert.match(byId.get(4).result.content[0].text, /place in Brazil.*find_places with country "BR" and name "Campinas"/);
+  const rate = answer(byId.get(5));
+  assert.equal(rate.data.quotes.at(-1).referenceDate, friday);
+  assert.match(rate.data.note, new RegExp(`No bulletin on ${sunday}`));
+  assert.match(byId.get(6).result.content[0].text, /works within one country/);
+  assert.equal(answer(byId.get(7)).data.capital, "Brasília");
 });

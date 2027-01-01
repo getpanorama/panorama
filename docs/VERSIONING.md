@@ -14,6 +14,8 @@
 - A change to a dataset's schema, meaning, identifiers, units or compatibility rules bumps its minor or major version, depending on the impact, with a documented migration.
 - Published snapshots are immutable. Fixes produce a new version.
 
+In 1.x, a country that functions such as `loadCities` or `getAdministrativeDivisions` cannot resolve gives `[]`; 2.0 will throw a `RangeError` instead, so that a swapped or misspelled argument is not read as "no results".
+
 ## Compatibility
 
 Supported runtimes: Node.js 18.20 or later with `import`, and `require()` from Node.js 20.19 on the 20.x line or 22.12 and later (through each subpath's `default` condition, which points at the same ES modules); Bun, Deno and browsers through a bundler. CI runs the installed package on the oldest of those versions. Raising the minimum is announced in the changelog.

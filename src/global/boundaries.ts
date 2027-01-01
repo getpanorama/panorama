@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Country boundaries live apart from the country records: they are most of the bytes, and most uses do not draw maps.
 import boundariesJson from "../../datasets/geography/global-countries/boundaries.json" with { type: "json" };
-import { aliasedCode } from "./country-aliases.js";
+import { findCountryRecord } from "./country-aliases.js";
 import { countries } from "./country-data.js";
 import type { CountryBoundary } from "./types.js";
 import { freezeSnapshot, type DeepReadonly } from "../shared/immutable.js";
@@ -24,8 +24,7 @@ let boundaryIndex: Map<string, DeepReadonly<CountryBoundary>> | undefined;
  */
 export function getCountryBoundary(identifier: string): DeepReadonly<CountryBoundary> | undefined {
   const value = requireText(identifier, "identifier");
-  const code = aliasedCode(value) ?? value.toUpperCase();
-  const country = countries.find((candidate) => candidate.id === value || candidate.codes.iso2 === code || candidate.codes.iso3 === code || (/^\d{1,3}$/.test(value) && candidate.codes.isoNumeric === value.padStart(3, "0")));
+  const country = findCountryRecord(countries, value);
   if (!country) return undefined;
   boundaryIndex ??= new Map(countryBoundaries.map((boundary) => [boundary.countryId, boundary]));
   return boundaryIndex.get(country.id);

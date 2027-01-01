@@ -102,7 +102,7 @@ test("dataset listings report the actual number of records", () => {
   const listing = invoke(["datasets"]).stdout;
   for (const dataset of JSON.parse(invoke(["datasets", "--json"]).stdout)) {
     const records = JSON.parse(invoke(["export", dataset.id]).stdout).length;
-    assert.ok(listing.split("\n").some((line) => line.startsWith(`${dataset.id} `) && line.includes(`· ${records} ·`)), dataset.id);
+    assert.ok(listing.split("\n").some((line) => line.startsWith(`${dataset.id} `) && line.includes(`· ${records.toLocaleString("en-US")} record${records === 1 ? "" : "s"} ·`)), dataset.id);
     assert.match(invoke(["datasets", dataset.id]).stdout, new RegExp(`^Records: ${records}$`, "m"));
   }
 });
@@ -365,4 +365,31 @@ test("each lookup loads only the snapshots it needs", async () => {
     assert.ok(places.includes("geography/global-cities/by-country/BR.json"));
     assert.ok(!places.some((path) => /global-cities\/(cities|places)\.json$/.test(path) || /by-country\/(?!BR\.json)/.test(path)), places.join(", "));
   });
+});
+
+test("guesses lead somewhere: aliases, help per command, did you mean, and hints for what has no command", () => {
+  assert.match(invoke(["city", "BR", "Campinas"]).stdout, /^Campinas, São Paulo/m);
+  assert.match(invoke(["help", "rate"]).stdout, /^Usage: panorama rate/);
+  assert.match(invoke(["contry", "BR"]).stderr, /Did you mean "panorama country"\?/);
+  assert.match(invoke(["time", "Tokyo"]).stderr, /panorama places JP Tokyo/);
+  const typo = invoke(["country", "Germnay"]);
+  assert.match(typo.stdout, /^Germany · DE/);
+  assert.match(typo.stdout + typo.stderr, /Read "Germnay" as Germany \(DE\)/);
+  assert.match(invoke(["country", "Iram"]).stderr, /Did you mean .*Iraq \(IQ\)/);
+  assert.match(invoke(["states", "SP"]).stderr, /BR-SP is São Paulo, a state of Brazil/);
+  assert.match(invoke(["country", "Bavaria"]).stderr, /state or province of Germany \(DE-BY\)/);
+  assert.match(invoke(["places", "Tokyo"]).stderr, /run "panorama places JP Tokyo"/);
+  assert.match(invoke(["country", "Campinas"]).stderr, /Run "panorama places BR Campinas"/);
+});
+
+test("rate on a date answers first, reads today and day-month-year, and names a bad date as a date", () => {
+  const history = JSON.parse(invoke(["rate", "USD", "--from", "2000-01-01", "--json"]).stdout).data.quotes;
+  const friday = history.find((quote) => new Date(`${quote.referenceDate}T00:00:00Z`).getUTCDay() === 5 && history.some((next) => next.referenceDate > quote.referenceDate)).referenceDate;
+  const sunday = new Date(Date.parse(`${friday}T00:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10);
+  const [y, m, d] = sunday.split("-");
+  const answer = invoke(["rate", "USD", `${d}-${m}-${y}`]).stdout.split("\n")[0];
+  assert.match(answer, new RegExp(`^USD on ${sunday} \\(Sunday\\): .*PTAX closing of ${friday} \\(no bulletin that day\\)$`));
+  assert.match(invoke(["rate", "dólar", "hoje"]).stdout, /^USD {2}/);
+  assert.match(invoke(["rate", "USD", "15-3-26"]).stderr, /"15-3-26" is not a date/);
+  assert.match(invoke(["rate", "USD", "2026-03-15", "--to", "2026-03-20"]).stderr, /not both/);
 });

@@ -2,7 +2,7 @@
 
 ## Does Panorama work offline?
 
-Yes, for lookups. The published package contains the data files, so once the package is installed, lookups run locally and do not call a Panorama API or any other network service. Network access is only needed to install or update the package. The datasets themselves are generated from external sources, and the refresh step that rebuilds them does fetch those sources, but that is maintainer tooling and not something an installed package does at runtime.
+Yes, for data lookups. The published package contains the data files, so once the package is installed, lookups run locally and do not call a Panorama API or any other network service. Network access is only needed to install or update the package. The datasets themselves are generated from external sources, and the refresh step that rebuilds them does fetch those sources, but that is maintainer tooling and not something an installed package does at runtime.
 
 ## Which JavaScript runtimes are supported?
 

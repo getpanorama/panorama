@@ -210,7 +210,7 @@ Notes:
 PTAX quotes are in Brazilian reais per unit of the foreign currency. To convert between two foreign currencies, go through reais: multiply by the sell rate of the source currency, then divide by the sell rate of the target currency. The example converts 250 euros to dollars with the latest bulletin, then shows the euro rate on a given date from the history.
 
 ```js
-import { getCurrencyQuotes, getPtaxHistory } from "@getpanorama/data/economics/ptax";
+import { getCurrencyQuotes, getCurrencyQuoteHistory } from "@getpanorama/data/economics/ptax";
 
 const [eur] = getCurrencyQuotes("EUR");
 const [usd] = getCurrencyQuotes("USD");
@@ -223,7 +223,7 @@ const euros = new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amountUsd);
 console.log(`${euros} = ${dollars} (PTAX of ${eur.referenceDate})`);
 
-const [eurOnDate] = getPtaxHistory("EUR", { from: "2026-12-01", to: "2026-12-01" });
+const [eurOnDate] = getCurrencyQuoteHistory("EUR", { from: "2026-12-01", to: "2026-12-01" });
 if (eurOnDate) {
   console.log(`EUR sell rate on ${eurOnDate.referenceDate}: R$ ${eurOnDate.rateSell}`);
 } else {

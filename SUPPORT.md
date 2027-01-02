@@ -1,6 +1,6 @@
 # Support
 
-Thanks for using Panorama. This guide explains where to look first and what to include when you need help.
+Thank you for using Panorama. This guide explains where to look first and what to include when you need help.
 
 ## Before opening an issue
 
